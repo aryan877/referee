@@ -1,0 +1,15 @@
+out/
+out-*/
+cache/
+cache-*/
+broadcast/
+.env
+.env.*
+.DS_Store
+
+# app
+bots/.venv/
+__pycache__/
+.demo/
+web/config.json
+evidence/results/

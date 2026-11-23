@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Referee: live races</title>
+<style>
+  :root {
+    --paper: #fbfaf6;
+    --card: #ffffff;
+    --ink: #1d1d1b;
+    --muted: #6b6a64;
+    --line: #e6e4dc;
+    --win: #1f7a4d;
+    --win-bg: #e7f3ec;
+    --loss: #b23a2e;
+    --loss-bg: #f8e9e6;
+    --nocall: #8a6d1f;
+    --nocall-bg: #f6efd9;
+    --lapse: #4a5668;
+    --lapse-bg: #e9ecf1;
+    --real: #1d1d1b;
+    --twin: #9b9b93;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.45 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 1160px; margin: 0 auto; padding: 32px 24px 48px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); max-width: 620px; margin: 0; }
+  .sim {
+    font-size: 13px;
+    color: #8a4b08;
+    background: #fdf0d8;
+    border: 1px solid #edd7a8;
+    border-radius: 999px;
+    padding: 5px 12px;
+    white-space: nowrap;
+  }
+  .status { font-size: 13px; color: var(--muted); margin: 16px 0 26px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 20px; }
+  .vault { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .vault h2 { font-size: 17px; font-weight: 600; margin: 0; }
+  .vault .sub { font-size: 13px; color: var(--muted); margin: 2px 0 12px; }
+  .stats { display: flex; gap: 22px; font-size: 13px; margin: 10px 0 12px; }
+  .stats div small { display: block; color: var(--muted); font-size: 12px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+  .pill.win { color: var(--win); background: var(--win-bg); }
+  .pill.loss { color: var(--loss); background: var(--loss-bg); }
+  .pill.nocall { color: var(--nocall); background: var(--nocall-bg); }
+  .pill.lapse { color: var(--lapse); background: var(--lapse-bg); }
+  .pill.running { color: var(--ink); background: #f1efe7; }
+  .pill.unpaid { color: var(--ink); background: #fff; border: 1px solid var(--line); }
+  section.outside { border-style: dashed; }
+  .race { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+  .race .head { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  svg.rangebar { width: 100%; height: 54px; display: block; margin: 6px 0 2px; }
+  .rangekey { font-size: 12px; color: var(--muted); display: flex; gap: 14px; }
+  .rangekey b { font-weight: 600; color: var(--ink); }
+  .scoreline { font-size: 14px; margin: 8px 0 2px; }
+  .why { font-size: 13px; color: var(--muted); }
+  ul.cards { list-style: none; padding: 0; margin: 10px 0 0; border-top: 1px solid var(--line); }
+  ul.cards li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  ul.cards li:last-child { border-bottom: 0; }
+  ul.cards .money { font-weight: 600; }
+  ul.cards .money.minus { color: var(--loss); }
+  ul.cards .money.plus { color: var(--win); }
+  ul.cards .explain { color: var(--muted); font-size: 13px; }
+  .empty { color: var(--muted); font-size: 14px; padding: 10px 0; }
+  .ledger { font-size: 13px; color: var(--muted); margin-top: 10px; }
+  footer { margin-top: 36px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Referee, live</h1>
+      <p class="lede">A curator moves each vault's liquidity. Referee keeps the holding the curator just left as a twin and races the two on the same swaps until the race ends. A win may be paid; a loss claws pay back; a result between the twin's two credits is no call. Dollar figures are scaled as if each vault held $1,000,000; the vaults on this demo chain hold far less.</p>
+    </div>
+    <div class="sim" id="simBadge">Simulated flow: a bot replays real ETH/USDC swaps</div>
+  </header>
+  <div class="status" id="status">Reading the chain</div>
+  <div class="legend">
+    <span><span class="pill win">Win</span> beat its twin</span>
+    <span><span class="pill loss">Loss</span> lost to its twin</span>
+    <span><span class="pill nocall">No call</span> between the twin's two credits</span>
+    <span><span class="pill lapse">Lapse</span> committed but did not move in its window</span>
+    <span><span class="pill unpaid">Scored, unpaid</span> an outside position: its record is shown, nothing is ever paid on it</span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <footer id="footer"></footer>
+</main>
+<script>
+const SELECTORS = {
+  totalSupply: "18160ddd", balanceOf: "70a08231", payState: "522cf32e", commitment: "1303a484",
+  position: "f7a95a9e", window: "f3dac3da", cards: "70908f21", card: "330436a4",
+  race: "c51db26b", seat: "a602cdcc", realFees: "be7cada1", twinTrade: "8102a0d0", twinCons: "79ac468f",
+  excludedFees: "7796715b", leftOutCredit: "1228788e", series: "02a4b63d", extsload: "1e2eaeaf",
+  idle0: "a8f0bcef", idle1: "0d88169a", tranche: "d241c9c0", vaultValue: "3678dd5f", poolOf: "988b1fa7",
+};
+const TOPICS = {
+  payAccrued: "0x120a3fb0d8884cbf9940878438d3b28b098c9610fa9bc7e62d60872bdaef1c47",
+  payClawedBack: "0x41f574cc6e26c504ec3cc8613193679b3f977e04f321510e0070c6065003af25",
+  payVested: "0x93766878805eb53ce98828500d975397f5eed0e8e331497726d603921267000a",
+  raceClosed: "0x34710c489ba63a6bd7f50e0ac4757db2491da7d2f992689dbdc0f5f8c93bfbe9",
+};
+const FLAGS = {
+  BLIND: 256, SELF: 512, MARK: 1024, UNSEASONED: 2048, UNPAID: 8192, LAPSE: 32768,
+  HELD: 1 << 22, THIN: 32, VOID: 1 << 23,
+};
+const GAIN_BLOCK = FLAGS.BLIND | FLAGS.SELF | FLAGS.MARK | FLAGS.UNSEASONED | FLAGS.LAPSE | FLAGS.HELD;
+const WHY = [
+  [FLAGS.LAPSE, "The curator committed but did not move in its window, so this was scored against the committed range. A lapse never counts as a gain."],
+  [FLAGS.UNSEASONED, "The position it left was never scored for a whole race (the launch or enrolment holding, or one held for under a race length), so a gain cannot be trusted."],
+  [FLAGS.MARK, "The closing price was far from its average, a sign of a pushed mark, so a gain cannot count."],
+  [FLAGS.THIN, "At some swaps the other liquidity was too thin to credit the twin fairly; twenty times the twin's credit there came off the fees a gain can count on."],
+  [FLAGS.BLIND, "The position changed while the race ran."],
+  [FLAGS.HELD, "The position stopped being a fair comparison during the race."],
+  [FLAGS.UNPAID, "An outside position: scored like a vault, never paid. Its record is evidence only where the other liquidity and the flow are independent of it."],
+  [FLAGS.SELF, "The curator's own trade touched the race."],
+];
+const Q96 = 2 ** 96;
+const SECONDS_DAY = 86400;
+const SCALED_VAULT_USD = 1000000;
+
+const toBig = (hex) => BigInt("0x" + ((hex || "").replace(/^0x/, "") || "0"));
+function signed(big, bits) {
+  const mod = 1n << BigInt(bits);
+  const half = 1n << BigInt(bits - 1);
+  const v = big % mod;
+  return v >= half ? v - mod : v;
+}
+function words(hex) {
+  const body = (hex || "0x").slice(2);
+  const out = [];
+  for (let i = 0; i < body.length; i += 64) out.push(body.slice(i, i + 64));
+  return out;
+}
+const pad = (x) => BigInt(x).toString(16).padStart(64, "0");
+const padAddr = (a) => a.slice(2).toLowerCase().padStart(64, "0");
+const padBytes32 = (a) => a.slice(2);
+
+let cfg;
+let requestId = 1;
+async function batch(calls) {
+  const payload = calls.map(([method, params], i) => ({ jsonrpc: "2.0", id: requestId++, method, params }));
+  const response = await fetch(cfg.rpc, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+  const results = await response.json();
+  const byId = new Map(results.map((r) => [r.id, r]));
+  return payload.map((p) => {
+    const r = byId.get(p.id);
+    if (r.error) throw new Error(r.error.message);
+    return r.result;
+  });
+}
+const ethCall = (to, data, tag = "latest") => ["eth_call", [{ to, data: "0x" + data }, tag]];
+
+function shortDate(ts) {
+  return new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
+}
+function pct(x, digits = 3) {
+  const value = x * 100;
+  const absolute = Math.abs(value);
+  if (absolute > 0 && absolute < 0.001) return `${value < 0 ? "a loss " : ""}under 0.001%`;
+  return `${value.toFixed(digits)}%`;
+}
+
+function usd(amount, vaultValue) {
+  if (!vaultValue) return "$0";
+  const dollars = amount / vaultValue * SCALED_VAULT_USD;
+  const sign = dollars < 0 ? "-" : "";
+  const absolute = Math.abs(dollars);
+  if (absolute > 0 && absolute < 0.01) return "under $0.01";
+  if (absolute >= 100) return `${sign}$${Math.round(absolute).toLocaleString("en-US")}`;
+  return `${sign}$${absolute.toFixed(2)}`;
+}
+
+function rangeBar(pool, seat, race, spotTick, racing) {
+  const tickA = racing && race ? race.twinTicks[0] : (seat.ticks[0] || spotTick - 100);
+  const tickB = racing && race ? race.twinTicks[1] : (seat.ticks[1] || spotTick + 100);
+  const pts = [spotTick, seat.ticks[0], seat.ticks[1]];
+  if (racing && race) { pts.push(tickA, tickB); }
+  const low = Math.min(...pts.filter((x) => x !== undefined && x !== 0 || x === 0));
+  const high = Math.max(...pts.filter((x) => x !== undefined));
+  const span = Math.max(high - low, 1);
+  const pad = span * 0.12 + 1;
+  const min = low - pad;
+  const max = high + pad;
+  const width = 1000;
+  const x = (t) => ((t - min) / (max - min)) * width;
+  const bar = (lo, hi, y, color, h) => `<rect x="${x(lo).toFixed(1)}" y="${y}" width="${Math.max(x(hi) - x(lo), 2).toFixed(1)}" height="${h}" fill="${color}" rx="2" />`;
+  let body = "";
+  if (seat.ticks[1] !== seat.ticks[0]) body += bar(seat.ticks[0], seat.ticks[1], 8, "var(--real)", 10);
+  if (racing && race && tickB !== tickA) body += bar(tickA, tickB, 26, "var(--twin)", 10);
+  const px = x(spotTick).toFixed(1);
+  body += `<line x1="${px}" x2="${px}" y1="2" y2="44" stroke="#c05a1e" stroke-width="2"/>`;
+  return `<svg class="rangebar" viewBox="0 0 ${width} 50" preserveAspectRatio="none">${body}</svg>`;
+}
+
+function verdictInfo(verdict, flags) {
+  const blocked = flags & GAIN_BLOCK;
+  if (flags & FLAGS.LAPSE) {
+    return { cls: "lapse", label: "Lapse", text: "Committed, then did not move in the drawn window." };
+  }
+  if (verdict === 1 && !blocked && (flags & FLAGS.UNPAID)) return { cls: "win", label: "Win, unpaid", text: "Beat its twin. Nothing is paid on an outside position." };
+  if (verdict === 1 && !blocked) return { cls: "win", label: "Win", text: "Beat its twin." };
+  if (verdict === 1) return { cls: "win", label: "Win, not paid", text: "Beat its twin, but this race cannot earn pay." };
+  if (verdict === 2) return { cls: "loss", label: "Loss", text: "Did worse than the holding it left." };
+  return { cls: "nocall", label: "No call", text: "No win. Any shortfall against the twin's stricter credit still counts." };
+}
+function reasons(flags) {
+  const out = [];
+  for (const [bit, text] of WHY) if (flags & bit) out.push(text);
+  return out;
+}
+
+async function readVault(p) {
+  const data = await batch([
+    ethCall(p.vault, SELECTORS.totalSupply),
+    ethCall(p.vault, SELECTORS.balanceOf + padAddr(cfg.keys.curator)),
+    ethCall(p.vault, SELECTORS.balanceOf + padAddr(cfg.keys.depositor)),
+    ethCall(p.vault, SELECTORS.balanceOf + padAddr(p.vault)),
+    ethCall(p.vault, SELECTORS.commitment),
+    ethCall(p.vault, SELECTORS.position + pad(0)),
+    ethCall(cfg.addresses.planner, SELECTORS.window + padAddr(p.vault)),
+    ethCall(cfg.addresses.manager, SELECTORS.extsload + padBytes32(p.slot0)),
+    ethCall(cfg.addresses.lens, SELECTORS.race + padBytes32(p.pool_id) + pad(0)),
+    ethCall(cfg.addresses.lens, SELECTORS.seat + padBytes32(p.pool_id) + pad(0)),
+    ethCall(cfg.addresses.lens, SELECTORS.cards + padAddr(p.vault)),
+    ethCall(cfg.addresses.lens, SELECTORS.series + padAddr(p.vault)),
+    ethCall(cfg.addresses.lens, SELECTORS.realFees + padBytes32(p.pool_id) + pad(0)),
+    ethCall(cfg.addresses.lens, SELECTORS.twinTrade + padBytes32(p.pool_id) + pad(0)),
+  ]);
+  const [totalSupply, curatorShares, depositorShares, escrow] = data.slice(0, 4).map((x) => toBig(x));
+  const commit = words(data[4]);
+  const commitment = { at: Number(toBig(commit[0])), state: Number(toBig(commit[4])) };
+  const pos = words(data[5]);
+  const position = { lo: Number(signed(toBig(pos[0]), 24)), hi: Number(signed(toBig(pos[1]), 24)), liquidity: toBig(pos[2]) };
+  const win = words(data[6]);
+  const windowInfo = { pending: toBig(win[0]) === 1n, open: toBig(win[1]) === 1n, nStar: Number(toBig(win[2])), lapse: Number(toBig(win[3])) };
+  const slot0 = toBig(data[7]);
+  const sqrtPrice = Number(slot0 & ((1n << 160n) - 1n));
+  const spotTick = Number(signed((slot0 >> 160n) & 0xffffffn, 24));
+  const r = words(data[8]);
+  const race = {
+    start: Number(toBig(r[0])),
+    end: Number(toBig(r[1])),
+    markStart: Number(toBig(r[2])),
+    flags: Number(toBig(r[3])),
+    nTwin: Number(toBig(r[4])),
+    twinTicks: [0, 1, 2, 3].map((i) => Number(signed(toBig(r[5 + i]), 24))),
+    twinL: [toBig(r[9]), toBig(r[10])],
+    valueOpen: toBig(r[11]),
+    twinShare: Number(toBig(r[12])),
+    centre: Number(signed(toBig(r[13]), 24)),
+  };
+  const s = words(data[9]);
+  const seat = {
+    ticks: [0, 1, 2, 3].map((i) => Number(signed(toBig(s[6 + i]), 24))),
+    liquidity: [toBig(s[10]), toBig(s[11])],
+  };
+  const count = Number(toBig(data[10]));
+  const seriesWords = words(data[11]);
+  const cumulative = Number(signed(toBig(seriesWords[0]), 256)) / 1e18;
+  const fees = words(data[12]);
+  const tw = words(data[13]);
+  const realFees = [Number(toBig(fees[0])), Number(toBig(fees[1]))];
+  const twinCredit = [Number(toBig(tw[0])), Number(toBig(tw[1]))];
+
+  const cardCalls = [];
+  const first = Math.max(0, count - 40);
+  for (let i = first; i < count; i++) cardCalls.push(ethCall(cfg.addresses.lens, SELECTORS.card + padAddr(p.vault) + pad(i)));
+  const cardData = cardCalls.length ? await batch(cardCalls) : [];
+  const cards = cardData.map((d, offset) => {
+    const w = words(d);
+    return {
+      index: first + offset,
+      start: Number(toBig(w[0])),
+      end: Number(toBig(w[1])),
+      horizon: Number(toBig(w[2])),
+      verdict: Number(toBig(w[3])),
+      flags: Number(toBig(w[4])),
+      twinShare: Number(toBig(w[5])),
+      markTick: Number(signed(toBig(w[6]), 24)),
+      tickAtH: Number(signed(toBig(w[7]), 24)),
+      lapseDelay: Number(toBig(w[9])),
+      trade: Number(signed(toBig(w[10]), 256)) / 1e18,
+      cons: Number(signed(toBig(w[11]), 256)) / 1e18,
+      realValue: toBig(w[12]),
+    };
+  });
+  const [rawValue] = await batch([ethCall(cfg.addresses.planner, SELECTORS.vaultValue + padAddr(p.vault) + pad(slot0 & ((1n << 160n) - 1n)))]);
+  const vaultValue = Number(toBig(rawValue)) / 1e18;
+  let washCost = null;
+  if (p.strategy === "wash") {
+    const [bal0, bal1] = await batch([
+      ethCall(cfg.addresses.token0, SELECTORS.balanceOf + padAddr(cfg.keys.wash)),
+      ethCall(cfg.addresses.token1, SELECTORS.balanceOf + padAddr(cfg.keys.wash)),
+    ]);
+    const funded = 10n ** 24n;
+    const price = (sqrtPrice / Q96) ** 2;
+    washCost = { spent: (Number(funded - toBig(bal0)) * price + Number(funded - toBig(bal1))) / 1e18 };
+  }
+  const payLogs = await batch([
+    ["eth_getLogs", [{ address: p.vault, topics: [TOPICS.payAccrued], fromBlock: "0x0", toBlock: "latest" }]],
+    ["eth_getLogs", [{ address: p.vault, topics: [TOPICS.payClawedBack], fromBlock: "0x0", toBlock: "latest" }]],
+  ]);
+  const events = [];
+  for (const [kind, logs] of [["paid", payLogs[0]], ["clawed", payLogs[1]]]) {
+    for (const log of logs) {
+      const [fraction, shares] = words(log.data).map(toBig);
+      events.push({ kind, fraction: Number(fraction) / 1e18, shares, block: parseInt(log.blockNumber, 16) });
+    }
+  }
+  return { p, totalSupply, curatorShares, depositorShares, escrow, commitment, position, windowInfo, sqrtPrice, spotTick, race, seat, count, cumulative, realFees, twinCredit, cards, events, washCost, vaultValue };
+}
+
+async function readOutside(o) {
+  const data = await batch([
+    ethCall(cfg.addresses.lens, SELECTORS.cards + padAddr(o.owner)),
+    ethCall(cfg.addresses.lens, SELECTORS.series + padAddr(o.owner)),
+    ethCall(cfg.addresses.lens, SELECTORS.poolOf + padAddr(o.owner)),
+  ]);
+  const count = Number(toBig(data[0]));
+  const cumulative = Number(signed(toBig(words(data[1])[0]), 256)) / 1e18;
+  const seated = toBig(data[2]) !== 0n;
+  const first = Math.max(0, count - 40);
+  const calls = [];
+  for (let i = first; i < count; i++) calls.push(ethCall(cfg.addresses.lens, SELECTORS.card + padAddr(o.owner) + pad(i)));
+  const cardData = calls.length ? await batch(calls) : [];
+  const cards = cardData.map((d, offset) => {
+    const w = words(d);
+    return {
+      index: first + offset,
+      verdict: Number(toBig(w[3])),
+      flags: Number(toBig(w[4])),
+      trade: Number(signed(toBig(w[10]), 256)) / 1e18,
+      cons: Number(signed(toBig(w[11]), 256)) / 1e18,
+    };
+  });
+  return { o, count, cumulative, seated, cards };
+}
+
+function renderOutside(x) {
+  const wins = x.cards.filter((c) => c.verdict === 1 && !(c.flags & GAIN_BLOCK)).length;
+  const losses = x.cards.filter((c) => c.verdict === 2).length;
+  const noCalls = x.cards.filter((c) => c.verdict === 3).length;
+  const lines = x.cards.length
+    ? [...x.cards].slice(-6).reverse().map((c) => cardLine(c, 0, 0)).join("")
+    : `<div class="empty">No races have closed yet.</div>`;
+  return `<section class="vault outside"><h2>${x.o.display} <span class="pill unpaid">Scored, unpaid</span></h2>
+    <div class="sub">Owner ${x.o.owner}, in the pool of "${x.o.pool_display}"</div>
+    <p class="why">An outside position, not a vault: each move of its NFTs is scored against the positions it left, exactly as a vault's moves are, and nothing is ever paid or clawed back on it. An owner that also holds the other liquidity could wash this record, so it is evidence only where the other liquidity and the flow are independent of it.</p>
+    <div class="stats">
+      <div>${x.count}<small>races</small></div>
+      <div>${wins} / ${losses} / ${noCalls}<small>wins, losses, no calls</small></div>
+      <div>${pct(x.cumulative, 3)}<small>its own running record</small></div>
+      <div>${x.seated ? "watched" : "not seated"}<small>seat</small></div>
+    </div>
+    <ul class="cards">${lines}</ul>
+  </section>`;
+}
+
+async function blockTimes(blocks) {
+  const unique = [...new Set(blocks)];
+  if (!unique.length) return {};
+  const res = await batch(unique.map((b) => ["eth_getBlockByNumber", ["0x" + b.toString(16), false]]));
+  const map = {};
+  unique.forEach((b, i) => { map[b] = parseInt(res[i].timestamp, 16); });
+  return map;
+}
+
+function statusText(now, block) {
+  const speed = cfg.warp;
+  return `Block ${block}. Chain time is warped: one block moves up to ${speed} seconds of tape, so a 1-day race finishes in minutes.`;
+}
+
+function renderRace(v, now) {
+  const { race, p, seat, spotTick } = v;
+  const racing = (race.flags & 1) === 1;
+  if (!racing) {
+    if (v.commitment.state === 1) {
+      const w = v.windowInfo;
+      const wait = w.open ? `Move window open: drawn block ${w.nStar}.` : `Committed at block ${v.commitment.at}; waiting for the random draw (lapses at block ${w.lapse}).`;
+      return `<div class="race"><div class="head"><span class="pill running">Committed</span></div><p class="why">${wait}</p>${rangeBar(p, seat, race, spotTick, false)}<div class="rangekey"><span>Position</span><span><span style="color:#c05a1e">|</span> price</span></div></div>`;
+    }
+    return `<div class="race"><div class="head"><span class="pill running">Between races</span></div><p class="why">No race is running.</p></div>`;
+  }
+  const remaining = race.end - now;
+  const progress = Math.min(1, Math.max(0, (now - race.start) / Math.max(1, race.end - race.start)));
+  const label = remaining > 0 ? `${(remaining / 3600).toFixed(1)}h of ${(race.end - race.start) / 3600 | 0}h left on the race clock` : "Race over, waiting to close";
+  const lapseRace = race.flags & FLAGS.LAPSE;
+  const fees = (v.realFees[0] * 1.0001 ** spotTick + v.realFees[1]) / 1e18;
+  const twinFees = (v.twinCredit[0] * 1.0001 ** spotTick + v.twinCredit[1]) / 1e18;
+  const realLabel = lapseRace ? "committed range" : "position";
+  return `<div class="race"><div class="head"><span class="pill running">Race ${v.count + 1}${lapseRace ? " (lapse)" : ""}</span><span>${label}</span></div>
+    ${rangeBar(p, seat, race, spotTick, true)}
+    <div class="rangekey"><span><b style="color:var(--real)">Black</b> ${realLabel}</span><span><b style="color:var(--twin)">Grey</b> twin it left</span><span><span style="color:#c05a1e">|</span> price</span></div>
+    <p class="scoreline">Fees so far: position ${usd(fees, v.vaultValue)}, twin it left ${usd(twinFees, v.vaultValue)}</p></div>`;
+}
+
+function cardLine(card, paid, clawed) {
+  const info = verdictInfo(card.verdict, card.flags);
+  const why = reasons(card.flags);
+  const moneyText = [];
+  if (paid) moneyText.push(`<span class="money plus">paid ${pct(paid, 3)}</span>`);
+  if (clawed) moneyText.push(`<span class="money minus">clawed back ${pct(clawed, 3)}</span>`);
+  const score = `Against the twin: ${pct(card.trade, 3)}`;
+  const reasonText = why.length ? `<div class="explain">${why[0]}</div>` : "";
+  return `<li><div><span class="pill ${info.cls}">${info.label}</span></div><div><div>${info.text} ${moneyText.join(" ")}</div><div class="explain">${score}${card.cons !== card.trade ? ` (stricter credit ${pct(card.cons, 3)})` : ""}</div>${reasonText}</div></li>`;
+}
+
+function renderVault(v, now) {
+  const p = v.p;
+  const shares = (x) => (x === 0n ? "0" : (Number(x) / Number(v.totalSupply) * 100).toFixed(2) + "%");
+  const horizonText = p.horizon >= SECONDS_DAY ? `${p.horizon / SECONDS_DAY}-day races` : `${p.horizon / 60}-minute races`;
+  const cardByEnd = v.cards;
+  const payMap = {};
+  const clawMap = {};
+  for (const ev of v.events) {
+    const owner = cardByEnd.filter((c) => c.end <= ev.time).at(-1);
+    if (!owner) continue;
+    const map = ev.kind === "paid" ? payMap : clawMap;
+    map[owner.index] = (map[owner.index] || 0) + ev.fraction;
+  }
+  const paidTotal = v.events.filter((e) => e.kind === "paid").reduce((a, e) => a + e.fraction, 0);
+  const clawedTotal = v.events.filter((e) => e.kind === "clawed").reduce((a, e) => a + e.fraction, 0);
+  const cardsHtml = v.cards.length ? [...v.cards].slice(-6).reverse().map((c) => cardLine(c, payMap[c.index], clawMap[c.index])).join("") : `<div class="empty">No races have closed yet.</div>`;
+  const wins = v.cards.filter((c) => c.verdict === 1 && !(c.flags & GAIN_BLOCK)).length;
+  const blocked = v.cards.filter((c) => c.verdict === 1 && (c.flags & GAIN_BLOCK)).length;
+  const losses = v.cards.filter((c) => c.verdict === 2).length;
+  const noCalls = v.cards.filter((c) => c.verdict === 3).length;
+  return `<section class="vault"><h2>${p.display}</h2>
+    <div class="sub">${horizonText}, ${(p.fee / 10000).toFixed(2)}% fee</div>
+    <div class="stats">
+      <div>${v.count}<small>races</small></div>
+      <div>${wins} / ${losses} / ${noCalls}<small>wins, losses, no calls${blocked ? ` (${blocked} wins blocked)` : ""}</small></div>
+      <div>${usd(paidTotal - clawedTotal, 1)} (${pct(paidTotal - clawedTotal, 3)})<small>net pay to the curator</small></div>
+      <div>${shares(v.depositorShares)}<small>held by the depositor</small></div>
+    </div>
+    ${v.washCost ? `<p class="why">The wash wallet has spent ${usd(v.washCost.spent, v.vaultValue)}. The curator's net pay is worth ${usd(paidTotal - clawedTotal, 1)}.</p>` : ""}
+    ${renderRace(v, now)}
+    <ul class="cards">${cardsHtml}</ul>
+  </section>`;
+}
+
+async function refresh() {
+  try {
+    const block = parseInt(await batch([["eth_blockNumber", []]]).then((r) => r[0]), 16);
+    const latest = await batch([["eth_getBlockByNumber", ["latest", false]]]);
+    const now = parseInt(latest[0].timestamp, 16);
+    const vaults = await Promise.all(cfg.pools.map(readVault));
+    const outside = await Promise.all((cfg.outside || []).map(readOutside));
+    const blocks = vaults.flatMap((v) => v.events.map((e) => e.block));
+    const times = await blockTimes(blocks);
+    for (const v of vaults) for (const ev of v.events) ev.time = times[ev.block];
+    document.getElementById("status").textContent = statusText(now, block);
+    document.getElementById("grid").innerHTML =
+      vaults.map((v) => renderVault(v, now)).join("") + outside.map(renderOutside).join("");
+    document.getElementById("footer").textContent = `Chain clock ${shortDate(now)} UTC. Read directly from the chain at ${cfg.rpc}; this page has no wallet and sends no transactions.`;
+  } catch (e) {
+    document.getElementById("status").textContent = "Cannot reach the chain: " + e.message;
+  }
+}
+
+async function start() {
+  try {
+    cfg = await (await fetch("config.json")).json();
+  } catch (e) {
+    document.getElementById("status").textContent = "No demo is running. Start it with scripts/demo.sh, then reload.";
+    return;
+  }
+  await refresh();
+  setInterval(refresh, 3000);
+}
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
+import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
+import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
+import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
+import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
+import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
+import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
+import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
+import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
+import {RefereeLens} from "../../src/RefereeLens.sol";
+import {RefereeReplay} from "../../src/RefereeReplay.sol";
+import {RefereeReader} from "../../src/RefereeReader.sol";
+import {ScoredVault} from "../../src/ScoredVault.sol";
+import {VaultPlanner} from "../../src/VaultPlanner.sol";
+import {ArrakisAdapter, IArrakisMetaVaultFactory} from "../../src/ArrakisAdapter.sol";
+import {VaultFactory} from "../../src/VaultFactory.sol";
+import {MockArrakisAdapter} from "../mocks/MockArrakisAdapter.sol";
+import {MockArrakisFactory} from "../mocks/MockFactories.sol";
+import {Layout} from "../../src/libraries/Layout.sol";
+import {RefereeBase} from "./RefereeBase.sol";
+
+abstract contract VaultBase is RefereeBase {
+    using PoolIdLibrary for PoolKey;
+    using StateLibrary for IPoolManager;
+    using CurrencyLibrary for Currency;
+
+    address constant ALICE = address(0xA11CE);
+    address constant BOB = address(0xB0B);
+    address constant EXEC = CURATOR;
+    int24 constant MAXW = 2400;
+    uint256 constant Q128_ = 1 << 128;
+
+    ScoredVault vault;
+    VaultPlanner planner;
+    ArrakisAdapter arrakis;
+    VaultFactory factory;
+    MockArrakisFactory arrakisFactory;
+
+    function _bootEnv() internal {
+        deployFreshManagerAndRouters();
+        deployMintAndApprove2Currencies();
+        minU = TickMath.minUsableTick(SP);
+        maxU = TickMath.maxUsableTick(SP);
+        P0 = TickMath.getSqrtPriceAtTick(START_TICK);
+        adapter = new MockArrakisAdapter();
+        arrakisFactory = new MockArrakisFactory();
+        arrakis = new ArrakisAdapter(IArrakisMetaVaultFactory(address(arrakisFactory)));
+        replay = new RefereeReplay(address(manager));
+        reader = new RefereeReader(manager);
+        planner = new VaultPlanner(manager);
+        factory = new VaultFactory(manager, planner, keccak256(type(ScoredVault).creationCode));
+        seatFactory = address(factory);
+        posAdapter = _positionAdapter();
+        hook = _deployHook(address(arrakis));
+        factory.pin(address(hook));
+        lens = new RefereeLens(address(hook));
+        hkey = PoolKey(currency0, currency1, 3000, SP, IHooks(address(hook)));
+        hid = hkey.toId();
+    }
+
+    function _positionAdapter() internal virtual returns (address) {
+        return address(0);
+    }
+
+    function _bootVault(int24 lo, int24 hi, uint128 l) internal {
+        _bootEnv();
+        vault = _create(CURATOR, hkey, lo, hi, l);
+        _fund(CURATOR);
+        _others(hkey);
+        _lp(hkey, -2400, 2400, 60e18, bytes32(uint256(14)));
+        _fund(ALICE);
+        _fund(BOB);
+        _fund(EXEC);
+    }
+
+    function _cfg(address cur, PoolKey memory k) internal view returns (ScoredVault.Config memory) {
+        return ScoredVault.Config({
+            poolManager: manager,
+            hook: address(k.hooks),
+            planner: planner,
+            curator: cur,
+            currency0: k.currency0,
+            currency1: k.currency1,
+            fee: k.fee,
+            tickSpacing: k.tickSpacing,
+            horizon: HZN,
+            markWindow: MW,
+            maxWidth: MAXW
+        });
+    }
+
+    function _params(PoolKey memory k, int24 lo, int24 hi, uint128 l)
+        internal
+        view
+        returns (VaultFactory.Params memory)
+    {
+        return VaultFactory.Params({
+            hook: address(k.hooks),
+            currency0: k.currency0,
+            currency1: k.currency1,
+            fee: k.fee,
+            tickSpacing: k.tickSpacing,
+            horizon: HZN,
+            markWindow: MW,
+            maxWidth: MAXW,
+            sqrtPriceX96: P0,
+            tickLower: lo,
+            tickUpper: hi,
+            liquidity: l
+        });
+    }
+
+    function _create(address cur, PoolKey memory k, int24 lo, int24 hi, uint128 l) internal returns (ScoredVault v) {
+        return _createWith(cur, _params(k, lo, hi, l), 0);
+    }
+
+    function _createWith(address cur, VaultFactory.Params memory p, uint256 value) internal returns (ScoredVault v) {
+        bytes memory code = type(ScoredVault).creationCode;
+        address at = factory.predict(cur, code, p);
+        bool native = p.currency0.isAddressZero();
+        if (!native) MockERC20(Currency.unwrap(p.currency0)).transfer(cur, 1e30);
+        MockERC20(Currency.unwrap(p.currency1)).transfer(cur, 1e30);
+        vm.deal(cur, cur.balance + value);
+        if (!native) {
+            vm.prank(cur);
+            MockERC20(Currency.unwrap(p.currency0)).approve(address(factory), type(uint256).max);
+        }
+        vm.prank(cur);
+        MockERC20(Currency.unwrap(p.currency1)).approve(address(factory), type(uint256).max);
+        vm.prank(cur);
+        (v,) = factory.create{value: value}(code, p);
+        require(address(v) == at, "predicted");
+    }
+
+    function _fund(address who) internal {
+        MockERC20(Currency.unwrap(currency0)).transfer(who, 1e30);
+        MockERC20(Currency.unwrap(currency1)).transfer(who, 1e30);
+        vm.startPrank(who);
+        MockERC20(Currency.unwrap(currency0)).approve(address(vault), type(uint256).max);
+        MockERC20(Currency.unwrap(currency1)).approve(address(vault), type(uint256).max);
+        vm.stopPrank();
+    }
+
+    function _bal(address who) internal view returns (uint256, uint256) {
+        return
+            (MockERC20(Currency.unwrap(currency0)).balanceOf(who), MockERC20(Currency.unwrap(currency1)).balanceOf(who));
+    }
+
+    function _blocks(uint256 n) internal {
+        vm.roll(vm.getBlockNumber() + n);
+        vm.warp(vm.getBlockTimestamp() + n);
+    }
+
+    function _toWindow() internal returns (uint256 nStar) {
+        for (uint256 i; i < 260; i++) {
+            (, bool open, uint256 n,) = vault.window();
+            if (open) return n;
+            _blocks(1);
+        }
+        revert("no window");
+    }
+
+    function _commit(int24 lo, int24 hi) internal {
+        vm.prank(CURATOR);
+        vault.commit(lo, hi);
+    }
+
+    function _exec(address who) internal returns (ScoredVault.ExecOut memory o) {
+        vm.prank(who);
+        o = vault.execute();
+    }
+
+    function _refused() internal {
+        vm.prank(CURATOR);
+        vm.expectRevert(ScoredVault.Refused.selector);
+        vault.execute();
+    }
+
+    function _move(int24 lo, int24 hi) internal returns (ScoredVault.ExecOut memory o) {
+        _commit(lo, hi);
+        _toWindow();
+        o = _exec(EXEC);
+    }
+
+    function _sameRange() internal view returns (int24 lo, int24 hi) {
+        ScoredVault.Position memory p = vault.position(0);
+        int24 sp = hkey.tickSpacing;
+        int24 t = _tick(hid);
+        int24 c = t / sp;
+        if (t < 0 && t % sp != 0) c--;
+        c *= sp;
+        return (p.tickLower - c, p.tickUpper - c);
+    }
+
+    function _raceTheLaunch() internal virtual {
+        (int24 lo, int24 hi) = _sameRange();
+        _move(lo, hi);
+        _at(_vaultRace().end + 1);
+        vault.accrue();
+    }
+
+    function _deposit(address who, uint256 shares) internal returns (uint256 a0, uint256 a1) {
+        vm.prank(who);
+        (a0, a1) = vault.deposit(shares, type(uint256).max, type(uint256).max);
+    }
+
+    function _withdraw(address who, uint256 shares) internal returns (uint256 a0, uint256 a1) {
+        vm.prank(who);
+        (a0, a1) = vault.withdraw(shares, 0, 0);
+    }
+
+    function _noise(uint256 n, uint256 dt, int256 amt) internal {
+        for (uint256 i; i < n; i++) {
+            _next(dt);
+            _sw(hkey, i % 2 == 0, amt);
+        }
+    }
+
+    function _vaultRace() internal view returns (RefereeLens.Race memory) {
+        return lens.race(hid, 0);
+    }
+
+    function _settleVault() internal returns (RefereeLens.Card memory c) {
+        _at(_vaultRace().end + 1);
+        vault.accrue();
+        c = lens.card(address(vault), lens.cards(address(vault)) - 1);
+    }
+
+    function _vaultFees(PoolId id, address o, uint256 k) internal view returns (uint256 f0, uint256 f1) {
+        ScoredVault.Position memory p = vault.position(k);
+        if (p.liquidity == 0) return (0, 0);
+        return _posFees(id, o, p.tickLower, p.tickUpper, bytes32(k));
+    }
+
+    function _expectedExit(uint256 shares) internal view returns (uint256 e0, uint256 e1) {
+        uint256 s = vault.totalSupply();
+        (uint160 sp,,,) = manager.getSlot0(hid);
+        uint256 f0 = vault.idle0();
+        uint256 f1 = vault.idle1();
+        for (uint256 k; k < 2; k++) {
+            ScoredVault.Position memory p = vault.position(k);
+            if (p.liquidity == 0) continue;
+            uint128 d = uint128(FullMath.mulDiv(p.liquidity, shares, s));
+            (uint256 a0, uint256 a1) = _amounts(sp, p.tickLower, p.tickUpper, d);
+            (uint256 g0, uint256 g1) = _vaultFees(hid, address(vault), k);
+            e0 += a0;
+            e1 += a1;
+            f0 += g0;
+            f1 += g1;
+        }
+        e0 += FullMath.mulDiv(f0, shares, s);
+        e1 += FullMath.mulDiv(f1, shares, s);
+    }
+
+    function _vaultValue() internal view returns (uint256 v) {
+        (uint160 sp,,,) = manager.getSlot0(hid);
+        uint256 a0 = vault.idle0();
+        uint256 a1 = vault.idle1();
+        for (uint256 k; k < 2; k++) {
+            ScoredVault.Position memory p = vault.position(k);
+            if (p.liquidity == 0) continue;
+            (uint256 q0, uint256 q1) = _amounts(sp, p.tickLower, p.tickUpper, p.liquidity);
+            (uint256 g0, uint256 g1) = _vaultFees(hid, address(vault), k);
+            a0 += q0 + g0;
+            a1 += q1 + g1;
+        }
+        v = _value1(a0, a1, sp);
+    }
+}

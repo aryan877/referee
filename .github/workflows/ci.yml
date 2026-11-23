@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+env:
+  FOUNDRY_PROFILE: default
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.3.2
+
+      - name: fmt
+        run: forge fmt --check
+
+      - name: build
+        run: forge build --sizes
+
+      - name: test (unit, fuzz, invariant; the fork suite skips without an RPC)
+        run: forge test
+
+      - name: size lines and opcode scan
+        run: forge test --match-contract 'SizeTest|VaultGasTest' -vv
+
+      - name: no forbidden opcodes in source
+        run: "! grep -rnE 'delegatecall\\(|prevrandao|block\\.difficulty|Ownable|onlyOwner' src"

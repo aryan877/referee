@@ -1,0 +1,8 @@
+{
+  "file": "ethusdc_2026-06_2026-10.bin",
+  "pool": "Ethereum Uniswap v4 ETH/USDC 0.3%, spacing 60, no hook, pool id 0xdce6394339af00981949f5f3baf27e3610c76326a700af57e4b3e3ae4977f78d",
+  "source": "public Swap events of the Uniswap v4 PoolManager (Ethereum mainnet), timestamps interpolated from a block-number to time map",
+  "span": "2026-06-01 to 2026-10-31 UTC",
+  "format": "8-byte big-endian leg count, then 32 bytes per leg: 12-byte unix time, 20-byte sqrtPriceX96",
+  "compaction": "consecutive same-direction swaps merged into legs of at most 300 s and 30 ticks (legs.py)"
+}
