@@ -4,10 +4,8 @@ pragma solidity ^0.8.26;
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
-import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {RefereeReplay} from "../../src/RefereeReplay.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 

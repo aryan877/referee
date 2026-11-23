@@ -14,7 +14,6 @@ import {RefereeHook} from "../../src/RefereeHook.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {CreditMath} from "../../src/libraries/CreditMath.sol";
 import {RangeMath} from "../../src/libraries/RangeMath.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
 import {Snap} from "../../src/types/RefereeTypes.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 

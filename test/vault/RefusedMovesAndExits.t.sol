@@ -10,7 +10,6 @@ import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
-import {VaultPlanner} from "../../src/VaultPlanner.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 

@@ -19,7 +19,6 @@ import {ArrakisAdapter, IArrakisMetaVaultFactory} from "../../src/ArrakisAdapter
 import {VaultFactory} from "../../src/VaultFactory.sol";
 import {MockArrakisAdapter} from "../mocks/MockArrakisAdapter.sol";
 import {MockArrakisFactory} from "../mocks/MockFactories.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
 import {RefereeBase} from "./RefereeBase.sol";
 
 abstract contract VaultBase is RefereeBase {

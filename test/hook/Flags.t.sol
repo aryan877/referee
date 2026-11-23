@@ -6,7 +6,6 @@ import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
-import {MockOwner} from "../mocks/MockOwner.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 contract FlagsTest is RefereeBase {

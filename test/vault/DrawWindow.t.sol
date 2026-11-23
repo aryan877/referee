@@ -2,7 +2,6 @@
 pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
-import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
@@ -10,11 +9,8 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
-import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {FixedPoint96} from "@uniswap/v4-core/src/libraries/FixedPoint96.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {RefereeHook} from "../../src/RefereeHook.sol";
-import {VaultPlanner} from "../../src/VaultPlanner.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
 import {RaceLib} from "../../src/libraries/RaceLib.sol";

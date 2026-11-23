@@ -3,21 +3,14 @@ pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
 import {Vm} from "forge-std/Vm.sol";
-import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
-import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
-import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
-import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
-import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
-import {VaultFactory} from "../../src/VaultFactory.sol";
 import {RaceWorldBase} from "../attack/FlashFlows.t.sol";
 
 contract OneSidedNoTradeTest is RaceWorldBase {

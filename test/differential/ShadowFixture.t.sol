@@ -11,7 +11,6 @@ import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {RefereeReplay} from "../../src/RefereeReplay.sol";
 import {RefereeReader} from "../../src/RefereeReader.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
 import {MockArrakisAdapter} from "../mocks/MockArrakisAdapter.sol";
 import {MockVaultFactory} from "../mocks/MockFactories.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";

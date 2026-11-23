@@ -11,7 +11,6 @@ import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {ModifyLiquidityParams, SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
-import {ArrakisAdapter} from "../../src/ArrakisAdapter.sol";
 import {RefereeHook} from "../../src/RefereeHook.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
 import {RangeMath} from "../../src/libraries/RangeMath.sol";

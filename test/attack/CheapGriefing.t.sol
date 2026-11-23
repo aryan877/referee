@@ -3,14 +3,8 @@ pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
-import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
-import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
-import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
-import {RefereeBase} from "../utils/RefereeBase.sol";
 import {AttackBase} from "../utils/AttackBase.sol";
 
 contract CheapGriefingTest is AttackBase {

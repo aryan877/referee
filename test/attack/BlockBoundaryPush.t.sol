@@ -3,7 +3,6 @@ pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
 import {AttackBase} from "../utils/AttackBase.sol";
 

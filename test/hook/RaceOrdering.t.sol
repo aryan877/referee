@@ -8,7 +8,6 @@ import {CreditMath} from "../../src/libraries/CreditMath.sol";
 import {Step} from "../../src/types/RefereeTypes.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 import {RaceWorldBase} from "../attack/FlashFlows.t.sol";
 

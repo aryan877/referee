@@ -7,7 +7,6 @@ import {PositionInfo} from "@uniswap/v4-periphery/src/libraries/PositionInfoLibr
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
 import {PositionAdapter} from "../../src/PositionAdapter.sol";
-import {PositionLP, IPositionManagerActions} from "../../script/PositionLP.sol";
 import {PositionBase} from "../utils/PositionBase.sol";
 
 contract PositionAdapterTest is PositionBase {

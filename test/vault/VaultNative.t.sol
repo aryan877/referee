@@ -2,7 +2,6 @@
 pragma solidity ^0.8.26;
 
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
-import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
@@ -10,7 +9,6 @@ import {ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.so
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
 import {RefereeHook} from "../../src/RefereeHook.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract EthRefuser {

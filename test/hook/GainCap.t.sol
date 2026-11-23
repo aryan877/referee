@@ -9,8 +9,6 @@ import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {RangeMath} from "../../src/libraries/RangeMath.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
-import {ScoreLib} from "../../src/libraries/ScoreLib.sol";
-import {CloseIn, CloseOut} from "../../src/types/RefereeTypes.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 abstract contract GainCapBase is RefereeBase {

@@ -2,7 +2,6 @@
 pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 

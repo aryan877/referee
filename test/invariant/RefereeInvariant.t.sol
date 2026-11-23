@@ -5,14 +5,11 @@ import {console2} from "forge-std/Test.sol";
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
-import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
 import {MockArrakisModule} from "../mocks/MockArrakisModule.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 import {RefereeHandler} from "./RefereeHandler.sol";
@@ -21,8 +18,7 @@ import {IAllowanceTransfer} from "permit2/src/interfaces/IAllowanceTransfer.sol"
 import {IPositionDescriptor} from "@uniswap/v4-periphery/src/interfaces/IPositionDescriptor.sol";
 import {IWETH9} from "@uniswap/v4-periphery/src/interfaces/external/IWETH9.sol";
 import {PositionAdapter} from "../../src/PositionAdapter.sol";
-import {PositionLP, IPositionManagerActions, IRefereeEnrol} from "../../script/PositionLP.sol";
-
+import {PositionLP, IPositionManagerActions} from "../../script/PositionLP.sol";
 contract RefereeInvariantTest is VaultBase {
     using StateLibrary for IPoolManager;
     using CurrencyLibrary for Currency;
