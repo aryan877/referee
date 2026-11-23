@@ -121,7 +121,7 @@ const GAIN_BLOCK = FLAGS.BLIND | FLAGS.SELF | FLAGS.MARK | FLAGS.UNSEASONED | FL
 const WHY = [
   [FLAGS.LAPSE, "The curator committed but did not move in its window, so this was scored against the committed range. A lapse never counts as a gain."],
   [FLAGS.UNSEASONED, "The position it left was never scored for a whole race (the launch or enrolment holding, or one held for under a race length), so a gain cannot be trusted."],
-  [FLAGS.MARK, "The closing price was far from its average, a sign of a pushed mark, so a gain cannot count."],
+  [FLAGS.MARK, "The price over the race's last minutes was far from its average, a sign of a pushed mark, so a gain cannot count."],
   [FLAGS.THIN, "At some swaps the other liquidity was too thin to credit the twin fairly; twenty times the twin's credit there came off the fees a gain can count on."],
   [FLAGS.BLIND, "The position changed while the race ran."],
   [FLAGS.HELD, "The position stopped being a fair comparison during the race."],

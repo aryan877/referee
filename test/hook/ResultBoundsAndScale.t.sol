@@ -91,12 +91,13 @@ contract ResultBoundsTest is RefereeBase {
         uint256 start = 1000;
         uint256 end = start + 1 days;
         uint256 ms = end - 1800;
-        uint256 fl = Layout.F_OPEN | Layout.F_FROZEN | Layout.F_LS | Layout.F_LL;
+        uint256 fl = Layout.F_OPEN | Layout.F_FROZEN | Layout.F_LS | Layout.F_LL | Layout.F_LH;
         c.r0 = start | (end << 40) | (ms << 80) | (fl << Layout.R_FLAGS);
         c.s0 = uint256(1e6) << 176;
         c.mw = 1800;
         int256 d = int256(markTick) * 1800;
         c.latch = uint256(uint56(int56(d))) << 56;
+        c.latch |= uint256(uint56(int56(d - int256(markTick) * int256(Layout.shortWindow(1800))))) << Layout.LATCH_H;
         c.ropen = uint256(uint24(markTick)) << 128;
         c.ropen |= uint256(uint56(int56(d - int256(markTick) * int256(4 hours)))) << 176;
         c.cr0 = 1;

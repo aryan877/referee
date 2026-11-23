@@ -482,6 +482,11 @@ contract RefereeHook is BaseHook {
             _latch(rb, 0, _cumAt(ev, ms));
             fl |= L.F_LS;
         }
+        uint256 sh = end - L.shortWindow(end - ms);
+        if (fl & L.F_LH == 0 && block.timestamp >= sh) {
+            _latch(rb, L.LATCH_H, _cumAt(ev, sh));
+            fl |= L.F_LH;
+        }
         if (block.timestamp >= end) {
             _latch(rb, L.LATCH_END, _cumAt(ev, end));
             _freeze(ev, rb);

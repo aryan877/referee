@@ -93,8 +93,18 @@ library ScoreLib {
         o.markTick = meanTick(cs, ce, c.mw);
         int256 longTick = meanTick(cl, ce, end - lt);
         o.tickAtH = fl & L.F_FROZEN != 0 ? int256(int24(uint24(c.ropen >> L.OPEN_TICK_H))) : c.tickNow;
-        if (_far(o.tickAtH, o.markTick) || _far(o.markTick, longTick)) o.flags |= L.F_MARK;
+        if (_far(_shortTick(c, fl, end, ms, ce), o.markTick) || _far(o.markTick, longTick)) o.flags |= L.F_MARK;
         return TickMath.getSqrtPriceAtTick(int24(o.markTick));
+    }
+
+    function _shortTick(CloseIn memory c, uint256 fl, uint256 end, uint256 ms, uint256 ce)
+        private
+        pure
+        returns (int256)
+    {
+        uint256 sw = L.shortWindow(end - ms);
+        uint256 ch = fl & L.F_LH != 0 ? uint56(c.latch >> L.LATCH_H) : _cumAt(c.h, c.tickNow, end - sw);
+        return meanTick(ch, ce, sw);
     }
 
     function _far(int256 a, int256 b) private pure returns (bool) {

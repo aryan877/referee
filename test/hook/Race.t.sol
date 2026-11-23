@@ -113,12 +113,13 @@ contract RaceTest is RefereeBase {
         _at(r.markStart + 5);
         _sw(hkey, true, -1e16);
         assertEq(_flags(0) & F_LS, F_LS, "mark-start latched by the first swap after it");
-        assertEq(lens.header(hid).nextEvent, r.end);
+        assertEq(lens.header(hid).nextEvent, r.end - 5 minutes, "next, the short window's start");
         _noise(12, 120);
         _at(r.end + 7);
         _sw(hkey, true, -2e16);
         uint256 fl = _flags(0);
         assertEq(fl & F_FROZEN, F_FROZEN, "frozen by the first swap after H");
+        assertEq(fl & Layout.F_LH, Layout.F_LH, "and the short window's start latched by the same swap");
         assertEq(_racing(), 0, "frozen race leaves the racing mask");
         assertEq(lens.header(hid).open, 0);
         bytes32 credits = _credits0();

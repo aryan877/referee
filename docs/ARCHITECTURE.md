@@ -114,6 +114,7 @@ THIN and the clip are mirror images of the same comparison, with different treat
 | Execute reference band | 120 ticks | A reference past it costs a scored lapse |
 | Fee cap | 60 bp | The execute guard's 0.6% cap never sits inside the pool's no-arbitrage band |
 | Mark band | 200 ticks | About 2.7 standard deviations at 60% volatility over 4 hours |
+| Short window | A sixth of the mark window, at least 1 minute | MARK compares the mark with the mean tick over the race's last short window, so a price held across one block boundary at H cannot set it alone |
 | Draw odds | 1 in 24 | The chance of no hit over 190 candidate blocks is 0.03% |
 | Window | 31 blocks | A retry count, not a time; about 31 s on 1 s blocks and about 6 minutes on 12 s blocks |
 | `maxStep` | 40 ticks to 1,000 ticks by horizon | The deploy values are about 1.5 standard deviations at 60% volatility over the horizon |

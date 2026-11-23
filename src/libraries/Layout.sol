@@ -26,6 +26,7 @@ library Layout {
     uint256 internal constant MIN_HORIZON = 600;
     uint256 internal constant MAX_HORIZON = 30 days;
     uint256 internal constant MIN_MARK_WINDOW = 5 minutes;
+    uint256 internal constant MIN_SHORT_WINDOW = 1 minutes;
     uint256 internal constant MIN_SHARE = 20_000;
 
     uint256 internal constant O_CFG = 1;
@@ -78,6 +79,7 @@ library Layout {
     uint256 internal constant OPEN_LONG_CUM = 176;
     uint256 internal constant OPEN_GAP = 232;
     uint256 internal constant LATCH_END = 56;
+    uint256 internal constant LATCH_H = 136;
     uint256 internal constant S0_POSITIONS = 168;
     uint256 internal constant S0_KEPT = 176;
     uint256 internal constant S0_ENROL = 200;
@@ -126,6 +128,7 @@ library Layout {
     uint256 internal constant F_SELF = 512;
     uint256 internal constant F_MARK = 1024;
     uint256 internal constant F_UNSEASONED = 2048;
+    uint256 internal constant F_LH = 4096;
     uint256 internal constant F_UNPAID = 8192;
     uint256 internal constant F_LAPSE = 32768;
     uint256 internal constant F_LL = 65536;
@@ -169,8 +172,15 @@ library Layout {
         e = uint40(r0 >> R_END);
         uint256 ms = uint40(r0 >> R_MARK_START);
         uint256 lt = e - start > LONG_WINDOW ? e - LONG_WINDOW : start;
+        if (fl & F_LH == 0) e -= shortWindow(e - ms);
         if (fl & F_LS == 0 && ms < e) e = ms;
         if (fl & F_LL == 0 && lt < e) e = lt;
+    }
+
+    function shortWindow(uint256 mw) internal pure returns (uint256 sw) {
+        sw = mw / 6;
+        if (sw < MIN_SHORT_WINDOW) sw = MIN_SHORT_WINDOW;
+        if (sw > mw) sw = mw;
     }
 
     function locate(address owner) internal view returns (PoolId id, uint256 b, uint256 i, uint256 s0) {

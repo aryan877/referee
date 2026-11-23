@@ -226,11 +226,46 @@ contract FlagsTest is RefereeBase {
         _seatAll(false, 1);
         _openRace(0, false);
         uint256 end = lens.race(hid, 0).end;
-        _at(end - 60);
+        _at(end - 5 minutes);
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(600));
         RefereeLens.Card memory c = _settleAt(0, end + 1);
-        assertEq(c.flags & F_MARK, F_MARK, "spot at H over 200 ticks from the 30-minute mark");
+        assertEq(
+            c.flags & F_MARK, F_MARK, "a push held over the last five minutes, over 200 ticks from the 30-minute mark"
+        );
         assertEq(c.tickAtH, 600);
+    }
+
+    function test_mark_aOneBlockPushAtHorizon_doesNotFire() public {
+        _seatAll(false, 1);
+        _openRace(0, false);
+        uint256 end = lens.race(hid, 0).end;
+        _at(end - 12);
+        _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(600));
+        RefereeLens.Card memory c = _settleAt(0, end + 1);
+        assertEq(c.tickAtH, 600, "the tick at H is the pushed one");
+        assertEq(c.flags & F_MARK, 0, "but held for 12 of the last 300 seconds it moves the short TWAP 12 ticks");
+    }
+
+    function test_mark_shortLatch_isTheCumulativeAtTheShortWindowsStart() public {
+        _seatAll(false, 1);
+        _openRace(0, false);
+        RefereeLens.Race memory r = lens.race(hid, 0);
+        uint256 sh = r.end - 5 minutes;
+        int256 t0 = _tick(hid);
+        _at(sh - 100);
+        _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(360));
+        assertEq(_flags(0) & Layout.F_LH, 0, "not due before H - sw");
+        _at(sh + 50);
+        _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(420));
+        assertEq(_flags(0) & Layout.F_LH, Layout.F_LH, "latched by the first swap at or after H - sw");
+        uint256 w = _sl(Layout.race(_baseSlot(), 0) + Layout.R_LATCH);
+        int256 d;
+        unchecked {
+            d = int256(int56(uint56((w >> Layout.LATCH_H) - w)));
+        }
+        assertEq(
+            d, t0 * int256(sh - 100 - r.markStart) + 360 * 100, "the tick cumulative at H - sw, from the mark start"
+        );
     }
 
     function test_mark_thirtyMinuteFarFromFourHour() public {

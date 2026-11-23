@@ -7,7 +7,7 @@
 | `test/unit` | Pure logic: credit bounds, the score, range math, sizes |
 | `test/hook` | The hook's swaps, races, flags, enrolment and gas; outside owners' PositionManager NFTs scored against a locally deployed PositionManager (`OpenScoring`, `PositionAdapter`) |
 | `test/vault` | The vault: deposits and exits, the draw window, the queued fresh draw for a window the price refused (`QueuedDraw`), pay, deployment |
-| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), the 88-config attack grid |
+| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a push across the race's end (`HorizonPush`), a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), the 88-config attack grid |
 | `test/differential` | The twin against a real LP in a hookless mirror pool, wei for wei; the real arm against the vault's net asset value; a shadow fixture |
 | `test/invariant` | Ten named invariants over a stateful handler, which also moves, transfers and enrols an outside owner's NFTs and pushes a window to re-draw it; an armed lapse block always follows the commit |
 | `test/fork` | The hook reading a live Arrakis module on a pinned mainnet fork |
@@ -93,13 +93,13 @@ Other calls: `execute` opening a race 438,259, `commit` 45,845, `deposit` 192,33
 
 | Contract | Bytes |
 |---|---:|
-| `RefereeHook` | 21,060 |
+| `RefereeHook` | 21,272 |
 | `ScoredVault` | 20,015 |
 | `VaultPlanner` | 13,162 |
-| `RaceLib` | 12,067 |
+| `RaceLib` | 12,145 |
 | `RefereeReplay` | 10,291 |
 | `RefereeReader` | 8,175 |
-| `ScoreLib` | 5,453 |
+| `ScoreLib` | 5,673 |
 | `RefereeLens` | 4,711 |
 | `VaultFactory` | 3,405 |
 | `PositionAdapter` | 2,985 |
