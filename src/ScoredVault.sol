@@ -312,8 +312,10 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
 
     /// @notice Mints `shares` for a pro rata slice of every position and of the claims, rounded up, after settling a due
     ///         race and accruing pay; a running race is scored with the vault at its size at the move and needs nothing
-    ///         from it. Refused while a commit is pending (`commitPending`) and from the start of a race's mark window
-    ///         until it closes.
+    ///         from it. Refused while a commit is pending (`commitPending`), from the start of a race's mark window
+    ///         until it closes, and with spot past 1 + min(fee / 4, 0.6%) / 2 in square-root price from this block's
+    ///         opening price. A price held across a block boundary passes that check: `max0` and `max1` must come from
+    ///         a fresh quote.
     function deposit(uint256 shares, uint256 max0, uint256 max1)
         external
         payable
@@ -324,6 +326,8 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
         if (shares == 0) revert BadShares();
         if (totalSupply == 0) revert NotLaunched();
         if (commitPending()) revert CommitPending();
+        (uint160 sp,,,) = poolManager.getSlot0(poolId);
+        if (!planner.guard(sp, planner.openPrice(hook, poolId, block.number), fee / 4)) revert Refused();
         (int256 cum, uint256 markStart) = _settleDue();
         if (markStart != 0 && block.timestamp >= markStart) revert MarkWindow();
         _payFrom(cum);

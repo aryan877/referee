@@ -44,6 +44,7 @@ contract RealArmTruthTest is RaceWorldBase {
             _sw(hkey, x % 2 == 0, -int256(1e15 + ((x >> 8) % 1e17)));
             uint256 kind = (x >> 80) % 3;
             if (kind == 0) {
+                _next(1);
                 _deposit(ALICE, 1e18 + ((x >> 96) % 500e18));
             } else if (kind == 1) {
                 uint256 sh = vault.balanceOf(ALICE);
@@ -92,6 +93,7 @@ contract RealArmTruthTest is RaceWorldBase {
         _noise(4, 1 hours, -1e17);
         (uint256 f0, uint256 f1) = _vaultFees(hid, address(vault), 0);
         assertGt(f0 + f1, 0, "fees sit in the position");
+        _next(12);
         _deposit(ALICE, 3e18);
         (uint256 g0, uint256 g1) = _vaultFees(hid, address(vault), 0);
         assertEq(g0 + g1, 0, "the deposit swept them into idle");
@@ -122,6 +124,7 @@ contract RealArmTruthTest is RaceWorldBase {
             _sw(hkey, x % 2 == 0, -int256(1e16 + ((x >> 8) % 1e18)));
             if ((x >> 80) % 3 == 0) {
                 uint256 sh = 1e18 + ((x >> 96) % 2000e18);
+                _next(1);
                 _deposit(BOB, sh);
                 if ((x >> 200) % 2 == 0) _withdraw(BOB, sh);
             }

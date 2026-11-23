@@ -81,6 +81,7 @@ contract FlashFlowsInvarianceTest is RaceWorldBase {
         _openRace(-120, 120);
         _next(1 hours);
         _swTo(hkey, hid, _sq(-1500));
+        _next(12);
         if (flash) {
             uint256 sh = vault.balanceOf(CURATOR);
             _withdraw(CURATOR, sh);

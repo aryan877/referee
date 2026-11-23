@@ -7,7 +7,7 @@
 | `test/unit` | Pure logic: credit bounds, the score, range math, sizes |
 | `test/hook` | The hook's swaps, races, flags, enrolment and gas; outside owners' PositionManager NFTs scored against a locally deployed PositionManager (`OpenScoring`, `PositionAdapter`) |
 | `test/vault` | The vault: deposits and exits, the draw window, the queued fresh draw for a window the price refused (`QueuedDraw`), pay, deployment |
-| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), the 88-config attack grid |
+| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), the 88-config attack grid |
 | `test/differential` | The twin against a real LP in a hookless mirror pool, wei for wei; the real arm against the vault's net asset value; a shadow fixture |
 | `test/invariant` | Ten named invariants over a stateful handler, which also moves, transfers and enrols an outside owner's NFTs and pushes a window to re-draw it; an armed lapse block always follows the commit |
 | `test/fork` | The hook reading a live Arrakis module on a pinned mainnet fork |
@@ -87,14 +87,14 @@ when every step began to be scored at the vault's size at the move: those tests 
 no longer turn thin, so fewer storage words are written. A race whose steps are thin for want of other liquidity still
 writes them; the bound is unchanged.
 
-Other calls: `execute` opening a race 438,259, `commit` 45,845, `deposit` 172,431 (2,494 more than before: it reads `commitPending()`), `deposit` mid-race 264,463, `withdraw` 51,376, `redraw` reading a full ring 92,291, a pool launch 1,757,189.
+Other calls: `execute` opening a race 438,259, `commit` 45,845, `deposit` 192,338 (19,907 more than before: it reads the block's opening price from the ring), `deposit` mid-race 274,915, `withdraw` 51,376, `redraw` reading a full ring 92,291, a pool launch 1,757,189.
 
 ## Runtime sizes (bytes, EIP-170 limit 24,576)
 
 | Contract | Bytes |
 |---|---:|
 | `RefereeHook` | 21,060 |
-| `ScoredVault` | 19,513 |
+| `ScoredVault` | 20,015 |
 | `VaultPlanner` | 13,162 |
 | `RaceLib` | 12,067 |
 | `RefereeReplay` | 10,291 |

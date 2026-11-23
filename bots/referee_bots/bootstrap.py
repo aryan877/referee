@@ -16,6 +16,7 @@ SEED = 2_000_000_000_000_000
 DEPTH_MULTIPLE = 10
 MAX_UINT = (1 << 256) - 1
 TOKENS_EACH = 10**24
+DEPOSIT_TOLERANCE_BPS = 50
 
 SCRIPT_VAULTS = {
     600: ("fast", 500, 10, 150, 400, "honest"),
@@ -63,6 +64,10 @@ def parse_deploy(log_text: str) -> dict:
     vaults = re.findall(r"ScoredVault, curator, horizon \(s\) (0x[0-9a-fA-F]{40}) (0x[0-9a-fA-F]{40}) (\d+)", log_text)
     out["vaults"] = [(addr, curator, int(hz)) for addr, curator, hz in vaults]
     return out
+
+
+def _with_tolerance(amount: int) -> int:
+    return amount + amount * DEPOSIT_TOLERANCE_BPS // 10_000 + 1
 
 
 def _send(chain: Chain, key: Key, fn, gas: int, value: int = 0):
@@ -214,10 +219,13 @@ def bootstrap(
         horizon = chain.call(vault.functions.refereeConfig(), block="latest")[1]
         for token in (token0, token1):
             _send(chain, depositor, token.functions.approve(addr, MAX_UINT), GAS["approve"])
+        quote = chain.call(
+            vault.functions.deposit(LV - SEED, MAX_UINT, MAX_UINT), sender=depositor.address, block="latest"
+        )
         _send(
             chain,
             depositor,
-            vault.functions.deposit(LV - SEED, MAX_UINT, MAX_UINT),
+            vault.functions.deposit(LV - SEED, *(_with_tolerance(q) for q in quote)),
             GAS["deposit"],
         )
         total_supply = chain.call(vault.functions.totalSupply(), block="latest")

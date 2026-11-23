@@ -213,6 +213,7 @@ contract HeldFlowsTest is AttackBase {
         z.at = (r >> 48) % z.n;
         z.out = z.at + 1 + (r >> 56) % (z.n - z.at);
         for (uint256 i; i <= z.n; i++) {
+            if (i != 0) _next(1);
             if (flow) _fzFlow(z, i);
             if (i == z.n) break;
             _next(1 hours);

@@ -324,6 +324,7 @@ contract StatedHookLimitsTest is RaceWorldBase {
         assertGt(vault.idle0(), 0, "swept fees sit in the claims a short settle could lean on");
         uint256 s = vault.totalSupply();
         MockFeeToken(t0).setFee(1000);
+        _next(12);
         vm.prank(ALICE);
         vm.expectRevert(ScoredVault.TransferFailed.selector);
         vault.deposit(sh, type(uint256).max, type(uint256).max);

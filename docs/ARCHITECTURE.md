@@ -79,7 +79,7 @@ There are four checks on price, each on its own clock:
 
 | Check | Clock | Band | Stops |
 |---|---|---|---|
-| Spot to the block's opening price | one block | a quarter of the fee | A sandwich inside the execute's block |
+| Spot to the block's opening price | one block | a quarter of the fee | A sandwich inside the execute's or a deposit's block |
 | Spot to the window's opening price | the drawn block | the fee, capped at 0.6% | The curator picking its moment inside the window |
 | Window's opening price to the commit tick | the wait | 120 ticks | Drift during the wait |
 | Commit tick to the 30-minute average price | 15 to 30 minutes | 60 ticks | A push at the commit |

@@ -187,6 +187,7 @@ contract VaultTest is VaultBase {
 
     function test_deposit_proRataInKind_touchesNoSnapshot() public {
         _fees(6);
+        _next(12);
         uint256 s = vault.totalSupply();
         (uint256 e0, uint256 e1) = _expectedExit(s / 2);
         (uint256 a0, uint256 a1) = _deposit(ALICE, s / 2);
@@ -337,6 +338,7 @@ contract VaultTest is VaultBase {
         );
         uint256 claims = manager.balanceOf(address(this), currency1.toId());
         assertGt(claims, 0);
+        _next(12);
         uint256 v0 = _vaultValue();
         uint256 s0 = vault.totalSupply();
         MockERC20(Currency.unwrap(currency0)).transfer(address(vault), 1e24);
@@ -364,6 +366,7 @@ contract VaultTest is VaultBase {
     function testFuzz_depositWithdrawRoundTrip_neverProfits(uint96 raw, uint8 swaps) public {
         uint256 sh = bound(raw, 1, 40e18);
         _fees(bound(swaps, 0, 4));
+        _next(12);
         (uint256 a0, uint256 a1) = _deposit(ALICE, sh);
         (uint256 o0, uint256 o1) = _withdraw(ALICE, sh);
         assertLe(o0, a0);
@@ -384,6 +387,7 @@ contract VaultTest is VaultBase {
         _next(HZN + 1);
         _move(-1200, 1200);
         _fees(8);
+        _next(12);
         _deposit(ALICE, 6e18);
         _fees(6);
     }
