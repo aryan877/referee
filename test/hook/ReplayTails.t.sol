@@ -151,9 +151,20 @@ contract ReplayTailsTest is RefereeBase {
         assertEq(k.flags & (F_HELD | F_BLIND), 0);
     }
 
-    function _dustWorld(bool dust) internal returns (RefereeLens.Card memory k) {
-        _seatAll(false, 1);
-        _openRace(0, false);
+    struct DustOut {
+        RefereeLens.Card k;
+        int256 cum;
+        int256 mark;
+        uint256 counted;
+    }
+
+    /// A seasoned holding on [1200, 2400], above the price, moved to [-600, 1200], where the price trades: a win.
+    function _dustWorld(bool dust) internal returns (DustOut memory o) {
+        _place(0, _one(1200, 2400, 10e18), 1, false);
+        own[0].notifyHook();
+        _raceOnce0();
+        _move(0, _one(-600, 1200, 10e18), 1, false);
+        own[0].notifyHook();
         if (dust) {
             for (int24 t = -300; t < 900; t += SP) {
                 _lp(hkey, t, t + SP, 1e9, bytes32(uint256(int256(t) + 1e6)));
@@ -165,17 +176,29 @@ contract ReplayTailsTest is RefereeBase {
             _sw(hkey, i % 2 == 0, -1e16);
         }
         _swTo(hkey, hid, _sq(300));
-        k = _settle(0);
+        (uint256 f0, uint256 f1) = lens.realFees(hid, 0);
+        (uint256 x0, uint256 x1) = lens.excludedFees(hid, 0);
+        o.counted = _value1(f0 - x0, f1 - x1, _sq(300));
+        o.k = _settle(0);
+        (o.cum, o.mark) = lens.series(address(own[0]));
     }
 
     function test_dustOnEveryTick_cannotVetoAGain() public {
         uint256 snap = vm.snapshotState();
-        RefereeLens.Card memory a = _dustWorld(false);
+        DustOut memory a = _dustWorld(false);
         vm.revertToStateAndDelete(snap);
-        RefereeLens.Card memory b = _dustWorld(true);
-        assertEq(b.flags & F_APPROX, F_APPROX, "the dust made the large swaps approximate");
+        DustOut memory b = _dustWorld(true);
+        assertEq(b.k.flags & F_APPROX, F_APPROX, "the dust made the large swaps approximate");
+        assertLt(b.counted, a.counted, "the tails' real fees are out of the real arm");
         assertEq(_leftCredit(0), 0, "an approximate tail adds no left-out credit, so it takes nothing from a gain");
-        assertEq(b.verdict, a.verdict);
+        assertEq(a.k.verdict, Layout.WIN);
+        assertEq(b.k.verdict, Layout.WIN, "still a win");
+        assertLe(b.cum, a.cum, "a tail never adds a gain");
+        int256 lost = int256(FullMath.mulDiv(a.counted - b.counted, 1e18, b.k.realValue));
+        assertGe(b.cum, a.cum - lost, "and takes at most the owner's own fees on the tails");
+        assertGt(b.cum, a.cum / 2, "here over half the gain stands: it falls with the fees left on tails, 36%");
+        assertEq(b.mark, b.cum, "the record's high mark, which pay follows, is the gain itself");
+        assertEq(a.mark, a.cum);
     }
 
     function test_anApproximateSwap_countsItsReplayedSteps() public {
@@ -256,12 +279,100 @@ contract ReplayTailsTest is RefereeBase {
         _next(12);
         (uint256 x0, uint256 x1) = lens.excludedFees(hid, 0);
         (uint256 g0, uint256 g1) = _posFees(hid, address(own[0]), -60, 600, 0);
-        _swTo(hkey, hid, _sq(-1800));
+        (uint256 c0,) = lens.twinCons(hid, 0);
+        int128 in0 = _swTo(hkey, hid, _sq(-1800)).amount0();
         (uint256 h0, uint256 h1) = _posFees(hid, address(own[0]), -60, 600, 0);
         assertEq(_flags(0) & F_APPROX, F_APPROX);
         (uint256 y0, uint256 y1) = lens.excludedFees(hid, 0);
         assertLe(
-            (y0 + y1) - (x0 + x1), (h0 - g0) + (h1 - g1) + 4, "the tail's estimate is capped by what the swap paid"
+            (y0 + y1) - (x0 + x1), (h0 - g0) + (h1 - g1) + 4, "the tail's estimate never exceeds what the owner earned"
+        );
+        (uint256 c1,) = lens.twinCons(hid, 0);
+        uint256 paid = FullMath.mulDivRoundingUp(uint256(uint128(-in0)), hkey.fee, 1e6);
+        assertLe(c1 - c0, paid + paid / 2 + 8, "and the twin's credit on it is at most 1.5 times what the swap paid");
+    }
+
+    /// Others hold only 1e15 full range; the owner left [-600, 600] for [1200, 1800], so the twin is alone where the
+    /// price goes. Under price-driven flow its fee there would be over a thousand times what the swap paid.
+    function _thinTail(bool dust) internal returns (uint256 credit, uint256 paid) {
+        return _thinSwap(dust ? int24(240) : int24(-60));
+    }
+
+    function _thinSwap(int24 lastDust) internal returns (uint256 credit, uint256 paid) {
+        _bare();
+        _lp(hkey, minU, maxU, 1e15, bytes32(uint256(73)));
+        _place(0, _one(-600, 600, 10e18), 1, false);
+        own[0].notifyHook();
+        _next(HZN + 1);
+        _move(0, _one(1200, 1800, 10e18), 1, false);
+        own[0].notifyHook();
+        for (int24 t = 0; t <= lastDust; t += 60) {
+            _lp(hkey, t, t + 60, 1e9, bytes32(uint256(int256(t) + 4e6)));
+        }
+        _next(12);
+        (uint256 c0,) = lens.twinCons(hid, 0);
+        int128 in0 = _swTo(hkey, hid, _sq(-600)).amount0();
+        (uint256 c1,) = lens.twinCons(hid, 0);
+        credit = c1 - c0;
+        paid = FullMath.mulDivRoundingUp(uint256(uint128(-in0)), hkey.fee, 1e6);
+    }
+
+    function test_aTailThroughThinLiquidity_creditsTheTwinAtMostOneAndAHalfTimesWhatItPaid() public {
+        uint256 snap = vm.snapshotState();
+        (uint256 exact,) = _thinTail(false);
+        assertEq(_flags(0) & F_THIN, F_THIN, "replayed exactly, the step is thin");
+        (uint256 cut,) = lens.leftOutCredit(hid, 0);
+        vm.revertToStateAndDelete(snap);
+        (uint256 tail, uint256 paid) = _thinTail(true);
+        assertEq(_flags(0) & F_APPROX, F_APPROX, "dust on five ticks made the rest of the swap a tail");
+        assertLe(tail, paid + paid / 2 + 2, "the twin's credit is at most 1.5 times what the swap paid");
+        assertGe(tail, paid, "and still more than it paid, as an exact thin step's is");
+        assertLe(tail, exact + exact / 2, "within 1.5 times the exact replay's credit");
+        assertEq(_flags(0) & F_THIN, F_THIN, "a tail whose cap binds is thin");
+        (uint256 tcut,) = lens.leftOutCredit(hid, 0);
+        assertGe(tcut, cut, "so dust cannot spare a gain the cut an exact thin step takes");
+        assertLe(tcut, paid + 2, "a cut of at most twenty times what the swap paid");
+    }
+
+    function test_aReplayedThinStep_countsItsLossCapped() public {
+        uint256 snap = vm.snapshotState();
+        (uint256 fast,) = _thinSwap(-60);
+        vm.revertToStateAndDelete(snap);
+        (uint256 replayed,) = _thinSwap(120);
+        assertEq(_flags(0) & (F_THIN | F_APPROX), F_THIN, "four crossings, replayed exactly, and thin");
+        assertGt(replayed, 0, "a replayed thin step counts the twin's capped credit against the idle real arm");
+        assertApproxEqRel(replayed, fast, 0.01e18, "as the same swap with nothing to cross does");
+    }
+
+    /// The owner withdraws half its liquidity before a tail: the tail is scored with it at its size at the move.
+    function test_aTailAfterAFlow_isScoredAtTheOpeningSize() public {
+        _bare();
+        _lp(hkey, minU, maxU, 1e15, bytes32(uint256(73)));
+        _place(0, _one(-600, 600, 10e18), 1, false);
+        own[0].notifyHook();
+        _next(HZN + 1);
+        _move(0, _one(-60, 600, 10e18), 1, false);
+        own[0].notifyHook();
+        _next(12);
+        _swTo(hkey, hid, _sq(500));
+        for (int24 t = 240; t <= 420; t += 60) {
+            _lp(hkey, t, t + 60, 1e9, bytes32(uint256(int256(t) + 5e6)));
+        }
+        own[0].modify(-60, 600, -5e18, 0);
+        _next(12);
+        (uint256 x0, uint256 x1) = lens.realFees(hid, 0);
+        (uint256 g0, uint256 g1) = _posFees(hid, address(own[0]), -60, 600, 0);
+        _swTo(hkey, hid, _sq(-1800));
+        assertEq(_flags(0) & F_APPROX, F_APPROX);
+        assertEq(_flags(0) & F_HELD, 0, "a pro rata flow, not a held move");
+        (uint256 h0, uint256 h1) = _posFees(hid, address(own[0]), -60, 600, 0);
+        (uint256 y0, uint256 y1) = lens.realFees(hid, 0);
+        uint256 earned = (h0 - g0) + (h1 - g1);
+        assertApproxEqRel(
+            (y0 + y1) - (x0 + x1),
+            2 * earned,
+            0.001e18,
+            "replayed steps and tail: twice what the half-size position earned"
         );
     }
 

@@ -7,7 +7,7 @@
 | `test/unit` | Pure logic: credit bounds, the score, range math, sizes |
 | `test/hook` | The hook's swaps, races, flags, enrolment and gas; outside owners' PositionManager NFTs scored against a locally deployed PositionManager (`OpenScoring`, `PositionAdapter`) |
 | `test/vault` | The vault: deposits and exits, the draw window, the queued fresh draw for a window the price refused (`QueuedDraw`), pay, deployment |
-| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a push across the race's end (`HorizonPush`), a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), the 88-config attack grid |
+| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a push across the race's end (`HorizonPush`), dust that turns swaps into unreplayed tails (`DustTail`), a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), the 88-config attack grid |
 | `test/differential` | The twin against a real LP in a hookless mirror pool, wei for wei; the real arm against the vault's net asset value; a shadow fixture |
 | `test/invariant` | Ten named invariants over a stateful handler, which also moves, transfers and enrols an outside owner's NFTs and pushes a window to re-draw it; an armed lapse block always follows the commit |
 | `test/fork` | The hook reading a live Arrakis module on a pinned mainnet fork |
@@ -61,7 +61,7 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 
 | Check | Result |
 |---|---|
-| Whole run, via-IR | 670 pass, 0 fail (621 unit, 39 fuzz, 10 invariant), fork suite run separately |
+| Whole run, via-IR | 688 pass, 0 fail (637 unit, 41 fuzz, 10 invariant), fork suite run separately |
 | Fuzz, default | 64 runs per property; `deep` profile about 2,050 runs per property, all pass |
 | Invariants | 10 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass |
@@ -75,17 +75,22 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 | Swap | Overhead |
 |---|---:|
 | A pool with no owner position, first swap of a block | 18,899 |
-| Up to three one-range races, up to 4 crossings | 208,260 worst in that test |
-| Up to three two-range races, up to 4 crossings | 334,678 worst in that test |
-| Exact replay of 8 steps x 3 owners x 2 twin ranges | 407,061 |
-| A lapse, the checkpoint, 4 latches, 8 steps x 3 owners (the worst measured) | 458,178 |
+| Up to three one-range races, up to 4 crossings | 207,430 worst in that test |
+| Up to three two-range races, up to 4 crossings | 333,554 worst in that test |
+| Three two-range races, latches, three scaled seats, 4 crossings | 407,562 |
+| Exact replay of 8 steps x 3 owners x 2 twin ranges | 457,607 |
+| Past the replay cap: the same one-offs, `F_APPROX` on 3 seats | 454,375 |
+| A lapse, the checkpoint, 4 latches, three scaled seats, `F_APPROX` | 479,003 |
+| A lapse, the checkpoint, 4 latches, 8 replayed steps x 3 owners and a tail (the worst measured) | 564,617 |
 | One outside NFT owner racing, over the same swap with it idle or not enrolled | 27,510 (idle: 0) |
 
 The published bound in `RefereeLens.maxSwapOverhead` is 650,000; `test_gasCap_everySwapFitsPublishedBound` and the
-`..._runsAtTheBound` tests run each worst case at hookless + 650,000. The last two rows fell from 465,273 and 535,140
-when every step began to be scored at the vault's size at the move: those tests give three seats a flow, and their steps
+`..._runsAtTheBound` tests run each worst case at hookless + 650,000. The two rows with three scaled seats fell from
+465,273 and 535,140 when every step began to be scored at the vault's size at the move: those tests give three seats a flow, and their steps
 no longer turn thin, so fewer storage words are written. A race whose steps are thin for want of other liquidity still
-writes them; the bound is unchanged.
+writes them; the bound is unchanged. The short-window latch of `F_MARK` adds about 2,000 gas to a swap that runs due
+events. An unreplayed tail is valued over at most nine price intervals per racing seat: 10,900 to 18,700 more gas on
+the tail swaps above, while a replay that stays exact costs 200 to 2,400 less.
 
 Other calls: `execute` opening a race 438,259, `commit` 45,845, `deposit` 192,338 (19,907 more than before: it reads the block's opening price from the ring), `deposit` mid-race 274,915, `withdraw` 51,376, `redraw` reading a full ring 92,291, a pool launch 1,757,189.
 
@@ -97,7 +102,7 @@ Other calls: `execute` opening a race 438,259, `commit` 45,845, `deposit` 192,33
 | `ScoredVault` | 20,015 |
 | `VaultPlanner` | 13,162 |
 | `RaceLib` | 12,145 |
-| `RefereeReplay` | 10,291 |
+| `RefereeReplay` | 12,549 |
 | `RefereeReader` | 8,175 |
 | `ScoreLib` | 5,673 |
 | `RefereeLens` | 4,711 |
