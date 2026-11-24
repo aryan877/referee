@@ -29,10 +29,10 @@ contract ScorecardPinVaultTest is AttackBase {
         RefereeLens.Card memory k = _settleVault();
         (uint256 t0, uint256 t1) = lens.twinTrade(hid, 0);
         (uint256 f0, uint256 f1) = lens.realFees(hid, 0);
-        _pin(k, 1, 526401, 251026598289360, 251026598289357);
-        assertEq(k.realValue, 599815981321607862);
+        _pin(k, 1, 526401, 251026598289359, 251026598289355);
+        assertEq(k.realValue, 599815981321607861);
         assertEq(t0 + t1, 427383795501529);
-        assertEq(f0 + f1, 619620298692191);
+        assertEq(f0 + f1, 619620298692190);
         (int256 cum,) = lens.series(address(vault));
         assertEq(cum, 0, "the first move after launch counts no gain");
     }

@@ -44,6 +44,20 @@ library CreditMath {
         return a > b ? a - b : 0;
     }
 
+    /// @notice A range's fee growth inside at `tick`, from its boundary ticks' growth outside, as v4's
+    ///         `Pool.getFeeGrowthInside` computes it: wrapping, so only differences of it carry meaning.
+    function growthInside(int24 tick, int24 lo, int24 hi, uint256 outLo, uint256 outHi, uint256 global)
+        internal
+        pure
+        returns (uint256 g)
+    {
+        unchecked {
+            if (tick < lo) g = outLo - outHi;
+            else if (tick >= hi) g = outHi - outLo;
+            else g = global - outLo - outHi;
+        }
+    }
+
     function ranges(uint256 rh) internal pure returns (TwinRanges memory t) {
         for (uint256 k; k < 2; k++) {
             t.l[k] = M.dec(rh >> (96 + 80 * k));

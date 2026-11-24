@@ -33,6 +33,7 @@ struct ReplaySeat {
     uint256 live;
     uint256 hot;
     uint256 scaleDen;
+    uint256[2] insidePre;
 }
 
 struct ReplayIn {
@@ -45,7 +46,7 @@ struct ReplayIn {
     uint256 sqrtPriceLimit;
     uint256 tickSpacing;
     bool zeroForOne;
-    uint256 feePaid;
+    uint256 feeGrowthGlobal;
     ReplaySeat[3] seats;
 }
 

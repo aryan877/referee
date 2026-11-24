@@ -4,10 +4,10 @@
 
 | Directory | What is there |
 |---|---|
-| `test/unit` | Pure logic: credit bounds, the score, range math, sizes |
-| `test/hook` | The hook's swaps, races, flags, enrolment and gas; outside owners' PositionManager NFTs scored against a locally deployed PositionManager (`OpenScoring`, `PositionAdapter`) |
+| `test/unit` | Pure logic: credit bounds, the score, range math, sizes; a tail's piece against the replayed steps inside it (`TailPieces`) |
+| `test/hook` | The hook's swaps, races, flags, enrolment and gas; fee growth inside against the PoolManager's own, and the real arm against what a poke of the position pays (`FeeGrowthInside`); outside owners' PositionManager NFTs scored against a locally deployed PositionManager (`OpenScoring`, `PositionAdapter`) |
 | `test/vault` | The vault: deposits and exits, the draw window, the queued fresh draw for a window the price refused (`QueuedDraw`), pay, deployment |
-| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a push across the race's end (`HorizonPush`), dust that turns swaps into unreplayed tails (`DustTail`), a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), the 88-config attack grid |
+| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a push across the race's end (`HorizonPush`), dust that turns swaps into tails (`DustTail`), a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), the 88-config attack grid |
 | `test/differential` | The twin against a real LP in a hookless mirror pool, wei for wei; the real arm against the vault's net asset value; a shadow fixture |
 | `test/invariant` | Ten named invariants over a stateful handler, which also moves, transfers and enrols an outside owner's NFTs and pushes a window to re-draw it; an armed lapse block always follows the commit |
 | `test/fork` | The hook reading a live Arrakis module on a pinned mainnet fork |
@@ -61,7 +61,7 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 
 | Check | Result |
 |---|---|
-| Whole run, via-IR | 688 pass, 0 fail (637 unit, 41 fuzz, 10 invariant), fork suite run separately |
+| Whole run, via-IR | 702 pass, 0 fail (646 unit, 46 fuzz, 10 invariant), every non-fork test file compiled and run on its own; fork suite run separately |
 | Fuzz, default | 64 runs per property; `deep` profile about 2,050 runs per property, all pass |
 | Invariants | 10 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass |
@@ -75,22 +75,28 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 | Swap | Overhead |
 |---|---:|
 | A pool with no owner position, first swap of a block | 18,899 |
-| Up to three one-range races, up to 4 crossings | 207,430 worst in that test |
-| Up to three two-range races, up to 4 crossings | 333,554 worst in that test |
-| Three two-range races, latches, three scaled seats, 4 crossings | 407,562 |
-| Exact replay of 8 steps x 3 owners x 2 twin ranges | 457,607 |
-| Past the replay cap: the same one-offs, `F_APPROX` on 3 seats | 454,375 |
-| A lapse, the checkpoint, 4 latches, three scaled seats, `F_APPROX` | 479,003 |
-| A lapse, the checkpoint, 4 latches, 8 replayed steps x 3 owners and a tail (the worst measured) | 564,617 |
-| One outside NFT owner racing, over the same swap with it idle or not enrolled | 27,510 (idle: 0) |
+| Up to three one-range races, up to 4 crossings | 234,861 worst in that test |
+| Up to three two-range races, up to 4 crossings | 376,118 worst in that test |
+| Three two-range races, latches, three scaled seats, 4 crossings | 451,029 |
+| Exact replay of 8 steps x 3 owners x 2 twin ranges | 500,753 |
+| Past the replay cap: the same one-offs, `F_APPROX` on 3 seats | 604,512 |
+| A lapse, the checkpoint, 4 latches, three scaled seats, `F_APPROX` | 606,333 |
+| A lapse, the checkpoint, 4 latches, 8 replayed steps x 3 owners and a tail (the worst under 650,000) | 622,699 |
+| A tail through 10 / 20 / 30 ticks of dust, three two-range races | 601,580 / 673,659 / 788,507 |
+| A tail that cuts a piece at each of 10 / 20 / 30 ticks, three two-range races (24 cuts at most) | 841,064 / 1,341,650 / 1,689,152 |
+| One outside NFT owner racing, over the same swap with it idle or not enrolled | 31,125 (idle: 0) |
 
-The published bound in `RefereeLens.maxSwapOverhead` is 650,000; `test_gasCap_everySwapFitsPublishedBound` and the
-`..._runsAtTheBound` tests run each worst case at hookless + 650,000. The two rows with three scaled seats fell from
-465,273 and 535,140 when every step began to be scored at the vault's size at the move: those tests give three seats a flow, and their steps
-no longer turn thin, so fewer storage words are written. A race whose steps are thin for want of other liquidity still
-writes them; the bound is unchanged. The short-window latch of `F_MARK` adds about 2,000 gas to a swap that runs due
-events. An unreplayed tail is valued over at most nine price intervals per racing seat: 10,900 to 18,700 more gas on
-the tail swaps above, while a replay that stays exact costs 200 to 2,400 less.
+The published bound in `RefereeLens.maxSwapOverhead` is 650,000, plus `RefereeLens.tailTickOverhead`, 60,000, for each
+initialized tick a swap crosses. `test_gasCap_everySwapFitsPublishedBound` and the `..._runsAtTheBound` tests run each
+worst case at hookless + 650,000, and `test_gas_aLongTail_growsWithTheTicksItCrosses` holds the long tails to the bound
+with their ticks. The short-window latch of `F_MARK` adds about 2,000 gas to a swap that runs due events.
+
+Against 89cc043: every swap with a racing seat reads each of its ranges' two boundary ticks' fee growth outside, cold,
+so a swap that crosses nothing costs 3,616 more with one one-range race, 9,896 with three, 6,119 with one two-range
+race and 17,407 with three; a swap with no racing seat costs the same. A swap that crosses ticks also reads them again
+after the swap for the exact real fee: 27,431 more at worst with three one-range races, 42,564 with three two-range
+races, 43,146 over eight exact steps. A tail is now walked tick by tick and credited piece by piece instead of over at
+most nine price intervals: the tail swaps above cost 58,082 to 150,326 more, and a tail grows with the ticks it walks.
 
 Other calls: `execute` opening a race 438,259, `commit` 45,845, `deposit` 192,338 (19,907 more than before: it reads the block's opening price from the ring), `deposit` mid-race 274,915, `withdraw` 51,376, `redraw` reading a full ring 92,291, a pool launch 1,757,189.
 
@@ -98,14 +104,14 @@ Other calls: `execute` opening a race 438,259, `commit` 45,845, `deposit` 192,33
 
 | Contract | Bytes |
 |---|---:|
-| `RefereeHook` | 21,272 |
+| `RefereeHook` | 22,061 |
 | `ScoredVault` | 20,015 |
 | `VaultPlanner` | 13,162 |
 | `RaceLib` | 12,145 |
-| `RefereeReplay` | 12,549 |
+| `RefereeReplay` | 14,755 |
 | `RefereeReader` | 8,175 |
 | `ScoreLib` | 5,673 |
-| `RefereeLens` | 4,711 |
+| `RefereeLens` | 4,754 |
 | `VaultFactory` | 3,405 |
 | `PositionAdapter` | 2,985 |
 | `ArrakisAdapter` | 2,613 |
@@ -125,6 +131,6 @@ The four outcomes do not depend on what the tape does. A separate pool, `scenari
 
 ## Facts measured, not design limits
 
-- A swap with starved gas can drop its own credit from both arms: a gas search in a one-seat world found no gas that starves the replay and lands; a full swap used 693,142 gas and the least gas it landed on was 713,642 (`test/attack/GasStarvedReplay.t.sol`).
+- A swap with starved gas can drop its own credit from both arms: a gas search in a one-seat world found no gas that starves the replay and lands; a full swap used 790,167 gas and the least gas it landed on was 813,667 (`test/attack/GasStarvedReplay.t.sol`).
 - Pay is exact to first order: fractions add while values compound, so alternating gains and losses of x overstate later pay by about 0.2 of the sum of x squared, 0.2% of the vault over 100 pairs of +-1% races (`test_payIsExactAtFirstOrder_fractionsAddWhileValuesCompound_stated`).
 - The refusal rates in `docs/SECURITY.md` are from a small simulation model, not a measurement on a real chain (`evidence/refusal_model.py`).

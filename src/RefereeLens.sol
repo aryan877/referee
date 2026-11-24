@@ -12,6 +12,7 @@ interface IRefereeStorage {
 
 contract RefereeLens {
     uint256 internal constant MAX_SWAP_OVERHEAD = 650_000;
+    uint256 internal constant TAIL_TICK_OVERHEAD = 60_000;
 
     IRefereeStorage public immutable hook;
 
@@ -83,9 +84,16 @@ contract RefereeLens {
         return L.base(PoolId.unwrap(id));
     }
 
-    /// @notice Published bound on the hook's extra gas over a hookless swap, cold, in any configuration.
+    /// @notice Published bound on the hook's extra gas over a hookless swap, cold, in any configuration, plus
+    ///         `tailTickOverhead` for each initialized tick the swap crosses.
     function maxSwapOverhead() external pure returns (uint256) {
         return MAX_SWAP_OVERHEAD;
+    }
+
+    /// @notice Published bound on the hook's extra gas for each initialized tick a swap crosses: a tail past the
+    ///         replay's reach is walked tick by tick.
+    function tailTickOverhead() external pure returns (uint256) {
+        return TAIL_TICK_OVERHEAD;
     }
 
     /// @notice The pool an owner is watched in, or zero.

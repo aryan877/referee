@@ -78,6 +78,7 @@ contract RefereeHook is BaseHook {
     uint256 internal constant T_B = 0x7e04;
     uint256 internal constant T_SS = 0x7e05;
     uint256 internal constant T_SEAT = 0x7e10;
+    uint256 internal constant T_IN = 0x7e20;
 
     RefereeReplay public immutable replay;
     RefereeReader public immutable reader;
@@ -259,7 +260,7 @@ contract RefereeHook is BaseHook {
         return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
     }
 
-    function _afterSwap(address, PoolKey calldata key, SwapParams calldata params, BalanceDelta delta, bytes calldata)
+    function _afterSwap(address, PoolKey calldata key, SwapParams calldata params, BalanceDelta, bytes calldata)
         internal
         override
         returns (bytes4, int128)
@@ -272,7 +273,7 @@ contract RefereeHook is BaseHook {
             assembly ("memory-safe") {
                 tstore(T_PRE, 0)
             }
-            _post(key, params, packed, delta);
+            _post(key, params, packed);
         }
         return (this.afterSwap.selector, 0);
     }
@@ -310,11 +311,27 @@ contract RefereeHook is BaseHook {
 
     function _seats(PreSwap memory g, uint256[] memory sd, uint256[] memory v) internal {
         uint256 idx = 3;
+        uint256 out = v.length;
+        for (uint256 i; i < L.K; i++) {
+            if ((g.orig >> i) & 1 != 0) out -= 2 * uint8(sd[2 * i] >> L.S0_POSITIONS);
+        }
+        int24 tick = int24(uint24(v[0] >> L.SLOT0_TICK));
         for (uint256 i; i < L.K; i++) {
             if ((g.orig >> i) & 1 == 0) continue;
             uint256 np = uint8(sd[2 * i] >> L.S0_POSITIONS);
-            if ((g.racing >> i) & 1 != 0) _seatPre(g, i, sd, _livePacked(v, idx, np), np);
+            if ((g.racing >> i) & 1 != 0) {
+                _seatPre(g, i, sd, _livePacked(v, idx, np), np);
+                for (uint256 k; k < np; k++) {
+                    uint256 gi = CreditMath.growthInside(
+                        tick, M.lo(sd[2 * i + 1], k), M.hi(sd[2 * i + 1], k), v[out + 2 * k], v[out + 2 * k + 1], v[1]
+                    );
+                    assembly ("memory-safe") {
+                        tstore(add(T_IN, add(shl(1, i), k)), gi)
+                    }
+                }
+            }
             idx += np;
+            out += 2 * np;
         }
     }
 
@@ -336,7 +353,7 @@ contract RefereeHook is BaseHook {
                 uint256 a = L.load(sb);
                 sd[2 * i] = a;
                 sd[2 * i + 1] = L.load(sb + L.S_SNAP);
-                n += uint8(a >> L.S0_POSITIONS);
+                n += 3 * uint8(a >> L.S0_POSITIONS);
             }
             v = new uint256[](n);
             v[0] = ss;
@@ -351,6 +368,24 @@ contract RefereeHook is BaseHook {
                     v[idx++] = _posSlot(ss, _heldBy(s0), sd[2 * i + 1], k);
                 }
             }
+            uint256 side = zfo ? 1 : 2;
+            for (uint256 i; i < L.K; i++) {
+                if ((g.racing >> i) & 1 == 0) continue;
+                uint256 s1 = sd[2 * i + 1];
+                for (uint256 k; k < uint8(sd[2 * i] >> L.S0_POSITIONS); k++) {
+                    v[idx++] = _tickSlot(ss, M.lo(s1, k)) + side;
+                    v[idx++] = _tickSlot(ss, M.hi(s1, k)) + side;
+                }
+            }
+        }
+    }
+
+    function _tickSlot(uint256 ss, int24 tick) internal pure returns (uint256 s) {
+        uint256 ticks = ss + StateLibrary.TICKS_OFFSET;
+        assembly ("memory-safe") {
+            mstore(0, signextend(2, tick))
+            mstore(0x20, ticks)
+            s := keccak256(0, 0x40)
         }
     }
 
@@ -515,7 +550,7 @@ contract RefereeHook is BaseHook {
         );
     }
 
-    function _post(PoolKey calldata key, SwapParams calldata p, uint256 packed, BalanceDelta delta) internal {
+    function _post(PoolKey calldata key, SwapParams calldata p, uint256 packed) internal {
         uint256 base;
         uint256 ss;
         uint256 lq;
@@ -533,9 +568,7 @@ contract RefereeHook is BaseHook {
         v[2] = _wordSlot(int24(uint24(packed >> L.SLOT0_TICK)), zfo, key.tickSpacing, ss);
         _extsloadBatch(v);
         if (v[1] == g0) return;
-        int128 a = zfo ? delta.amount0() : delta.amount1();
-        uint256 paid = a < 0 ? FullMath.mulDivRoundingUp(uint256(uint128(-a)), uint24(packed >> L.PRE_FEE), 1e6) : 0;
-        _dispatch(key, p, packed, v, lq, g0, base, paid);
+        _dispatch(key, p, packed, v, lq, g0, base);
     }
 
     function _dispatch(
@@ -545,8 +578,7 @@ contract RefereeHook is BaseHook {
         uint256[] memory v,
         uint256 lq,
         uint256 g0,
-        uint256 base,
-        uint256 paid
+        uint256 base
     ) internal {
         bool zfo = p.zeroForOne;
         int24 tick = int24(uint24(packed >> L.SLOT0_TICK));
@@ -568,7 +600,7 @@ contract RefereeHook is BaseHook {
             );
             _creditAll(base, st, zfo, packed);
         } else {
-            _slow(key, p, packed, v, lq, g0, base, paid);
+            _slow(key, p, packed, v, lq, g0, base);
         }
     }
 
@@ -667,8 +699,7 @@ contract RefereeHook is BaseHook {
         uint256[] memory v,
         uint256 lq,
         uint256 g0,
-        uint256 base,
-        uint256 paid
+        uint256 base
     ) internal {
         ReplayIn memory w;
         uint256 ss;
@@ -686,7 +717,7 @@ contract RefereeHook is BaseHook {
         w.sqrtPriceLimit = p.sqrtPriceLimitX96;
         w.tickSpacing = uint24(key.tickSpacing);
         w.zeroForOne = p.zeroForOne;
-        w.feePaid = paid;
+        w.feeGrowthGlobal = v[1];
         uint256 credit = uint8(packed >> L.PRE_RACING);
         for (uint256 i; i < L.K; i++) {
             if ((credit >> i) & 1 == 0) continue;
@@ -700,6 +731,13 @@ contract RefereeHook is BaseHook {
             w.seats[i].live = live;
             w.seats[i].hot = L.load(L.race(base, i) + L.R_HOT);
             if ((packed >> (L.PRE_SCALED + i)) & 1 != 0) w.seats[i].scaleDen = M.sum(L.load(sb + L.S_LIVE));
+            uint256 in0;
+            uint256 in1;
+            assembly ("memory-safe") {
+                in0 := tload(add(T_IN, shl(1, i)))
+                in1 := tload(add(T_IN, add(shl(1, i), 1)))
+            }
+            w.seats[i].insidePre = [in0, in1];
         }
         _apply(w, base, p.zeroForOne ? 0 : 1);
     }

@@ -120,24 +120,26 @@ contract FlagsTest is RefereeBase {
         assertEq(c.flags & F_APPROX, F_APPROX);
     }
 
-    function test_approximateSwap_leftOutOfBothArms() public {
+    function test_approximateSwap_creditsItsTailInBothArms() public {
         _seatAll(false, 1);
         _openRace(0, false);
         _noise(2, 60, -1e16);
         for (int24 t = 360; t <= 660; t += 60) {
             _lp(hkey, t, t + 60, 1e15, bytes32(uint256(int256(t))));
         }
-        (uint256 tw, uint256 cn, uint256 rf,) = _credit(0);
+        (uint256 tw, uint256 cn, uint256 rf, uint256 xf0) = _credit(0);
+        (uint256 o0, uint256 o1) = _ownerFees(0);
         _next(12);
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(700));
         assertEq(_flags(0) & F_APPROX, F_APPROX);
         (uint256 twb, uint256 cnb, uint256 rfb, uint256 xf) = _credit(0);
-        assertGt(twb, tw, "the replayed steps count in both arms");
-        assertGt(cnb, cn);
-        assertGt(xf, 0, "the unreplayed tail's real fees are excluded at the close");
-        assertLt(xf, rfb - rf, "and only the tail's");
+        (uint256 p0, uint256 p1) = _ownerFees(0);
+        assertGt(twb, tw, "the replayed steps and the tail count in the twin's trade credit");
+        assertGt(cnb, cn, "and in its strict credit");
+        assertApproxEqAbs(rfb - rf, (p0 + p1) - (o0 + o1), 1, "the real arm books what the position earned");
+        assertLe(xf - xf0, 16, "and leaves out only the rounding between that and the tail's pieces");
         (uint256 l0, uint256 l1) = lens.leftOutCredit(hid, 0);
-        assertEq(l0 + l1, 0, "the tail never enters the 5% left-out rule");
+        assertEq(l0 + l1, 0, "no piece of this tail is thin, so none enters the left-out rule");
         assertEq(Layout.GAIN_BLOCK & F_APPROX, 0, "APPROX alone never blocks a gain");
     }
 

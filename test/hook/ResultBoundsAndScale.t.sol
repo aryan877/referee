@@ -539,8 +539,8 @@ contract ScaleEquivarianceTest is RefereeBase {
         w.seats[0].positions = uint8(_sl(sb) >> 168);
         w.seats[0].live = live;
         w.seats[0].hot = _sl(Layout.race(_baseSlot(), 0) + Layout.R_HOT);
-        w.feePaid = FullMath.mulDivRoundingUp(1e15, 3000, 1e6);
         w.seats[0].scaleDen = RangeMath.sum(_sl(sb + Layout.S_LIVE));
+        (w.seats[0].insidePre[0],) = manager.getFeeGrowthInside(hid, 180, 420);
     }
 
     function _post(ReplayIn memory w) internal view {
@@ -548,6 +548,7 @@ contract ScaleEquivarianceTest is RefereeBase {
         (uint256 g1,) = manager.getFeeGrowthGlobals(hid);
         w.slot0Post = uint256(sa) | (uint256(uint24(ta)) << 160);
         w.feeGrowthDelta = g1 - w.feeGrowthDelta;
+        w.feeGrowthGlobal = g1;
     }
 
     function testFuzz_replay_matchesTheFastPathAtAnyScale(uint256 ratio) public {

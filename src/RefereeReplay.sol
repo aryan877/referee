@@ -15,6 +15,8 @@ contract RefereeReplay {
     uint256 internal constant REPLAY_CROSSINGS = 4;
     uint256 internal constant REPLAY_STEPS = 8;
     uint256 internal constant PIPS = 1_000_000;
+    uint256 internal constant SPREAD = 16;
+    uint256 internal constant MAX_CUTS = 24;
 
     address public immutable poolManager;
 
@@ -36,7 +38,7 @@ contract RefereeReplay {
         bool zfo;
         int256 amountSpecified;
         uint160 limit;
-        uint256 paid;
+        uint256 gPost;
     }
 
     struct Rep {
@@ -68,22 +70,48 @@ contract RefereeReplay {
         uint256 den;
     }
 
-    /// @notice Replays a crossing swap's steps and credits each racing owner over them: per owner the twin's growth per
-    ///         unit on each range, conservative credit, counted and excluded real fees and left-out twin credit; a
-    ///         left-out step excludes its real fees and counts only the twin's excess over them, all per opening unit,
-    ///         with the owner at its size at the move. The unreplayed tail is valued from its price path alone, where a
-    ///         unit of liquidity earns the same fee whatever the pool's depth: the owner's fee there is excluded, and the
-    ///         twin is credited, wherever it held more liquidity than the owner, the fee of that excess, at most one and
-    ///         a half times what the tail paid; where that cap binds the tail is thin, like a step.
+    struct Seg {
+        uint160 sA;
+        uint160 sB;
+        int24 t;
+        uint256 lMin;
+        uint256 lMax;
+        uint256 g;
+        uint256 key;
+    }
+
+    struct Walk {
+        int24 t;
+        uint256 liq;
+        uint256 mask;
+        uint256 cuts;
+        Seg cur;
+        int16 wordPos;
+        uint256 word;
+        bool cached;
+        int24[24] e;
+        uint256 ne;
+        uint256 ei;
+    }
+
+    /// @notice Credits each racing owner over a crossing swap. The first steps, up to the fourth crossing or eighth step,
+    ///         are replayed exactly. The rest of the swap, the tail, is walked tick by tick for the pool's liquidity and
+    ///         cut into pieces at every racing range edge and, inside a racing range, wherever that liquidity spreads by
+    ///         more than 2^-16 of its least or of what the racing seats hold there, a bound that doubles with each such
+    ///         cut, at most 24. Each piece is credited as one replayed step, at its thinnest liquidity where the owner
+    ///         holds at least the twin's and at its deepest where the twin holds more, so a piece never scores the owner
+    ///         above the steps it joins. The real arm is the owner's exact fee from its ranges' fee growth inside; on a
+    ///         tail the part counted is at most what the pieces credit, and the rest is excluded.
     function replayCredit(ReplayIn calldata w) external view returns (ReplayOut memory out) {
         SwapIn memory x = _decode(w);
-        (Step[] memory steps, uint256 n, bool exact) = _replay(x);
+        (Step[] memory steps, uint256 n, bool exact, Rep memory r) = _replay(x);
         out.exact = exact;
         uint256 packed = w.packed;
         uint256 mask = uint8(packed >> L.PRE_RACING);
+        Arms[3] memory a;
         for (uint256 i; i < L.K; i++) {
             if ((mask >> i) & 1 == 0) continue;
-            Arms memory a = _arms(
+            a[i] = _arms(
                 w.seats[i].ticks,
                 w.seats[i].positions,
                 w.seats[i].live,
@@ -92,16 +120,20 @@ contract RefereeReplay {
                 (packed >> (L.PRE_TWIN_OFF + i)) & 1 != 0
             );
             for (uint256 k; k < n; k++) {
-                if (exact || k + 1 < n) _creditStep(steps[k], a, x.zfo);
-                else _creditTail(steps[k], a, x);
+                _creditStep(steps[k], a[i], x.zfo);
             }
-            out.seats[i].growth = a.growth;
-            out.seats[i].cons = a.cons;
-            out.seats[i].real = a.real;
-            out.seats[i].leftOutTrade = a.leftOutTrade;
-            out.seats[i].excluded = a.excluded;
-            if (a.thin) out.thinSeats |= uint256(1) << i;
-            if (a.clipped) out.clippedSeats |= uint256(1) << i;
+        }
+        if (!exact) _tail(x, r, a, mask);
+        for (uint256 i; i < L.K; i++) {
+            if ((mask >> i) & 1 == 0) continue;
+            _settle(a[i], _exactReal(x, a[i], w.seats[i].insidePre), exact);
+            out.seats[i].growth = a[i].growth;
+            out.seats[i].cons = a[i].cons;
+            out.seats[i].real = a[i].real;
+            out.seats[i].leftOutTrade = a[i].leftOutTrade;
+            out.seats[i].excluded = a[i].excluded;
+            if (a[i].thin) out.thinSeats |= uint256(1) << i;
+            if (a[i].clipped) out.clippedSeats |= uint256(1) << i;
         }
     }
 
@@ -120,25 +152,26 @@ contract RefereeReplay {
         x.limit = uint160(w.sqrtPriceLimit);
         x.sp = int24(uint24(w.tickSpacing));
         x.zfo = w.zeroForOne;
-        x.paid = w.feePaid;
+        x.gPost = w.feeGrowthGlobal;
     }
 
-    function _replay(SwapIn memory w) internal view returns (Step[] memory steps, uint256 n, bool exact) {
-        steps = new Step[](REPLAY_STEPS + 1);
-        Rep memory r = Rep(w.amountSpecified, w.sqrtP, w.tick, w.liq, 0, 0, 0);
+    function _replay(SwapIn memory w)
+        internal
+        view
+        returns (Step[] memory steps, uint256 n, bool exact, Rep memory r)
+    {
+        steps = new Step[](REPLAY_STEPS);
+        r = Rep(w.amountSpecified, w.sqrtP, w.tick, w.liq, 0, 0, 0);
         while (!(r.rem == 0 || r.s == w.limit)) {
             if (n == REPLAY_STEPS || r.cross > REPLAY_CROSSINGS) break;
             _replayStep(r, w, steps[n]);
             n++;
         }
         if (r.rem == 0 || r.s == w.limit) {
-            if (r.s == w.sqrtPost && r.gSum == w.dG) return (steps, n, true);
+            if (r.s == w.sqrtPost && r.gSum == w.dG) return (steps, n, true, r);
             n = 0;
+            r = Rep(0, w.sqrtP, w.tick, w.liq, 0, 0, 0);
         }
-        if (n == 0) r = Rep(0, w.sqrtP, w.tick, w.liq, 0, 0, 0);
-        uint256 left = w.paid > r.feeSum ? w.paid - r.feeSum : 0;
-        steps[n] = Step(r.s, w.sqrtPost, r.t, w.tickPost, r.liq, left, 0);
-        return (steps, n + 1, false);
     }
 
     function _replayStep(Rep memory r, SwapIn memory w, Step memory st) internal view {
@@ -245,82 +278,209 @@ contract RefereeReplay {
         a.excluded += ex;
     }
 
-    struct Tail {
-        uint160 sLow;
-        uint160 sHigh;
-        int24 tLow;
-        int24 tHigh;
-        uint160[4] lo;
-        uint160[4] hi;
-        uint256[4] l;
-        uint160[10] at;
-        uint256 m;
+    function _tail(SwapIn memory x, Rep memory r, Arms[3] memory a, uint256 mask) internal view {
+        Walk memory k;
+        (k.t, k.liq, k.mask) = (r.t, r.liq, mask);
+        k.cur = Seg(r.s, 0, r.t, r.liq, r.liq, 0, 0);
+        _edges(k, x, a);
+        Seg[3] memory acc;
+        while (_advance(k, acc, a, x)) {}
+        for (uint256 i; i < L.K; i++) {
+            if ((mask >> i) & 1 != 0) _flush(acc[i], a[i], x.zfo);
+        }
     }
 
-    function _creditTail(Step memory st, Arms memory a, SwapIn memory x) internal pure {
-        if (x.swapFee <= x.pf || x.swapFee >= PIPS) return;
-        Tail memory t;
-        (t.sLow, t.sHigh, t.tLow, t.tHigh) = x.zfo ? (st.sB, st.sA, st.tB, st.tA) : (st.sA, st.sB, st.tA, st.tB);
-        if (t.sLow >= t.sHigh) return;
-        (t.at[0], t.at[1], t.m) = (t.sLow, t.sHigh, 2);
-        for (uint256 k; k < a.positions; k++) {
-            _range(t, k, RangeMath.lo(a.ticks, k), RangeMath.hi(a.ticks, k), uint128(a.live >> (128 * k)));
+    function _advance(Walk memory k, Seg[3] memory acc, Arms[3] memory a, SwapIn memory x)
+        internal
+        view
+        returns (bool)
+    {
+        (int24 tn, bool init) = _nextInitCached(k, x);
+        if (tn < TickMath.MIN_TICK) tn = TickMath.MIN_TICK;
+        if (tn > TickMath.MAX_TICK) tn = TickMath.MAX_TICK;
+        int24 stop = tn;
+        bool edge;
+        if (k.ei < k.ne && (x.zfo ? k.e[k.ei] >= tn : k.e[k.ei] <= tn)) (stop, edge) = (k.e[k.ei], true);
+        if (
+            x.zfo
+                ? stop <= x.tickPost
+                : stop > x.tickPost || (stop == x.tickPost && TickMath.getSqrtPriceAtTick(stop) == x.sqrtPost)
+        ) {
+            k.cur.sB = x.sqrtPost;
+            _emit(k, acc, a, x);
+            return false;
         }
-        for (uint256 k; k < 2; k++) {
-            _range(t, 2 + k, a.twin.lo[k], a.twin.hi[k], a.twin.l[k]);
+        while (k.ei < k.ne && k.e[k.ei] == stop) k.ei++;
+        uint256 nl = k.liq;
+        if (init && stop == tn) nl = _netAt(x.ss, tn, x.zfo, nl);
+        unchecked {
+            k.t = x.zfo ? stop - 1 : stop;
         }
-        _sort(t.at, t.m);
-        uint256 real;
-        uint256 over;
-        for (uint256 j = 1; j < t.m; j++) {
-            (uint160 p, uint160 q) = (t.at[j - 1], t.at[j]);
-            if (p == q) continue;
-            uint256 lr;
-            uint256 lk;
-            for (uint256 k; k < 4; k++) {
-                if (t.l[k] == 0 || t.lo[k] > p || q > t.hi[k]) continue;
-                if (k < 2) lr += t.l[k];
-                else lk += t.l[k];
+        bool cut = !edge && _cutHere(k, a, nl);
+        if (edge || cut) {
+            uint160 sn = TickMath.getSqrtPriceAtTick(stop);
+            k.cur.sB = sn;
+            _emit(k, acc, a, x);
+            if (cut) k.cuts++;
+            k.cur = Seg(sn, 0, k.t, nl, nl, 0, 0);
+        } else if (nl < k.cur.lMin) {
+            k.cur.lMin = nl;
+        } else if (nl > k.cur.lMax) {
+            k.cur.lMax = nl;
+        }
+        k.liq = nl;
+        return true;
+    }
+
+    function _cutHere(Walk memory k, Arms[3] memory a, uint256 nl) internal pure returns (bool) {
+        if (k.cuts >= MAX_CUTS || !_wide(k.cur.lMin, k.cur.lMax, nl, nl, k.cuts, 0)) return false;
+        uint256 held = _scale(k, a);
+        return held != 0 && _wide(k.cur.lMin, k.cur.lMax, nl, nl, k.cuts, held);
+    }
+
+    function _edges(Walk memory k, SwapIn memory x, Arms[3] memory a) internal pure {
+        for (uint256 i; i < L.K; i++) {
+            if ((k.mask >> i) & 1 == 0) continue;
+            for (uint256 j; j < a[i].positions; j++) {
+                if (uint128(a[i].live >> (128 * j)) == 0) continue;
+                _addEdge(k, x, RangeMath.lo(a[i].ticks, j));
+                _addEdge(k, x, RangeMath.hi(a[i].ticks, j));
             }
-            if (lr == 0 && lk == 0) continue;
-            if (lr != 0 && a.num != a.den) lr = FullMath.mulDiv(lr, a.den, a.num);
-            uint256 g = x.zfo ? FullMath.mulDiv(FullMath.mulDiv(q - p, L.Q128, q), 1 << 96, p) : uint256(q - p) << 32;
-            real += FullMath.mulDiv(g, lr, L.Q128);
-            if (lk > lr) over += FullMath.mulDivRoundingUp(g, lk - lr, L.Q128);
+            for (uint256 j; j < 2; j++) {
+                if (a[i].twin.l[j] == 0) continue;
+                _addEdge(k, x, a[i].twin.lo[j]);
+                _addEdge(k, x, a[i].twin.hi[j]);
+            }
         }
-        uint256 paid = a.den > a.num ? FullMath.mulDivRoundingUp(st.fee, a.den, a.num) : st.fee;
-        uint256 cap = paid + paid / 2;
-        over = FullMath.mulDivRoundingUp(over, x.swapFee - x.pf, PIPS - x.swapFee);
-        a.excluded += FullMath.mulDiv(real, x.swapFee - x.pf, PIPS - x.swapFee);
-        if (over > cap) {
-            (over, a.thin) = (cap, true);
-            a.leftOutTrade += paid;
-        }
-        a.cons += over;
-    }
-
-    function _range(Tail memory t, uint256 k, int24 lo, int24 hi, uint256 l) internal pure {
-        if (l == 0 || lo >= hi) return;
-        (t.l[k], t.lo[k], t.hi[k]) = (l, _edge(t, lo), _edge(t, hi));
-        if (t.lo[k] > t.sLow && t.lo[k] < t.sHigh) t.at[t.m++] = t.lo[k];
-        if (t.hi[k] > t.sLow && t.hi[k] < t.sHigh) t.at[t.m++] = t.hi[k];
-    }
-
-    function _edge(Tail memory t, int24 tick) internal pure returns (uint160) {
-        if (tick < t.tLow) return 0;
-        if (tick > t.tHigh + 1) return type(uint160).max;
-        return TickMath.getSqrtPriceAtTick(tick);
-    }
-
-    function _sort(uint160[10] memory v, uint256 m) internal pure {
-        for (uint256 i = 1; i < m; i++) {
-            uint160 y = v[i];
+        for (uint256 i = 1; i < k.ne; i++) {
+            int24 y = k.e[i];
             uint256 j = i;
-            for (; j > 0 && v[j - 1] > y; j--) {
-                v[j] = v[j - 1];
+            for (; j > 0 && (x.zfo ? k.e[j - 1] < y : k.e[j - 1] > y); j--) {
+                k.e[j] = k.e[j - 1];
             }
-            v[j] = y;
+            k.e[j] = y;
         }
+    }
+
+    function _addEdge(Walk memory k, SwapIn memory x, int24 e) internal pure {
+        if (x.zfo ? (e > x.tickPost && e <= k.t) : (e > k.t && e <= x.tickPost)) k.e[k.ne++] = e;
+    }
+
+    /// @dev Whether a piece's liquidity would spread past 2^-16 of its least or of `ref`, what the racing seats hold
+    ///      in it, whichever is larger; the bound doubles with each cut made.
+    function _wide(uint256 lMin, uint256 lMax, uint256 nMin, uint256 nMax, uint256 cuts, uint256 ref)
+        internal
+        pure
+        returns (bool)
+    {
+        uint256 lo = nMin < lMin ? nMin : lMin;
+        uint256 hi = nMax > lMax ? nMax : lMax;
+        return hi - lo > (lo > ref ? lo : ref) >> (cuts < SPREAD ? SPREAD - cuts : 0);
+    }
+
+    function _scale(Walk memory k, Arms[3] memory a) internal pure returns (uint256 s) {
+        for (uint256 i; i < L.K; i++) {
+            if ((k.mask >> i) & 1 == 0) continue;
+            uint256 v = _held(a[i], _key(a[i], k.cur.t));
+            if (v > s) s = v;
+        }
+    }
+
+    function _held(Arms memory a, uint256 key) internal pure returns (uint256 v) {
+        v = uint200(key);
+        for (uint256 j; j < 2; j++) {
+            if ((key >> (200 + j)) & 1 != 0) v += a.twin.l[j];
+        }
+    }
+
+    function _emit(Walk memory k, Seg[3] memory acc, Arms[3] memory a, SwapIn memory x) internal pure {
+        Seg memory cur = k.cur;
+        cur.g = _growth(cur.sA, cur.sB, x);
+        for (uint256 i; i < L.K; i++) {
+            if ((k.mask >> i) & 1 == 0) continue;
+            Seg memory c = acc[i];
+            uint256 key = _key(a[i], cur.t);
+            if (key != 0 && key == c.key && !_wide(c.lMin, c.lMax, cur.lMin, cur.lMax, k.cuts, _held(a[i], key))) {
+                c.sB = cur.sB;
+                c.g += cur.g;
+                if (cur.lMin < c.lMin) c.lMin = cur.lMin;
+                if (cur.lMax > c.lMax) c.lMax = cur.lMax;
+                continue;
+            }
+            _flush(c, a[i], x.zfo);
+            (c.sA, c.sB, c.t, c.lMin, c.lMax, c.g, c.key) = (cur.sA, cur.sB, cur.t, cur.lMin, cur.lMax, cur.g, key);
+        }
+    }
+
+    function _key(Arms memory a, int24 t) internal pure returns (uint256 key) {
+        key = RangeMath.inRange(a.ticks, a.live, a.positions, t);
+        for (uint256 j; j < 2; j++) {
+            if (a.twin.l[j] != 0 && a.twin.lo[j] <= t && t < a.twin.hi[j]) key |= uint256(1) << (200 + j);
+        }
+    }
+
+    function _flush(Seg memory c, Arms memory a, bool zfo) internal pure {
+        if (c.key == 0 || c.g == 0) return;
+        uint256 lr = uint200(c.key);
+        uint256 open = a.num != a.den ? FullMath.mulDiv(lr, a.den, a.num) : lr;
+        uint256 l = open >= _held(a, c.key) - lr ? c.lMin : c.lMax;
+        l = (l > lr ? l - lr : 0) + lr;
+        if (l > type(uint128).max) l = type(uint128).max;
+        _creditStep(Step(c.sA, c.sA, c.t, c.t, uint128(l), FullMath.mulDivRoundingUp(c.g, l, L.Q128), c.g), a, zfo);
+    }
+
+    function _growth(uint160 a, uint160 b, SwapIn memory x) internal pure returns (uint256) {
+        (uint160 p, uint160 q) = a < b ? (a, b) : (b, a);
+        if (p == q || x.swapFee <= x.pf || x.swapFee >= PIPS) return 0;
+        uint256 g = x.zfo ? FullMath.mulDiv(FullMath.mulDiv(q - p, L.Q128, q), 1 << 96, p) : uint256(q - p) << 32;
+        return FullMath.mulDiv(g, x.swapFee - x.pf, PIPS - x.swapFee);
+    }
+
+    function _nextInitCached(Walk memory k, SwapIn memory x) internal view returns (int24, bool) {
+        int16 wp = CreditMath.wordOf(k.t, x.zfo, x.sp);
+        if (!k.cached || wp != k.wordPos) {
+            k.word = _extsloadOne(_mapSlot(int256(wp), x.ss + StateLibrary.TICK_BITMAP_OFFSET));
+            (k.wordPos, k.cached) = (wp, true);
+        }
+        return CreditMath.nextInitialized(k.t, x.zfo, k.word, x.sp);
+    }
+
+    function _netAt(uint256 ss, int24 tn, bool zfo, uint256 liq) internal view returns (uint256) {
+        int256 net = int128(int256(_extsloadOne(_mapSlot(int256(tn), ss + StateLibrary.TICKS_OFFSET))) >> 128);
+        int256 nl = zfo ? int256(liq) - net : int256(liq) + net;
+        return nl < 0 ? 0 : uint256(nl);
+    }
+
+    /// @dev The owner's fee over the whole swap at its size at the move: each range's fee growth inside after the swap
+    ///      less before it, as the PoolManager credits a position, times the range's opening liquidity.
+    function _exactReal(SwapIn memory x, Arms memory a, uint256[2] calldata pre) internal view returns (uint256 f) {
+        for (uint256 j; j < a.positions; j++) {
+            uint256 l = uint128(a.live >> (128 * j));
+            if (l == 0) continue;
+            if (a.num != a.den) l = FullMath.mulDiv(l, a.den, a.num);
+            uint256 d;
+            unchecked {
+                d = _inside(x, RangeMath.lo(a.ticks, j), RangeMath.hi(a.ticks, j)) - pre[j];
+            }
+            f += FullMath.mulDiv(d, l, L.Q128);
+        }
+    }
+
+    function _inside(SwapIn memory x, int24 lo, int24 hi) internal view returns (uint256) {
+        uint256 base = x.ss + StateLibrary.TICKS_OFFSET;
+        uint256 side = x.zfo ? 1 : 2;
+        uint256 outLo = _extsloadOne(_mapSlot(int256(lo), base) + side);
+        uint256 outHi = _extsloadOne(_mapSlot(int256(hi), base) + side);
+        return CreditMath.growthInside(x.tickPost, lo, hi, outLo, outHi, x.gPost);
+    }
+
+    /// @dev Books the exact fee: on an exact replay the steps' rounding goes to the counted part, unless the steps
+    ///      counted nothing; on a tail the counted part stays at most what the steps and pieces credited.
+    function _settle(Arms memory a, uint256 f, bool exact) internal pure {
+        uint256 real;
+        if (exact && a.real != 0) real = f > a.excluded ? f - a.excluded : 0;
+        else real = a.real < f ? a.real : f;
+        (a.real, a.excluded) = (real, f - real);
     }
 
     function _extsloadOne(uint256 slot) internal view returns (uint256 v) {

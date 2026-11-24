@@ -412,6 +412,57 @@ contract GasTest is RefereeBase {
         }
     }
 
+    /// A tail through `n` initialized ticks below the opening price, all inside the three races' ranges: adjacent dust
+    /// whose liquidity nets to zero at each tick (`cut` false), or positions reaching down to -3000 whose liquidity
+    /// doubles from 2^-14 of the pool's at each tick (`cut` true), so every tick cuts a piece for every seat until the
+    /// cuts run out.
+    function _longTail(uint256 n, bool cut) internal returns (uint256) {
+        _seatAll(true, 3);
+        for (uint256 j; j < 3; j++) {
+            _openRace(j, true);
+        }
+        uint128 add = uint128(manager.getLiquidity(hid) >> 14);
+        for (uint256 i; i < n; i++) {
+            int24 t = -int24(int256(60 * (i + 1)));
+            if (cut) {
+                _lp(hkey, -3000, t, add, bytes32(uint256(7000 + i)));
+                _lp(bkey, -3000, t, add, bytes32(uint256(7000 + i)));
+                add *= 2;
+            } else {
+                _lp(hkey, t, t + 60, 1e15, bytes32(uint256(7000 + i)));
+                _lp(bkey, t, t + 60, 1e15, bytes32(uint256(7000 + i)));
+            }
+        }
+        _next(12);
+        int24 to = -int24(int256(60 * (n + 1))) - 30;
+        uint256 h = _gTo(hkey, hid, to);
+        uint256 b = _gTo(bkey, bid, to);
+        assertEq(_tick(hid), _tick(bid), "pools identical");
+        assertEq(_flags(0) & F_APPROX, F_APPROX, "the swap ends in a tail");
+        return h - b;
+    }
+
+    function test_gas_aLongTail_growsWithTheTicksItCrosses() public {
+        uint256[3] memory ns = [uint256(10), 20, 30];
+        uint256[3][2] memory o;
+        for (uint256 c; c < 2; c++) {
+            for (uint256 k; k < 3; k++) {
+                uint256 s = vm.snapshotState();
+                o[c][k] = _longTail(ns[k], c == 1);
+                vm.revertToStateAndDelete(s);
+                console2.log(
+                    c == 1 ? "a tail cutting at every tick, ticks, OVERHEAD" : "a dust tail, ticks, OVERHEAD",
+                    ns[k],
+                    o[c][k]
+                );
+                assertLe(
+                    o[c][k], lens.maxSwapOverhead() + ns[k] * lens.tailTickOverhead(), "within the published bound"
+                );
+            }
+            console2.log("   per tick from 10 to 30 ticks", (o[c][2] - o[c][0]) / 20);
+        }
+    }
+
     function test_gas_calls() public {
         MockOwner v = _newOwner();
         v.setConfig(address(0xC0DE), HZN, MW);

@@ -188,15 +188,13 @@ contract ReplayTailsTest is RefereeBase {
         DustOut memory a = _dustWorld(false);
         vm.revertToStateAndDelete(snap);
         DustOut memory b = _dustWorld(true);
-        assertEq(b.k.flags & F_APPROX, F_APPROX, "the dust made the large swaps approximate");
-        assertLt(b.counted, a.counted, "the tails' real fees are out of the real arm");
-        assertEq(_leftCredit(0), 0, "an approximate tail adds no left-out credit, so it takes nothing from a gain");
+        assertEq(a.k.flags & F_APPROX, 0, "honest: replayed exactly");
+        assertEq(b.k.flags & F_APPROX, F_APPROX, "the dust made the large swaps end in tails");
+        assertApproxEqRel(b.counted, a.counted, 1e9, "the tails' real fees count in the real arm, as the steps' do");
+        assertEq(_leftCredit(0), 0, "no piece of a tail here is thin, so none takes from the gain");
         assertEq(a.k.verdict, Layout.WIN);
         assertEq(b.k.verdict, Layout.WIN, "still a win");
-        assertLe(b.cum, a.cum, "a tail never adds a gain");
-        int256 lost = int256(FullMath.mulDiv(a.counted - b.counted, 1e18, b.k.realValue));
-        assertGe(b.cum, a.cum - lost, "and takes at most the owner's own fees on the tails");
-        assertGt(b.cum, a.cum / 2, "here over half the gain stands: it falls with the fees left on tails, 36%");
+        assertApproxEqAbs(b.cum, a.cum, 1e10, "of the same gain, to a hundred-millionth of the holding");
         assertEq(b.mark, b.cum, "the record's high mark, which pay follows, is the gain itself");
         assertEq(a.mark, a.cum);
     }
@@ -216,10 +214,10 @@ contract ReplayTailsTest is RefereeBase {
         (uint256 twb,,,) = _credit(0);
         assertGt(twb, tw, "the exactly replayed steps count in both arms");
         (uint256 m0, uint256 m1) = lens.leftOutCredit(hid, 0);
-        assertEq(m0 + m1, l0 + l1, "the unreplayed tail never enters the left-out total");
+        assertEq(m0 + m1, l0 + l1, "no piece of this tail is thin, so the left-out total is unchanged");
     }
 
-    function _tailWorld(uint256 j) internal returns (uint256 trueFee) {
+    function _tailWorld(uint256 j) internal returns (uint256 trueFee, uint256 booked) {
         _bare();
         _lp(hkey, minU, maxU, 1e15, bytes32(uint256(73)));
         if (j == 0) {
@@ -241,9 +239,12 @@ contract ReplayTailsTest is RefereeBase {
         }
         _next(12);
         (uint256 g0, uint256 g1) = _posFees(hid, address(own[j]), -600, -60, 0);
+        (uint256 r0, uint256 r1) = lens.realFees(hid, j);
         _swTo(hkey, hid, _sq(-360));
         (uint256 h0, uint256 h1) = _posFees(hid, address(own[j]), -600, -60, 0);
+        (uint256 s0, uint256 s1) = lens.realFees(hid, j);
         trueFee = (h0 - g0) + (h1 - g1);
+        booked = (s0 - r0) + (s1 - r1);
         assertEq(_flags(j) & F_APPROX, F_APPROX, "the swap broke off before the owner's range");
     }
 
@@ -254,13 +255,20 @@ contract ReplayTailsTest is RefereeBase {
         }
     }
 
-    function test_theTailsRealEstimate_isExcluded_soNothingNeedsCorrecting() public {
-        uint256 trueFee = _tailWorld(0);
+    /// The owner's range lies past where the swap broke off, inside its tail.
+    function test_aTailsRealFee_isWhatThePositionEarned() public {
+        (uint256 trueFee, uint256 booked) = _tailWorld(0);
         assertGt(trueFee, 0);
-        assertEq(_flags(0) & F_APPROX, F_APPROX);
+        assertApproxEqAbs(booked, trueFee, 1, "the real arm books the position's own fee, to the wei");
         (uint256 f0, uint256 f1) = lens.realFees(hid, 0);
         (uint256 x0, uint256 x1) = lens.excludedFees(hid, 0);
-        assertLe(f0 + f1 - x0 - x1, trueFee, "what counts never exceeds what the position really earned");
+        assertLe(f0 + f1 - x0 - x1, f0 + f1, "and counts at most that");
+    }
+
+    function test_aTailsRealFee_isWhatThePositionEarned_forAnOutsideOwner() public {
+        (uint256 trueFee, uint256 booked) = _tailWorld(1);
+        assertGt(trueFee, 0);
+        assertApproxEqAbs(booked, trueFee, 1, "the real arm books the position's own fee, to the wei");
     }
 
     function test_aTailEstimateAboveWhatTheSwapPaid_neverExcludesMoreThanTheOwnerEarned() public {
@@ -284,9 +292,7 @@ contract ReplayTailsTest is RefereeBase {
         (uint256 h0, uint256 h1) = _posFees(hid, address(own[0]), -60, 600, 0);
         assertEq(_flags(0) & F_APPROX, F_APPROX);
         (uint256 y0, uint256 y1) = lens.excludedFees(hid, 0);
-        assertLe(
-            (y0 + y1) - (x0 + x1), (h0 - g0) + (h1 - g1) + 4, "the tail's estimate never exceeds what the owner earned"
-        );
+        assertLe((y0 + y1) - (x0 + x1), (h0 - g0) + (h1 - g1), "the tail never excludes more than the owner earned");
         (uint256 c1,) = lens.twinCons(hid, 0);
         uint256 paid = FullMath.mulDivRoundingUp(uint256(uint128(-in0)), hkey.fee, 1e6);
         assertLe(c1 - c0, paid + paid / 2 + 8, "and the twin's credit on it is at most 1.5 times what the swap paid");
@@ -327,10 +333,12 @@ contract ReplayTailsTest is RefereeBase {
         assertEq(_flags(0) & F_APPROX, F_APPROX, "dust on five ticks made the rest of the swap a tail");
         assertLe(tail, paid + paid / 2 + 2, "the twin's credit is at most 1.5 times what the swap paid");
         assertGe(tail, paid, "and still more than it paid, as an exact thin step's is");
-        assertLe(tail, exact + exact / 2, "within 1.5 times the exact replay's credit");
-        assertEq(_flags(0) & F_THIN, F_THIN, "a tail whose cap binds is thin");
+        assertApproxEqRel(
+            tail, exact, 1e13, "the tail credits the twin as the exact replay does, up to the dust's depth"
+        );
+        assertEq(_flags(0) & F_THIN, F_THIN, "and its thin piece is thin, as the step is");
         (uint256 tcut,) = lens.leftOutCredit(hid, 0);
-        assertGe(tcut, cut, "so dust cannot spare a gain the cut an exact thin step takes");
+        assertApproxEqRel(tcut, cut, 1e13, "so dust neither spares a gain the cut a thin step takes nor adds to it");
         assertLe(tcut, paid + 2, "a cut of at most twenty times what the swap paid");
     }
 
@@ -368,11 +376,8 @@ contract ReplayTailsTest is RefereeBase {
         (uint256 h0, uint256 h1) = _posFees(hid, address(own[0]), -60, 600, 0);
         (uint256 y0, uint256 y1) = lens.realFees(hid, 0);
         uint256 earned = (h0 - g0) + (h1 - g1);
-        assertApproxEqRel(
-            (y0 + y1) - (x0 + x1),
-            2 * earned,
-            0.001e18,
-            "replayed steps and tail: twice what the half-size position earned"
+        assertApproxEqAbs(
+            (y0 + y1) - (x0 + x1), 2 * earned, 4, "replayed steps and tail: twice what the half-size position earned"
         );
     }
 
