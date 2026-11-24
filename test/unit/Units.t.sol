@@ -136,7 +136,7 @@ contract UnitsTest is RefereeBase {
         RefereeLens.Race memory r = lens.race(hid, 0);
         assertGt(r.twinShare, 0);
         assertLt(r.twinShare, 1e6);
-        (,, uint256 cl,,) = lens.latches(hid, 0);
+        (,, uint256 cl,,,) = lens.latches(hid, 0);
         assertEq(cl, 0, "1-day race latches its 4-hour window later");
         (uint256 t0, uint256 t1) = lens.leftOutCredit(hid, 0);
         assertEq(t0 + t1, 0);

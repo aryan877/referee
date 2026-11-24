@@ -179,7 +179,7 @@ contract FlagsTest is RefereeBase {
         own[0].modify(-60, 600, 10e18, 0);
         _sw(hkey, true, -1e16);
         assertEq(_flags(0) & F_FROZEN, F_FROZEN);
-        (,,,, uint256 realL) = lens.latches(hid, 0);
+        (,,,, uint256 realL,) = lens.latches(hid, 0);
         assertEq(realL, 10e18, "real arm at H keeps the stored state");
         hook.settle(address(own[0]));
         assertEq(_flags(0) & F_BLIND, 0, "the close reads no live holding");
@@ -193,7 +193,7 @@ contract FlagsTest is RefereeBase {
         own[0].modify(-180, 780, -1e18, 0);
         _sw(hkey, true, -1e16);
         assertEq(_flags(0) & (F_FROZEN | F_BLIND), F_FROZEN, "a holder's exit after H does not blind the race");
-        (,,,, uint256 realL) = lens.latches(hid, 0);
+        (,,,, uint256 realL,) = lens.latches(hid, 0);
         assertEq(realL, 10e18, "the freeze writes nothing: the close reads the flow");
         hook.settle(address(own[0]));
         assertEq(_flags(0) & F_BLIND, 0, "a proportional exit is no blind");
@@ -266,6 +266,9 @@ contract FlagsTest is RefereeBase {
         assertEq(
             d, t0 * int256(sh - 100 - r.markStart) + 360 * 100, "the tick cumulative at H - sw, from the mark start"
         );
+        (uint256 cs,,,,, uint256 ch) = lens.latches(hid, 0);
+        assertEq(cs, uint56(w), "the lens returns the mark start's latch");
+        assertEq(ch, uint56(w >> Layout.LATCH_H), "and the short window's");
     }
 
     function test_mark_thirtyMinuteFarFromFourHour() public {

@@ -229,11 +229,20 @@ contract RefereeLens {
         return (uint120(r1), uint120(r1 >> 120));
     }
 
-    /// @notice Latched tick cumulatives (mod 2^56), the tick at the horizon and the real liquidity the race scores.
+    /// @notice Latched tick cumulatives (mod 2^56): the mark window's start, the race's end, the 4-hour window's start
+    ///         and the short window's start (`F_LH`, the window ending at H that `F_MARK` checks); the tick at the
+    ///         horizon and the real liquidity the race scores.
     function latches(PoolId id, uint256 i)
         external
         view
-        returns (uint256 cumMarkStart, uint256 cumEnd, uint256 cumLongStart, int24 tickAtH, uint256 realLiquidity)
+        returns (
+            uint256 cumMarkStart,
+            uint256 cumEnd,
+            uint256 cumLongStart,
+            int24 tickAtH,
+            uint256 realLiquidity,
+            uint256 cumShortStart
+        )
     {
         uint256 rb = L.race(_b(id), i);
         uint256 r4 = _l(rb + L.R_LATCH);
@@ -244,7 +253,8 @@ contract RefereeLens {
             uint56(r4 >> L.LATCH_END),
             uint56(ro >> L.OPEN_LONG_CUM),
             int24(uint24(ro >> L.OPEN_TICK_H)),
-            realLiquidity
+            realLiquidity,
+            uint56(r4 >> L.LATCH_H)
         );
     }
 
