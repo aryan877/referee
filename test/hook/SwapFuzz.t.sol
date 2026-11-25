@@ -3,10 +3,13 @@ pragma solidity ^0.8.26;
 
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {TickBitmap} from "@uniswap/v4-core/src/libraries/TickBitmap.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
+import {RefereeReader} from "../../src/core/RefereeReader.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 contract SwapFuzzTest is RefereeBase {
@@ -92,11 +95,47 @@ contract SwapFuzzTest is RefereeBase {
                 BalanceDelta b = swap(bkey, z, amt, "");
                 assertEq(BalanceDelta.unwrap(a), BalanceDelta.unwrap(b));
             } else if (r % 5 == 1) {
-                _touch((r >> 8) % 3);
+                _touchWithinTheTickBound((r >> 8) % 3);
             } else {
                 _act(r);
             }
         }
+    }
+
+    /// A sync measures a holding at its block's opening tick, rebuilding the active liquidity there across at most
+    /// eight initialized ticks, and is refused past that. Within the bound it must land; past it, it lands or is
+    /// refused.
+    function _touchWithinTheTickBound(uint256 j) internal {
+        if (!_pastTheTickBound()) return _touch(j);
+        try this.touchFromTest(j) {}
+        catch (bytes memory reason) {
+            assertEq(bytes4(reason), RefereeReader.Refused.selector, "refused only past the tick bound");
+        }
+    }
+
+    function touchFromTest(uint256 j) external {
+        require(msg.sender == address(this));
+        _touch(j);
+    }
+
+    function _pastTheTickBound() internal view returns (bool) {
+        RefereeLens.Header memory h = lens.header(hid);
+        (, int24 tick,,) = manager.getSlot0(hid);
+        int24 open = int24(h.obsTick);
+        if (h.observedBlock != uint32(block.number) || open == tick) return false;
+        (int24 lo, int24 hi) = open < tick ? (open, tick) : (tick, open);
+        int256 first = int256(TickBitmap.compress(lo, SP)) + 1;
+        int256 last = TickBitmap.compress(hi, SP);
+        if ((last >> 8) - (first >> 8) >= 4) return true;
+        uint256 initialized;
+        for (int256 wordPos = first >> 8; wordPos <= last >> 8; wordPos++) {
+            uint256 word = manager.getTickBitmap(hid, int16(wordPos));
+            for (uint256 bit; word != 0 && bit < 256; bit++) {
+                int256 compressed = wordPos * 256 + int256(bit);
+                if ((word >> bit) & 1 != 0 && compressed >= first && compressed <= last) initialized++;
+            }
+        }
+        return initialized > 8;
     }
 
     function test_twoSwapsInOneBlock_andAcrossHorizon() public {
