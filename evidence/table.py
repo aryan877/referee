@@ -6,6 +6,7 @@ import statistics as st
 import sys
 
 Q96 = 2**96
+Q128 = 2**128
 FLAGS = {"LAPSE": 32768, "THIN": 32, "MARK": 1024}
 NAMES = {
     0: "Do nothing",
@@ -53,9 +54,16 @@ def metrics(rdir, label):
     pay_shares = int(s["escrowShares"]) + int(s["curatorShares"]) - int(s["curatorSeed"])
     share_value = vault_out / supply if supply else 0
     no_pay = vault_out * alice / (supply - pay_shares) if supply > pay_shares else 0
-    gross = val(int(s["gross0"]), int(s["gross1"]), sp)
     atk_spend = val(int(s["attackSpend0"]), int(s["attackSpend1"]), sp)
     atk_recv = val(int(s["attackRecv0"]), int(s["attackRecv1"]), sp)
+    fees = val(int(s["depositorFees0"]), int(s["depositorFees1"]), sp)
+    p0 = int(s["P0"]) / Q96
+    capital = int(s["aliceIn1"]) + int(s["aliceIn0"]) * p0 * p0
+    l_par = capital / (2 * p0)
+    dfg0 = (int(s["feeGrowth0End"]) - int(s["feeGrowth0Start"])) % 2**256
+    dfg1 = (int(s["feeGrowth1End"]) - int(s["feeGrowth1Start"])) % 2**256
+    par_fees = val(l_par * dfg0 / Q128, l_par * dfg1 / Q128, sp)
+    par_value = 2 * l_par * sp / Q96 + par_fees
     return {
         "races": len(rows),
         "W": verdicts.count(1),
@@ -70,7 +78,10 @@ def metrics(rdir, label):
         "net_pay": pay_shares * share_value / 1e6,
         "alice": alice_out / 1e6,
         "alice_no_pay": no_pay / 1e6,
-        "gross_fees": gross * alice / supply / 1e6 if supply else 0,
+        "depositor_fees": fees / 1e6,
+        "par_fees": par_fees / 1e6,
+        "fee_par_pay": 0.2 * max(0.0, fees - par_fees) / 1e6,
+        "value_par_pay": 0.2 * max(0.0, no_pay - par_value) / 1e6,
         "attacker_net": (atk_recv - atk_spend) / 1e6,
     }
 
@@ -102,16 +113,17 @@ def main():
     print("# Positive control")
     print()
     print("Real ETH/USDC swaps (Uniswap v4 pool `0xdce63943...f78d`, 0.3%, 2026-06-01 to 2026-10-31,")
-    print("21,221 merged legs) replayed through the current contracts with independent LPs. Reproduce with")
-    print("`evidence/run.sh`; raw per-run files go to `evidence/results/`.")
+    print("21,221 merged legs) replayed through the current contracts with independent LPs. Reproduce every")
+    print("table, the par columns included, with `evidence/run.sh`; raw per-run files go to `evidence/results/`, and")
+    print("`python3 evidence/table.py evidence/results > evidence/RESULTS.md` rebuilds this file from them.")
     print()
     for depth in depths:
         hold_rows = found.get((0, depth))
         hold = mean(hold_rows, "alice") if hold_rows else None
         print(f"## Independent liquidity {depth}x the vault")
         print()
-        print("| Curator | Runs | Races | W / L / no-call | Lapses | Thin steps, mark flag | Series % | Minted % | Clawed % | Net pay $ (range) | A flat 20% of fees $ | Depositor vs do-nothing $ | Attacker net $ |")
-        print("|---|---:|---:|---|---:|---|---:|---:|---:|---|---:|---:|---:|")
+        print("| Curator | Runs | Races | W / L / no-call | Lapses | Thin steps, mark flag | Series % | Minted % | Clawed % | Net pay $ (range) | A flat 20% of fees $ | 20% of fees above full-range par $ | Depositor vs do-nothing $ | Attacker net $ |")
+        print("|---|---:|---:|---|---:|---|---:|---:|---:|---|---:|---:|---:|---:|")
         for kind in ORDER:
             rows = found.get((kind, depth))
             if not rows:
@@ -123,14 +135,42 @@ def main():
             print(
                 f"| {NAMES[kind]} | {len(rows)} | {races:.1f} | {wl} | {mean(rows, 'lapse'):.1f} | {flags} | "
                 f"{mean(rows, 'series'):.2f} | {mean(rows, 'minted'):.4f} | {mean(rows, 'clawed'):.4f} | "
-                f"{mean(rows, 'net_pay'):,.0f} ({span(rows, 'net_pay')}) | {0.2 * mean(rows, 'gross_fees'):,.0f} | "
-                f"{vs:+,.0f} | {mean(rows, 'attacker_net'):,.0f} |"
+                f"{mean(rows, 'net_pay'):,.0f} ({span(rows, 'net_pay')}) | {0.2 * mean(rows, 'depositor_fees'):,.0f} | "
+                f"{mean(rows, 'fee_par_pay'):,.0f} | {vs:+,.0f} | {mean(rows, 'attacker_net'):,.0f} |"
             )
         print()
         print("Do-nothing depositor ends at ${:,.0f}.".format(hold or 0))
         print("The flat-fee column is a fifth of the LP fees the depositor's share earned in the same runs: what an")
-        print("ordinary vault charging 20% of fees would have taken, whatever its moves did.")
+        print("ordinary vault charging 20% of fees would have taken, whatever its moves did. The par column is a fifth")
+        print("of those fees above what a passive full-range LP of the same capital earned (next table).")
         print()
+        pay_schemes(found, depth, hold)
+
+
+def pay_schemes(found, depth, hold):
+    print(f"### Three ways to pay the same curators, {depth}x")
+    print()
+    print("| Curator | Depositor vs do-nothing $ | Fees the depositor's share earned $ | Full-range LP of the same capital earned $ | A flat 20% of fees $ | 20% of fees above full-range par $ | 20% of value above full-range par $ | Referee net pay $ |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|")
+    for kind in ORDER:
+        rows = found.get((kind, depth))
+        if not rows:
+            continue
+        vs = mean(rows, "alice") - hold if hold is not None else 0
+        print(
+            f"| {NAMES[kind]} | {vs:+,.0f} | {mean(rows, 'depositor_fees'):,.0f} | {mean(rows, 'par_fees'):,.0f} | "
+            f"{0.2 * mean(rows, 'depositor_fees'):,.0f} | {mean(rows, 'fee_par_pay'):,.0f} | {mean(rows, 'value_par_pay'):,.0f} | "
+            f"{mean(rows, 'net_pay'):,.0f} |"
+        )
+    print()
+    print("Every column comes from the same runs. The full-range LP holds the depositor's deposit value at the opening")
+    print("price in one full-range position and is credited with the pool's fee growth from start to end, read from the")
+    print("pool, without diluting anyone, the way the twin is credited. Fees above par: a fifth of the depositor's fees")
+    print("minus the full-range LP's, floored at zero. Value above par: a fifth of the depositor's value before any pay")
+    print("minus the full-range LP's value at the end price (its tokens plus its fees), floored at zero. Both settle once")
+    print("over the whole run; settling per period, with or without a high-water mark, pays at least as much, because a")
+    print("sum of positive parts is never below the positive part of the sum. Each column is a mean over the row's runs.")
+    print()
 
 
 if __name__ == "__main__":
