@@ -99,7 +99,7 @@ contract HookTest is RefereeBase {
         (uint256 bn, uint160 sp,,) = lens.ringAt(hid, 0);
         assertEq(bn, _bn());
         assertEq(sp, P0);
-        assertEq(lens.header(hid).nextEvent, type(uint40).max);
+        assertEq(lens.header(hid).nextEvent, _checkpointDue(hid), "with no race, the next event is the checkpoint");
     }
 
     function test_afterInitialize_prewritesRingAndRaceSlots() public view {

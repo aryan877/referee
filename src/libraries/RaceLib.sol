@@ -568,7 +568,7 @@ library RaceLib {
 
     function _withNextEvent(uint256 pool, uint256 header) internal view returns (uint256) {
         uint256 openRaces = uint8(header >> Layout.HEADER_OPEN_RACES_SHIFT);
-        uint256 earliest = Layout.MASK40;
+        uint256 earliest = Layout.checkpointDue(Layout.load(pool + Layout.CHECKPOINT_WORD));
         for (uint256 i; i < Layout.SEATS; i++) {
             if ((openRaces >> i) & 1 == 0) continue;
             uint256 nextEvent = Layout.nextRaceEvent(Layout.load(Layout.raceSlot(pool, i)));

@@ -13,6 +13,8 @@ library Layout {
     uint256 internal constant CARD_NAMESPACE = 0x726566657265652e63617264;
     uint256 internal constant INDEX_NAMESPACE = 0x726566657265652e696e646578;
 
+    bytes4 internal constant EXTSLOAD_SLOT = bytes4(keccak256("extsload(bytes32)"));
+
     uint256 internal constant SEATS = 3;
     uint256 internal constant Q128 = 1 << 128;
     // KEEP_WARM and the lanes' starting value of 1 keep a slot non-zero between races, so the swap's first write costs 2,900 gas rather than 20,000.
@@ -208,6 +210,18 @@ library Layout {
         return mapSlot(bytes32(uint256(uint160(owner))), INDEX_NAMESPACE);
     }
 
+    /// @dev One `extsload(bytes32)` from the PoolManager in scratch space: a replay reads a tick or a bitmap word on
+    ///      every step, and an ABI-encoded call costs about 270 gas more a read.
+    function readManager(address manager, uint256 slot) internal view returns (uint256 word) {
+        bytes4 selector = EXTSLOAD_SLOT;
+        assembly ("memory-safe") {
+            mstore(0, selector)
+            mstore(4, slot)
+            if iszero(staticcall(gas(), manager, 0, 0x24, 0, 0x20)) { revert(0, 0) }
+            word := mload(0)
+        }
+    }
+
     function managerTickSlot(uint256 stateSlot, int24 tick) internal pure returns (uint256) {
         return mapSlot(bytes32(uint256(int256(tick))), stateSlot + StateLibrary.TICKS_OFFSET);
     }
@@ -246,6 +260,15 @@ library Layout {
         sw = mw / 6;
         if (sw < MIN_SHORT_WINDOW) sw = MIN_SHORT_WINDOW;
         if (sw > mw) sw = mw;
+    }
+
+    function checkpointDue(uint256 checkpoints) internal pure returns (uint256) {
+        return uint40(checkpoints >> CHECKPOINT_TIME_SHIFT) + CHECKPOINT_INTERVAL;
+    }
+
+    function withEarlierEvent(uint256 header, uint256 time) internal pure returns (uint256) {
+        if (time >= uint40(header >> HEADER_NEXT_EVENT_SHIFT)) return header;
+        return (header & ~(MASK40 << HEADER_NEXT_EVENT_SHIFT)) | (time << HEADER_NEXT_EVENT_SHIFT);
     }
 
     function longStart(uint256 start, uint256 end) internal pure returns (uint256) {

@@ -144,9 +144,9 @@ contract RefereeHook is BaseHook, Extsload {
         slot = Layout.mapSlot(key, stateSlot + StateLibrary.POSITIONS_OFFSET);
     }
 
-    /// @dev One `extsload(bytes32[])` that reads the slots in `words` and writes the words back into `words`: reusing its
-    ///      memory for the call and the result saves the ABI copies on the two reads of every racing swap.
-    function _readManager(uint256[] memory words) internal view {
+    /// @dev One `extsload(bytes32[])` that reads the slots in `words` into `words`: reusing that memory for the call
+    ///      and the result saves the ABI copies on the batched reads of every racing swap.
+    function _readManagerSlots(uint256[] memory words) internal view {
         address manager = address(poolManager);
         bytes4 selector = EXTSLOAD_SLOTS;
         assembly ("memory-safe") {
@@ -221,7 +221,7 @@ contract RefereeHook is BaseHook, Extsload {
         Layout.store(
             pool,
             uint256(uint40(block.timestamp)) | (uint256(uint24(tick)) << Layout.HEADER_BLOCK_OPEN_TICK_SHIFT)
-                | (Layout.MASK40 << Layout.HEADER_NEXT_EVENT_SHIFT)
+                | ((block.timestamp + Layout.CHECKPOINT_INTERVAL) << Layout.HEADER_NEXT_EVENT_SHIFT)
                 | (uint256(uint32(block.number)) << Layout.HEADER_BLOCK_SHIFT)
         );
         emit Seated(id, 0, sender, block.number);
@@ -256,14 +256,10 @@ contract RefereeHook is BaseHook, Extsload {
         if (uint8(header >> Layout.HEADER_RACING_SHIFT) != 0) {
             _beforeRacingSwap(pool, header, id, sender, params.zeroForOne, newBlock);
         } else if (newBlock) {
-            uint256[] memory words = new uint256[](1);
-            words[0] = uint256(StateLibrary._getPoolStateSlot(id));
-            _readManager(words);
-            uint256 slot0Word = words[0];
-            if (block.timestamp >= uint40(header >> Layout.HEADER_NEXT_EVENT_SHIFT)) {
-                header = _runDueEvents(pool, header, slot0Word);
-            }
-            Layout.store(pool, _recordBlockOpen(pool, header, slot0Word));
+            uint256 slot0Word = Layout.readManager(address(poolManager), uint256(StateLibrary._getPoolStateSlot(id)));
+            bool due = block.timestamp >= uint40(header >> Layout.HEADER_NEXT_EVENT_SHIFT);
+            if (due) header = _runDueEvents(pool, header, slot0Word);
+            Layout.store(pool, _recordBlockOpen(pool, header, slot0Word, due));
         }
         return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
     }
@@ -301,15 +297,16 @@ contract RefereeHook is BaseHook, Extsload {
             (pool, header, uint8(header >> Layout.HEADER_RACING_SHIFT), sender);
         uint256 stateSlot = uint256(StateLibrary._getPoolStateSlot(id));
         uint256[] memory words = _slotsToRead(pre, stateSlot, zeroForOne);
-        _readManager(words);
+        _readManagerSlots(words);
         uint256 slot0Word = words[0];
         pre.racingAtStart = pre.racing;
         if (newBlock) {
-            if (block.timestamp >= uint40(pre.header >> Layout.HEADER_NEXT_EVENT_SHIFT)) {
+            bool due = block.timestamp >= uint40(pre.header >> Layout.HEADER_NEXT_EVENT_SHIFT);
+            if (due) {
                 pre.header = _runDueEvents(pool, pre.header, slot0Word);
                 pre.racing = uint8(pre.header >> Layout.HEADER_RACING_SHIFT);
             }
-            pre.header = _recordBlockOpen(pool, pre.header, slot0Word);
+            pre.header = _recordBlockOpen(pool, pre.header, slot0Word, due);
         }
         _checkSeats(pre, words);
         if (pre.racing != 0) _stashPreSwap(pre, slot0Word, zeroForOne, words[1], words[2], stateSlot);
@@ -449,10 +446,10 @@ contract RefereeHook is BaseHook, Extsload {
         Transient.store(TS_STATE_SLOT, stateSlot);
     }
 
-    function _recordBlockOpen(uint256 pool, uint256 header, uint256 slot0Word) internal returns (uint256) {
+    function _recordBlockOpen(uint256 pool, uint256 header, uint256 slot0Word, bool due) internal returns (uint256) {
         int256 tick = Slot0.wrap(bytes32(slot0Word)).tick();
         uint256 cumulative = Layout.cumulativeAt(header, tick, block.timestamp);
-        _rollCheckpoint(pool, cumulative);
+        if (due) header = _rollCheckpoint(pool, header, cumulative);
         uint256 ringIndex = (uint256(uint8(header >> Layout.HEADER_RING_INDEX_SHIFT)) + 1) & (Layout.RING_SIZE - 1);
         Layout.store(
             pool + Layout.RING_WORD + ringIndex,
@@ -468,14 +465,14 @@ contract RefereeHook is BaseHook, Extsload {
             | (ringIndex << Layout.HEADER_RING_INDEX_SHIFT) | (uint256(uint32(block.number)) << Layout.HEADER_BLOCK_SHIFT);
     }
 
-    function _rollCheckpoint(uint256 pool, uint256 cumulative) internal {
+    function _rollCheckpoint(uint256 pool, uint256 header, uint256 cumulative) internal returns (uint256) {
         uint256 checkpoints = Layout.load(pool + Layout.CHECKPOINT_WORD);
-        if (block.timestamp < uint40(checkpoints >> Layout.CHECKPOINT_TIME_SHIFT) + Layout.CHECKPOINT_INTERVAL) return;
-        Layout.store(
-            pool + Layout.CHECKPOINT_WORD,
-            (uint256(uint96(checkpoints)) << Layout.CHECKPOINT_OLDER_SHIFT) | cumulative
-                | (block.timestamp << Layout.CHECKPOINT_TIME_SHIFT)
-        );
+        if (block.timestamp >= Layout.checkpointDue(checkpoints)) {
+            checkpoints = (uint256(uint96(checkpoints)) << Layout.CHECKPOINT_OLDER_SHIFT) | cumulative
+                | (block.timestamp << Layout.CHECKPOINT_TIME_SHIFT);
+            Layout.store(pool + Layout.CHECKPOINT_WORD, checkpoints);
+        }
+        return Layout.withEarlierEvent(header, Layout.checkpointDue(checkpoints));
     }
 
     struct EventScan {
@@ -575,7 +572,7 @@ contract RefereeHook is BaseHook, Extsload {
         words[2] = Layout.managerBitmapSlot(
             stateSlot, CreditMath.bitmapWordOf(Slot0.wrap(bytes32(preSwap)).tick(), zeroForOne, key.tickSpacing)
         );
-        _readManager(words);
+        _readManagerSlots(words);
         if (words[1] == feeGrowthBefore) return;
         _creditSwap(key, params, preSwap, words, liquidity, feeGrowthBefore, pool);
     }

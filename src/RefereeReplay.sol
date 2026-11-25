@@ -19,7 +19,6 @@ contract RefereeReplay {
     uint256 internal constant PIPS = 1_000_000;
     uint256 internal constant SPREAD_SHIFT = 16;
     uint256 internal constant MAX_CUTS = 24;
-    bytes4 internal constant EXTSLOAD_SLOT = bytes4(keccak256("extsload(bytes32)"));
 
     address public immutable poolManager;
 
@@ -581,16 +580,7 @@ contract RefereeReplay {
         (arms.real, arms.excluded) = (real, fee - real);
     }
 
-    /// @dev `extsload(bytes32)` in scratch space: a replay reads a tick or a bitmap word on every step, and the
-    ///      ABI-encoded call costs about 270 gas more a read, enough to put the worst exact replay over its bound.
-    function _read(uint256 slot) internal view returns (uint256 word) {
-        address manager = poolManager;
-        bytes4 selector = EXTSLOAD_SLOT;
-        assembly ("memory-safe") {
-            mstore(0, selector)
-            mstore(4, slot)
-            if iszero(staticcall(gas(), manager, 0, 0x24, 0, 0x20)) { revert(0, 0) }
-            word := mload(0)
-        }
+    function _read(uint256 slot) internal view returns (uint256) {
+        return Layout.readManager(poolManager, slot);
     }
 }

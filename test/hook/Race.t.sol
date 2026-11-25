@@ -65,7 +65,23 @@ contract RaceTest is RefereeBase {
         assertEq(r.nTwin, 1);
         assertEq(r.twinTicks[0], -600);
         assertEq(r.twinTicks[1], 600);
-        assertEq(lens.header(hid).nextEvent, r.end - 4 hours, "first due event is the 4-hour latch");
+        assertEq(
+            Layout.nextRaceEvent(_sl(Layout.raceSlot(_baseSlot(), 0))),
+            r.end - 4 hours,
+            "first due event is the 4-hour latch"
+        );
+        assertEq(lens.header(hid).nextEvent, _nextEvent(hid, r.end - 4 hours), "or the checkpoint, if earlier");
+    }
+
+    function test_theCheckpointStaysScheduled_acrossARaceThatOpensAndCloses() public {
+        _seatAll(false, 1);
+        _openRace(0, false);
+        _next(HZN + 1);
+        hook.settle(address(own[0]));
+        assertEq(lens.header(hid).nextEvent, _checkpointDue(hid), "a close schedules the next checkpoint");
+        _sw(hkey, true, -1e14);
+        (,,, uint256 newer) = lens.anchor(hid);
+        assertEq(newer, _now(), "the first swap after it fell due moves it");
     }
 
     function test_moveDuringRace_isRefused_noSecondRace() public {
@@ -108,7 +124,7 @@ contract RaceTest is RefereeBase {
         assertEq(
             _flags(0) & F_MARK_START_LATCHED, F_MARK_START_LATCHED, "mark-start latched by the first swap after it"
         );
-        assertEq(lens.header(hid).nextEvent, r.end - 5 minutes, "next, the short window's start");
+        assertEq(lens.header(hid).nextEvent, _nextEvent(hid, r.end - 5 minutes), "next, the short window's start");
         _noise(12, 120, -1e16);
         _at(r.end + 7);
         _sw(hkey, true, -2e16);
@@ -268,7 +284,7 @@ contract RaceTest is RefereeBase {
         assertEq(_racing(), 0, "the rest froze");
         hook.settle(address(own[0]));
         hook.settle(address(own[2]));
-        assertEq(lens.header(hid).nextEvent, type(uint40).max);
+        assertEq(lens.header(hid).nextEvent, _checkpointDue(hid), "with every race closed, only the checkpoint is due");
     }
 
     function test_idleOwners_swapTouchesOnlyHeaderAndRing() public {

@@ -168,7 +168,7 @@ contract UnitsTest is RefereeBase {
             F_LONG_START_LATCHED,
             "the long window starts at open when H is under 4 hours"
         );
-        assertEq(lens.header(id).nextEvent, r.markStart);
+        assertEq(lens.header(id).nextEvent, _nextEvent(id, r.markStart));
         for (uint256 i; i < 6; i++) {
             _next(100);
             _sw(k, i % 2 == 0, -1e16);

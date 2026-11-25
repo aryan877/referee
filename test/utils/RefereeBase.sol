@@ -385,6 +385,16 @@ abstract contract RefereeBase is Test, Deployers {
         return lens.header(hid).racing;
     }
 
+    function _checkpointDue(PoolId id) internal view returns (uint256) {
+        (,,, uint256 newerTime) = lens.anchor(id);
+        return newerTime + Layout.CHECKPOINT_INTERVAL;
+    }
+
+    function _nextEvent(PoolId id, uint256 raceEvent) internal view returns (uint256) {
+        uint256 checkpoint = _checkpointDue(id);
+        return raceEvent < checkpoint ? raceEvent : checkpoint;
+    }
+
     function _baseSlot() internal view returns (uint256) {
         return Layout.poolSlot(PoolId.unwrap(hid));
     }
