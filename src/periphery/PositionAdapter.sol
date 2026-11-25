@@ -4,7 +4,7 @@ pragma solidity 0.8.26;
 import {ISubscriber} from "@uniswap/v4-periphery/src/interfaces/ISubscriber.sol";
 import {PositionInfo} from "@uniswap/v4-periphery/src/libraries/PositionInfoLibrary.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
-import {IPositionAdapter} from "./interfaces/IPositionAdapter.sol";
+import {IPositionAdapter} from "../interfaces/IPositionAdapter.sol";
 
 interface IPositionManagerViews {
     function ownerOf(uint256 tokenId) external view returns (address);

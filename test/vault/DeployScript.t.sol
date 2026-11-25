@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {Deploy} from "../../script/Deploy.s.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 
 contract DeployNeedsConfigTest is Test {
     function test_deployOutsideAnvil_requiresRealConfiguration() public {

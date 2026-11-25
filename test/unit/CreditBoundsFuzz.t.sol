@@ -5,8 +5,8 @@ import {Test} from "forge-std/Test.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {CreditMath} from "../../src/libraries/CreditMath.sol";
-import {VaultPlanner} from "../../src/VaultPlanner.sol";
+import {CreditMath} from "../../src/core/libraries/CreditMath.sol";
+import {VaultPlanner} from "../../src/vault/VaultPlanner.sol";
 
 contract CreditBoundsFuzzTest is Test {
     uint256 constant MAX = 1e30;

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract PayCommitWordTest is VaultBase {

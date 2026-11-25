@@ -4,7 +4,7 @@ pragma solidity 0.8.26;
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {IERC20Minimal} from "@uniswap/v4-core/src/interfaces/external/IERC20Minimal.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
-import {IRefereeAdapter} from "./interfaces/IRefereeAdapter.sol";
+import {IRefereeAdapter} from "../interfaces/IRefereeAdapter.sol";
 
 interface IArrakisModule {
     struct Range {

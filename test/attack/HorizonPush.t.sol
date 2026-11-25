@@ -2,8 +2,8 @@
 pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
 import {AttackBase} from "../utils/AttackBase.sol";
 
 /// The paid-win world of `GainVeto.t.sol`: 0.3%, a 1-day horizon, a 30-minute mark window.

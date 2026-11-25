@@ -2,9 +2,9 @@
 pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
 import {AttackBase} from "../utils/AttackBase.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {MockArrakisModule} from "../mocks/MockArrakisModule.sol";

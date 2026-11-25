@@ -3,10 +3,10 @@ pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
-import {RefereeHook} from "../../src/RefereeHook.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {RaceLib} from "../../src/libraries/RaceLib.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {RefereeHook} from "../../src/core/RefereeHook.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {RaceLib} from "../../src/core/libraries/RaceLib.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {PositionLP, IRefereeEnrol} from "../../script/PositionLP.sol";
 import {PositionBase} from "../utils/PositionBase.sol";
 

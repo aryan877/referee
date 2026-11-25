@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {RefereeLens} from "../../src/RefereeLens.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
 import {AttackBase as AttackBase} from "../utils/AttackBase.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 

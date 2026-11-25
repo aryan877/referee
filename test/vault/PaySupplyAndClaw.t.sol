@@ -3,11 +3,11 @@ pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
-import {RaceLib} from "../../src/libraries/RaceLib.sol";
-import {VaultFactory} from "../../src/VaultFactory.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {RefereeHook} from "../../src/RefereeHook.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
+import {RaceLib} from "../../src/core/libraries/RaceLib.sol";
+import {VaultFactory} from "../../src/vault/VaultFactory.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {RefereeHook} from "../../src/core/RefereeHook.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {MockOwner} from "../mocks/MockOwner.sol";

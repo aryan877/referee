@@ -6,8 +6,8 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract RefusedMovesAndExitsTest is VaultBase {

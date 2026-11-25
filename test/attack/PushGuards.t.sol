@@ -8,11 +8,11 @@ import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
-import {RaceLib} from "../../src/libraries/RaceLib.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
+import {RaceLib} from "../../src/core/libraries/RaceLib.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
-import {VaultFactory} from "../../src/VaultFactory.sol";
+import {VaultFactory} from "../../src/vault/VaultFactory.sol";
 import {RaceWorldBase} from "./FlashFlows.t.sol";
 
 abstract contract PushGuardBase is RaceWorldBase {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {RangeMath} from "../../src/core/libraries/RangeMath.sol";
 import {AttackBase} from "../utils/AttackBase.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 

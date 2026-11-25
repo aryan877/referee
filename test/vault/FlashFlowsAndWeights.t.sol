@@ -5,10 +5,10 @@ import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {RangeMath} from "../../src/core/libraries/RangeMath.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {MarkWindowFlowsBase} from "./MarkWindowFlows.t.sol";
 
 abstract contract FlashFlowsBase is MarkWindowFlowsBase {

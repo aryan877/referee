@@ -15,16 +15,16 @@ import {TransientStateLibrary} from "@uniswap/v4-core/src/libraries/TransientSta
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {LPFeeLibrary} from "@uniswap/v4-core/src/libraries/LPFeeLibrary.sol";
-import {IRefereeSource} from "./interfaces/IRefereeSource.sol";
-import {IRefereeVault} from "./interfaces/IRefereeVault.sol";
-import {IScoredVault} from "./interfaces/IScoredVault.sol";
-import {IRefereeHook} from "./interfaces/IRefereeHook.sol";
-import {IVaultFactory} from "./interfaces/IVaultFactory.sol";
-import {Layout} from "./libraries/Layout.sol";
-import {RangeMath} from "./libraries/RangeMath.sol";
+import {IRefereeSource} from "../interfaces/IRefereeSource.sol";
+import {IRefereeVault} from "../interfaces/IRefereeVault.sol";
+import {IScoredVault} from "../interfaces/IScoredVault.sol";
+import {IRefereeHook} from "../interfaces/IRefereeHook.sol";
+import {IVaultFactory} from "../interfaces/IVaultFactory.sol";
+import {Layout} from "../core/libraries/Layout.sol";
+import {RangeMath} from "../core/libraries/RangeMath.sol";
 import {DrawLib} from "./libraries/DrawLib.sol";
 import {PayMath} from "./libraries/PayMath.sol";
-import {Transient} from "./libraries/Transient.sol";
+import {Transient} from "../core/libraries/Transient.sol";
 import {VaultPlanner} from "./VaultPlanner.sol";
 
 contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredVault {

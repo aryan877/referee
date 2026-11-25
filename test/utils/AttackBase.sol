@@ -4,7 +4,7 @@ pragma solidity ^0.8.26;
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {VaultBase} from "./VaultBase.sol";
 
 abstract contract AttackBase is VaultBase {

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {Test} from "forge-std/Test.sol";
-import {CreditMath} from "../../src/libraries/CreditMath.sol";
+import {CreditMath} from "../../src/core/libraries/CreditMath.sol";
 
 contract AffiliatePaysFuzzTest is Test {
     uint256 constant MAX = 1e30;

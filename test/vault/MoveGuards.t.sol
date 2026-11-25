@@ -2,15 +2,15 @@
 pragma solidity ^0.8.26;
 
 import {Pool} from "@uniswap/v4-core/src/libraries/Pool.sol";
-import {VaultFactory} from "../../src/VaultFactory.sol";
+import {VaultFactory} from "../../src/vault/VaultFactory.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract NoReceive {

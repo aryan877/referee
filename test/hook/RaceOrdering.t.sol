@@ -2,11 +2,11 @@
 pragma solidity ^0.8.26;
 
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
-import {RaceLib} from "../../src/libraries/RaceLib.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
-import {CreditMath} from "../../src/libraries/CreditMath.sol";
-import {Step} from "../../src/types/RefereeTypes.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
+import {RaceLib} from "../../src/core/libraries/RaceLib.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
+import {CreditMath} from "../../src/core/libraries/CreditMath.sol";
+import {Step} from "../../src/core/types/RefereeTypes.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 import {RaceWorldBase} from "../attack/FlashFlows.t.sol";

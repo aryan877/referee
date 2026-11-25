@@ -3,7 +3,7 @@ pragma solidity ^0.8.26;
 
 import {Test} from "forge-std/Test.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {RefereeReplay} from "../../src/RefereeReplay.sol";
+import {RefereeReplay} from "../../src/core/RefereeReplay.sol";
 
 contract TailPieceHarness is RefereeReplay {
     constructor() RefereeReplay(address(0)) {}

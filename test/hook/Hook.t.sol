@@ -12,10 +12,10 @@ import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {RefereeHook} from "../../src/RefereeHook.sol";
+import {RefereeHook} from "../../src/core/RefereeHook.sol";
 import {IVaultFactory} from "../../src/interfaces/IVaultFactory.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {MockOwner} from "../mocks/MockOwner.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 

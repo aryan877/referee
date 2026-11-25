@@ -20,13 +20,13 @@ Five months of real ETH/USDC swaps replayed through these contracts, set against
 
 The flat fee takes $35,640 for re-centring that left depositors $132,098 behind doing nothing, and $12,084 for no moves at all. Referee paid $352 and $0. The one large payment, $11,193, went to the curator whose moves left depositors ahead. Referee compares a move with the range it left, not with doing nothing, so it can still pay a little to a curator whose depositors end behind; [Who got paid](#who-got-paid-on-real-prices) has every row, including that one.
 
-Real curators: an off-chain replay scored 24,386 range moves by 85 Arrakis vaults on Ethereum Uniswap v4, 26 February 2025 to 6 November 2026, and [`src/ArrakisAdapter.sol`](src/ArrakisAdapter.sol) reads a live Arrakis module on a pinned mainnet fork. The adapter is read-only and there is no partnership. Those vaults' managers took $3.4 million as a fixed cut of LP fees. A Referee vault copying their ranges, paid a fifth of what each move added over the range it left with every loss counted, would have paid about $1,200 (the median of nine block draws, which range from about $1,000 to $5,000). The two figures measure different things, and pay is a transfer, not new value. Most of those vaults are single-owner issuer vaults, and this history has no large curator in a shared pool, so it cannot show what Referee would pay one.
+Real curators: an off-chain replay scored 24,386 range moves by 85 Arrakis vaults on Ethereum Uniswap v4, 26 February 2025 to 6 November 2026, and [`src/periphery/ArrakisAdapter.sol`](src/periphery/ArrakisAdapter.sol) reads a live Arrakis module on a pinned mainnet fork. The adapter is read-only and there is no partnership. Those vaults' managers took $3.4 million as a fixed cut of LP fees. A Referee vault copying their ranges, paid a fifth of what each move added over the range it left with every loss counted, would have paid about $1,200 (the median of nine block draws, which range from about $1,000 to $5,000). The two figures measure different things, and pay is a transfer, not new value. Most of those vaults are single-owner issuer vaults, and this history has no large curator in a shared pool, so it cannot show what Referee would pay one.
 
 ## Ten minutes in the code
 
-1. [`src/RefereeHook.sol`](src/RefereeHook.sol): `getHookPermissions` (line 114) sets `afterInitialize` (168), `beforeDonate` (231), `beforeSwap` (240) and `afterSwap` (271); the last two are what happens on every swap. Two minutes.
-2. [`src/libraries/CreditMath.sol`](src/libraries/CreditMath.sol): `twinCredits`, the twin's two credits and the 1.5x cap. One minute.
-3. [`src/libraries/ScoreLib.sol`](src/libraries/ScoreLib.sol): `verdict`, win, loss and no call, and where a gain is blocked. One minute.
+1. [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol): `getHookPermissions` (line 114) sets `afterInitialize` (168), `beforeDonate` (231), `beforeSwap` (240) and `afterSwap` (271); the last two are what happens on every swap. Two minutes.
+2. [`src/core/libraries/CreditMath.sol`](src/core/libraries/CreditMath.sol): `twinCredits`, the twin's two credits and the 1.5x cap. One minute.
+3. [`src/core/libraries/ScoreLib.sol`](src/core/libraries/ScoreLib.sol): `verdict`, win, loss and no call, and where a gain is blocked. One minute.
 4. [`test/differential/TwinEqualsMirrorLP.t.sol`](test/differential/TwinEqualsMirrorLP.t.sol): the twin against a real LP in a hookless mirror pool. Two minutes.
 5. [`test/differential/ShadowFixture.t.sol`](test/differential/ShadowFixture.t.sol): a naive shadow against the twin on the same wash. One minute.
 6. [`test/invariant/RefereeInvariant.t.sol`](test/invariant/RefereeInvariant.t.sol): `invariant_custodyEqualsPoolManagerPositionsAndClaims`. One minute.
@@ -55,7 +55,7 @@ A curator moves liquidity to a new range. At that moment the hook keeps a copy o
 
 ## Scoring any position in the pool
 
-The same race runs for any ordinary Uniswap v4 LP position in a Referee pool, held as a PositionManager NFT. Its owner subscribes up to two of its NFTs in the pool to [`src/PositionAdapter.sol`](src/PositionAdapter.sol) and enrols them (`enrolPositions`, the owner or an operator it approved). When it replaces its NFTs, anyone's `sync` opens a race of the new NFTs against the ones it left, credited on the same swaps as the vault's.
+The same race runs for any ordinary Uniswap v4 LP position in a Referee pool, held as a PositionManager NFT. Its owner subscribes up to two of its NFTs in the pool to [`src/periphery/PositionAdapter.sol`](src/periphery/PositionAdapter.sol) and enrols them (`enrolPositions`, the owner or an operator it approved). When it replaces its NFTs, anyone's `sync` opens a race of the new NFTs against the ones it left, credited on the same swaps as the vault's.
 
 Its card records wins with both bounds, flagged `F_UNPAID`: nothing is ever paid or clawed back on it, and no outside card can mint, burn or vest a vault's shares (`test_anOutsideCard_neverMintsBurnsOrVestsAnything`). An outside owner chooses when it moves and may own the other liquidity, so its record is evidence only against liquidity and flow independent of it. There is no ranking of cards.
 
@@ -163,7 +163,7 @@ Only a vault from `VaultFactory` can launch a Referee pool, so Referee scores ne
 
 No partner integrations.
 
-[`src/ArrakisAdapter.sol`](src/ArrakisAdapter.sol) is a read-only adapter that lets the hook watch an Arrakis module placed in a Referee pool. It is tested only on a pinned mainnet fork. [`src/PositionAdapter.sol`](src/PositionAdapter.sol) lets it watch an owner's Uniswap v4 PositionManager NFTs, tested against a locally deployed PositionManager from v4-periphery. Outside owners like these are scored and never paid.
+[`src/periphery/ArrakisAdapter.sol`](src/periphery/ArrakisAdapter.sol) is a read-only adapter that lets the hook watch an Arrakis module placed in a Referee pool. It is tested only on a pinned mainnet fork. [`src/periphery/PositionAdapter.sol`](src/periphery/PositionAdapter.sol) lets it watch an owner's Uniswap v4 PositionManager NFTs, tested against a locally deployed PositionManager from v4-periphery. Outside owners like these are scored and never paid.
 
 Dependencies: [Uniswap v4-core](https://github.com/Uniswap/v4-core) at `bea7f6d` and [v4-periphery](https://github.com/Uniswap/v4-periphery) at `c6e4754`, [OpenZeppelin uniswap-hooks](https://github.com/OpenZeppelin/uniswap-hooks) at `b5f1057` (v1.3.0-rc.0) for `BaseHook`, and [forge-std](https://github.com/foundry-rs/forge-std) at `1de6eec`. The price tape comes from public Swap events of the Uniswap v4 PoolManager on Ethereum.
 

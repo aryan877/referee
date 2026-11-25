@@ -2,7 +2,7 @@
 pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract VaultGasTest is VaultBase {

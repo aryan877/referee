@@ -4,10 +4,10 @@ pragma solidity ^0.8.26;
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
-import {ScoreLib} from "../../src/libraries/ScoreLib.sol";
-import {CloseIn, CloseOut} from "../../src/types/RefereeTypes.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
+import {ScoreLib} from "../../src/core/libraries/ScoreLib.sol";
+import {CloseIn, CloseOut} from "../../src/core/types/RefereeTypes.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 contract ReplayTailsTest is RefereeBase {

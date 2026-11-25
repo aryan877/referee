@@ -5,8 +5,8 @@ import {console2} from "forge-std/Test.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
-import {VaultFactory} from "../../src/VaultFactory.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
+import {VaultFactory} from "../../src/vault/VaultFactory.sol";
 import {AttackBase} from "../utils/AttackBase.sol";
 
 contract AlternatingPushDrainTest is AttackBase {

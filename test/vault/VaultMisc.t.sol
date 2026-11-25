@@ -3,8 +3,8 @@ pragma solidity ^0.8.26;
 
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
-import {ArrakisAdapter, IArrakisMetaVaultFactory} from "../../src/ArrakisAdapter.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {ArrakisAdapter, IArrakisMetaVaultFactory} from "../../src/periphery/ArrakisAdapter.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {MockArrakisModule} from "../mocks/MockArrakisModule.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 

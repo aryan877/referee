@@ -5,7 +5,7 @@ import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {IERC20Minimal} from "@uniswap/v4-core/src/interfaces/external/IERC20Minimal.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
-import {Transient} from "./libraries/Transient.sol";
+import {Transient} from "../core/libraries/Transient.sol";
 import {ScoredVault} from "./ScoredVault.sol";
 import {VaultPlanner} from "./VaultPlanner.sol";
 

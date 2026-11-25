@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {AttackBase} from "../utils/AttackBase.sol";
 
 contract SameRangeMoveTest is AttackBase {

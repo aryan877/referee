@@ -8,11 +8,11 @@ import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {RefereeHook} from "../../src/RefereeHook.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {RefereeHook} from "../../src/core/RefereeHook.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
-import {VaultFactory} from "../../src/VaultFactory.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {VaultFactory} from "../../src/vault/VaultFactory.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract ClawVestingTest is VaultBase {

@@ -10,7 +10,7 @@ import {Layout} from "./Layout.sol";
 import {RangeMath} from "./RangeMath.sol";
 import {ScoreLib} from "./ScoreLib.sol";
 import {RefereeReader} from "../RefereeReader.sol";
-import {IRefereeAdapter} from "../interfaces/IRefereeAdapter.sol";
+import {IRefereeAdapter} from "../../interfaces/IRefereeAdapter.sol";
 import {Snapshot, CloseIn, CloseOut} from "../types/RefereeTypes.sol";
 
 library RaceLib {

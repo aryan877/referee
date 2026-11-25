@@ -11,12 +11,12 @@ import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {ModifyLiquidityParams, SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
-import {RefereeHook} from "../../src/RefereeHook.sol";
+import {RefereeHook} from "../../src/core/RefereeHook.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
-import {Snapshot} from "../../src/types/RefereeTypes.sol";
+import {RangeMath} from "../../src/core/libraries/RangeMath.sol";
+import {Snapshot} from "../../src/core/types/RefereeTypes.sol";
 import {MockArrakisModule} from "../mocks/MockArrakisModule.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract AdapterTest is VaultBase {

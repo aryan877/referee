@@ -6,10 +6,10 @@ import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TickBitmap} from "@uniswap/v4-core/src/libraries/TickBitmap.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {IRefereeSource} from "./interfaces/IRefereeSource.sol";
-import {IRefereeAdapter} from "./interfaces/IRefereeAdapter.sol";
+import {IRefereeSource} from "../interfaces/IRefereeSource.sol";
+import {IRefereeAdapter} from "../interfaces/IRefereeAdapter.sol";
 import {RangeMath} from "./libraries/RangeMath.sol";
-import {IRefereeHook} from "./interfaces/IRefereeHook.sol";
+import {IRefereeHook} from "../interfaces/IRefereeHook.sol";
 import {Layout} from "./libraries/Layout.sol";
 import {Snapshot} from "./types/RefereeTypes.sol";
 

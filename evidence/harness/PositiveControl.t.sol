@@ -2,11 +2,11 @@
 pragma solidity ^0.8.26;
 
 import {VaultBase} from "../../test/utils/VaultBase.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
-import {VaultPlanner} from "../../src/VaultPlanner.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
-import {RaceLib} from "../../src/libraries/RaceLib.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
+import {VaultPlanner} from "../../src/vault/VaultPlanner.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
+import {RaceLib} from "../../src/core/libraries/RaceLib.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";

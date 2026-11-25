@@ -7,7 +7,7 @@ import {PositionManager} from "@uniswap/v4-periphery/src/PositionManager.sol";
 import {IAllowanceTransfer} from "permit2/src/interfaces/IAllowanceTransfer.sol";
 import {IPositionDescriptor} from "@uniswap/v4-periphery/src/interfaces/IPositionDescriptor.sol";
 import {IWETH9} from "@uniswap/v4-periphery/src/interfaces/external/IWETH9.sol";
-import {PositionAdapter} from "../../src/PositionAdapter.sol";
+import {PositionAdapter} from "../../src/periphery/PositionAdapter.sol";
 import {PositionLP, IPositionManagerActions, IRefereeEnrol} from "../../script/PositionLP.sol";
 import {AttackBase} from "./AttackBase.sol";
 

@@ -2,8 +2,8 @@
 pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
 import {AttackBase} from "../utils/AttackBase.sol";
 
 /// Dust liquidity on every tick spacing makes every swap longer than four crossings end in a tail. The tail is walked

@@ -8,11 +8,11 @@ import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {LiquidityAmounts} from "@uniswap/v4-periphery/src/libraries/LiquidityAmounts.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
-import {IRefereeHook} from "./interfaces/IRefereeHook.sol";
-import {IScoredVault} from "./interfaces/IScoredVault.sol";
+import {IRefereeHook} from "../interfaces/IRefereeHook.sol";
+import {IScoredVault} from "../interfaces/IScoredVault.sol";
 import {DrawLib} from "./libraries/DrawLib.sol";
-import {Layout} from "./libraries/Layout.sol";
-import {RangeMath} from "./libraries/RangeMath.sol";
+import {Layout} from "../core/libraries/Layout.sol";
+import {RangeMath} from "../core/libraries/RangeMath.sol";
 
 contract VaultPlanner {
     using StateLibrary for IPoolManager;

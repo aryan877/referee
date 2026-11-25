@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {Layout} from "../../src/libraries/Layout.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {RefereeHook} from "../../src/RefereeHook.sol";
-import {RefereeReader} from "../../src/RefereeReader.sol";
+import {RefereeHook} from "../../src/core/RefereeHook.sol";
+import {RefereeReader} from "../../src/core/RefereeReader.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
 import {MockOwner} from "../mocks/MockOwner.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";

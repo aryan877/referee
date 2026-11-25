@@ -6,7 +6,7 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PositionInfo} from "@uniswap/v4-periphery/src/libraries/PositionInfoLibrary.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
-import {PositionAdapter} from "../../src/PositionAdapter.sol";
+import {PositionAdapter} from "../../src/periphery/PositionAdapter.sol";
 import {PositionBase} from "../utils/PositionBase.sol";
 
 contract PositionAdapterTest is PositionBase {

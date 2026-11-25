@@ -12,8 +12,8 @@ import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 
 contract GasTest is RefereeBase {
     using StateLibrary for IPoolManager;

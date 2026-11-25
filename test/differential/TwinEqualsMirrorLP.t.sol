@@ -11,7 +11,7 @@ import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 contract TwinTest is RefereeBase {

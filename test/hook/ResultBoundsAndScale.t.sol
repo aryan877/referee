@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {ReplayIn, ReplayOut} from "../../src/types/RefereeTypes.sol";
+import {ReplayIn, ReplayOut} from "../../src/core/types/RefereeTypes.sol";
 import {console2} from "forge-std/Test.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
@@ -11,12 +11,12 @@ import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
-import {CreditMath} from "../../src/libraries/CreditMath.sol";
-import {ScoreLib} from "../../src/libraries/ScoreLib.sol";
-import {CloseIn, CloseOut, Step} from "../../src/types/RefereeTypes.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
+import {RangeMath} from "../../src/core/libraries/RangeMath.sol";
+import {CreditMath} from "../../src/core/libraries/CreditMath.sol";
+import {ScoreLib} from "../../src/core/libraries/ScoreLib.sol";
+import {CloseIn, CloseOut, Step} from "../../src/core/types/RefereeTypes.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 contract ResultBoundsTest is RefereeBase {

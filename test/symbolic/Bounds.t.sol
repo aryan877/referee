@@ -2,8 +2,8 @@
 pragma solidity ^0.8.26;
 
 import {Test} from "forge-std/Test.sol";
-import {CreditMath} from "../../src/libraries/CreditMath.sol";
-import {PayMath} from "../../src/libraries/PayMath.sol";
+import {CreditMath} from "../../src/core/libraries/CreditMath.sol";
+import {PayMath} from "../../src/vault/libraries/PayMath.sol";
 
 contract BoundsSpec is Test {
     function check_credit_consWithinCapUnlessThin(uint128 part, uint128 lk, uint128 denom, uint128 liq) public pure {

@@ -4,8 +4,8 @@ pragma solidity ^0.8.26;
 import {IExtsload} from "@uniswap/v4-core/src/interfaces/IExtsload.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {Layout} from "./libraries/Layout.sol";
-import {RangeMath} from "./libraries/RangeMath.sol";
+import {Layout} from "../core/libraries/Layout.sol";
+import {RangeMath} from "../core/libraries/RangeMath.sol";
 
 contract RefereeLens {
     uint256 internal constant MAX_SWAP_OVERHEAD = 650_000;

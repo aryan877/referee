@@ -7,8 +7,8 @@ import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
-import {RefereeHook} from "../../src/RefereeHook.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
+import {RefereeHook} from "../../src/core/RefereeHook.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract EthRefuser {

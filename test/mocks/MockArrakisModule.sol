@@ -13,7 +13,7 @@ import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TransientStateLibrary} from "@uniswap/v4-core/src/libraries/TransientStateLibrary.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
+import {RangeMath} from "../../src/core/libraries/RangeMath.sol";
 
 contract MockArrakisModule is IUnlockCallback {
     using PoolIdLibrary for PoolKey;

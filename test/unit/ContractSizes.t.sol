@@ -2,8 +2,8 @@
 pragma solidity ^0.8.26;
 
 import {console2} from "forge-std/Test.sol";
-import {ScoreLib} from "../../src/libraries/ScoreLib.sol";
-import {RaceLib} from "../../src/libraries/RaceLib.sol";
+import {ScoreLib} from "../../src/core/libraries/ScoreLib.sol";
+import {RaceLib} from "../../src/core/libraries/RaceLib.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 contract SizeTest is RefereeBase {

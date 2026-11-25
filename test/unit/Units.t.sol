@@ -7,14 +7,14 @@ import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
-import {ReplayIn, ReplayOut, SeatCredit} from "../../src/types/RefereeTypes.sol";
+import {ReplayIn, ReplayOut, SeatCredit} from "../../src/core/types/RefereeTypes.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
 import {MockOwner} from "../mocks/MockOwner.sol";
-import {RefereeHook} from "../../src/RefereeHook.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {CreditMath} from "../../src/libraries/CreditMath.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
-import {Snapshot} from "../../src/types/RefereeTypes.sol";
+import {RefereeHook} from "../../src/core/RefereeHook.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {CreditMath} from "../../src/core/libraries/CreditMath.sol";
+import {RangeMath} from "../../src/core/libraries/RangeMath.sol";
+import {Snapshot} from "../../src/core/types/RefereeTypes.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 contract UnitsTest is RefereeBase {

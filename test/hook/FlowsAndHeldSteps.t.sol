@@ -3,9 +3,9 @@ pragma solidity ^0.8.26;
 
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {RefereeReplay} from "../../src/RefereeReplay.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {RefereeReplay} from "../../src/core/RefereeReplay.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 contract FlowsAndHeldStepsTest is RefereeBase {

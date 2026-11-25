@@ -17,9 +17,9 @@ import {Position} from "@uniswap/v4-core/src/libraries/Position.sol";
 import {ProtocolFeeLibrary} from "@uniswap/v4-core/src/libraries/ProtocolFeeLibrary.sol";
 import {LPFeeLibrary} from "@uniswap/v4-core/src/libraries/LPFeeLibrary.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {IRefereeVault} from "./interfaces/IRefereeVault.sol";
-import {IVaultFactory} from "./interfaces/IVaultFactory.sol";
-import {IPositionAdapter, IOperatorApproval} from "./interfaces/IPositionAdapter.sol";
+import {IRefereeVault} from "../interfaces/IRefereeVault.sol";
+import {IVaultFactory} from "../interfaces/IVaultFactory.sol";
+import {IPositionAdapter, IOperatorApproval} from "../interfaces/IPositionAdapter.sol";
 import {Layout} from "./libraries/Layout.sol";
 import {Transient} from "./libraries/Transient.sol";
 import {RangeMath} from "./libraries/RangeMath.sol";
@@ -421,6 +421,12 @@ contract RefereeHook is BaseHook, Extsload {
         Transient.store(TS_SEAT_LIQUIDITY + i, liquidity);
     }
 
+    function _swapFees(uint256 slot0Word, bool zeroForOne) internal pure returns (uint24 swapFee, uint16 protocolFee) {
+        Slot0 slot0 = Slot0.wrap(bytes32(slot0Word));
+        protocolFee = zeroForOne ? slot0.protocolFee().getZeroForOneFee() : slot0.protocolFee().getOneForZeroFee();
+        swapFee = protocolFee == 0 ? slot0.lpFee() : protocolFee.calculateSwapFee(slot0.lpFee());
+    }
+
     function _stashPreSwap(
         PreSwap memory pre,
         uint256 slot0Word,
@@ -429,17 +435,15 @@ contract RefereeHook is BaseHook, Extsload {
         uint256 liquidity,
         uint256 stateSlot
     ) internal {
-        Slot0 slot0 = Slot0.wrap(bytes32(slot0Word));
-        uint24 protocolFee = slot0.protocolFee();
-        uint24 lpFee = slot0.lpFee();
-        uint16 protocolSwapFee = zeroForOne ? protocolFee.getZeroForOneFee() : protocolFee.getOneForZeroFee();
-        uint24 swapFee = protocolSwapFee == 0 ? lpFee : protocolSwapFee.calculateSwapFee(lpFee);
+        (uint24 swapFee, uint16 protocolFee) = _swapFees(slot0Word, zeroForOne);
         uint256 masks = pre.racing | (pre.twinOff << 8) | (pre.rescaled << 16);
-        uint256 packed = (slot0Word & ((uint256(1) << Layout.PRESWAP_FEE_SHIFT) - 1))
-            | (uint256(swapFee) << Layout.PRESWAP_FEE_SHIFT)
-            | (uint256(protocolSwapFee) << Layout.PRESWAP_PROTOCOL_FEE_SHIFT) | (masks << Layout.PRESWAP_RACING_SHIFT)
-            | Layout.KEEP_WARM;
-        Transient.store(TS_PRESWAP, packed);
+        Transient.store(
+            TS_PRESWAP,
+            (slot0Word & ((uint256(1) << Layout.PRESWAP_FEE_SHIFT) - 1))
+                | (uint256(swapFee) << Layout.PRESWAP_FEE_SHIFT)
+                | (uint256(protocolFee) << Layout.PRESWAP_PROTOCOL_FEE_SHIFT) | (masks << Layout.PRESWAP_RACING_SHIFT)
+                | Layout.KEEP_WARM
+        );
         Transient.store(TS_LIQUIDITY, liquidity);
         Transient.store(TS_FEE_GROWTH, feeGrowth);
         Transient.store(TS_POOL, pre.pool);

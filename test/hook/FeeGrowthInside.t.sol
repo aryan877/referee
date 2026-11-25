@@ -5,7 +5,7 @@ import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
-import {CreditMath} from "../../src/libraries/CreditMath.sol";
+import {CreditMath} from "../../src/core/libraries/CreditMath.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 /// The real arm takes a crossing swap's fee from each range's fee growth inside, read before and after the swap.

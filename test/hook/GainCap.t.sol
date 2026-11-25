@@ -5,9 +5,9 @@ import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {RangeMath} from "../../src/core/libraries/RangeMath.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 abstract contract GainCapBase is RefereeBase {

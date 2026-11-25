@@ -13,10 +13,10 @@ import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract Squatter {

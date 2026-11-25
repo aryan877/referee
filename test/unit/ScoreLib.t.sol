@@ -5,13 +5,13 @@ import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {CloseIn, CloseOut} from "../../src/types/RefereeTypes.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {CloseIn, CloseOut} from "../../src/core/types/RefereeTypes.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
-import {ScoreLib} from "../../src/libraries/ScoreLib.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
+import {ScoreLib} from "../../src/core/libraries/ScoreLib.sol";
+import {RangeMath} from "../../src/core/libraries/RangeMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
 import {MockOwner} from "../mocks/MockOwner.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 

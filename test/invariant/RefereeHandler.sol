@@ -14,13 +14,13 @@ import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {CustomRevert} from "@uniswap/v4-core/src/libraries/CustomRevert.sol";
 import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
-import {RefereeHook} from "../../src/RefereeHook.sol";
-import {RefereeLens} from "../../src/RefereeLens.sol";
-import {ScoredVault} from "../../src/ScoredVault.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
-import {RangeMath} from "../../src/libraries/RangeMath.sol";
+import {RefereeHook} from "../../src/core/RefereeHook.sol";
+import {RefereeLens} from "../../src/periphery/RefereeLens.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
+import {Layout} from "../../src/core/libraries/Layout.sol";
+import {RangeMath} from "../../src/core/libraries/RangeMath.sol";
 import {MockArrakisModule} from "../mocks/MockArrakisModule.sol";
-import {PositionAdapter} from "../../src/PositionAdapter.sol";
+import {PositionAdapter} from "../../src/periphery/PositionAdapter.sol";
 import {PositionLP, IRefereeEnrol} from "../../script/PositionLP.sol";
 
 interface ITransfer721 {
