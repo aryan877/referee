@@ -266,7 +266,7 @@ contract HookTest is RefereeBase {
     }
 
     function test_lens_maxSwapOverhead() public view {
-        assertEq(lens.maxSwapOverhead(), 650_000);
+        assertEq(lens.maxSwapOverhead(), 1_000_000);
     }
 
     function test_touchesRefuseWhilePoolManagerUnlocked() public {

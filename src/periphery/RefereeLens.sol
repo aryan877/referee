@@ -8,7 +8,7 @@ import {Layout} from "../core/libraries/Layout.sol";
 import {RangeMath} from "../core/libraries/RangeMath.sol";
 
 contract RefereeLens {
-    uint256 internal constant MAX_SWAP_OVERHEAD = 650_000;
+    uint256 internal constant MAX_SWAP_OVERHEAD = 1_000_000;
     uint256 internal constant TAIL_TICK_OVERHEAD = 60_000;
 
     IExtsload public immutable hook;
@@ -79,8 +79,9 @@ contract RefereeLens {
         return Layout.poolSlot(PoolId.unwrap(id));
     }
 
-    /// @notice Published bound on the hook's extra gas over a hookless swap, cold, in any configuration, plus
-    ///         `tailTickOverhead` for each initialized tick the swap crosses.
+    /// @notice Published bound on the hook's extra gas over a hookless swap in any configuration, with the swap its
+    ///         own transaction so every slot it reads starts cold, plus `tailTickOverhead` for each initialized tick
+    ///         the swap crosses.
     function maxSwapOverhead() external pure returns (uint256) {
         return MAX_SWAP_OVERHEAD;
     }
