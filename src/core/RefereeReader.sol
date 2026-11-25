@@ -21,6 +21,7 @@ contract RefereeReader {
     error AlreadySeated();
     error SeatsFull();
 
+    /// @notice The PoolManager whose positions the reader reads.
     IPoolManager public immutable poolManager;
 
     constructor(IPoolManager pm) {

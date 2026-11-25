@@ -6,6 +6,10 @@ at its horizon H. `ScoredVault` is a reference client that pays its curator from
 
 ## Contracts
 
+The code is in three folders. `src/core` is what runs inside a swap and writes a score: the hook, its two read-only
+helpers and their libraries. `src/vault` is the reference client that pays from the score. `src/periphery` only reads:
+the lens and the two adapters for outside owners. Core imports nothing from the other two.
+
 | Contract | Job | Why it is separate |
 |---|---|---|
 | `RefereeHook` | The hook (`afterInitialize`, `beforeSwap`, `afterSwap`, `beforeDonate`): watches up to three owners per pool (the vault, and two outside owners read through an adapter), credits each race on the swap's fast path, freezes a race at H, closes it on demand | The single contract the pool calls |
@@ -16,6 +20,7 @@ at its horizon H. `ScoredVault` is a reference client that pays its curator from
 | `PayMath` | Pay and claw-back arithmetic | Proofs act on the deployed code |
 | `DrawLib` | The drawn execution block | Shared by the vault and the planner |
 | `Layout` | Storage slots, packed bit offsets, shared constants and the storage helpers | One copy |
+| `Transient` | Transient storage by slot number | Solidity 0.8.26, pinned by v4-core, has no `transient` variables |
 | `RefereeReplay` | Read-only replay of a crossing swap's steps | EIP-170, and so that a failing replay cannot revert a swap |
 | `RefereeReader` | Reads an owner's positions and plans an enrol | EIP-170 |
 | `RefereeLens` | Read interface over the packed storage | Keeps views out of the hook |
@@ -124,3 +129,9 @@ THIN and the clip are mirror images of the same comparison, with different treat
 ## Storage
 
 Each pool has a header word, one word of configuration, a 32-entry ring of block-open prices (the deepest read is the window's 31 blocks plus one), two price checkpoints, and for each of the three watched owners a slot of words and a race of 12 words. The race and seat words are packed to keep the swap's gas low. The packed fields have named offsets in `Layout`; fields that repeat per range or per half are indexed by their width. Slots that a swap writes keep a non-zero value between races, so that the swap's first write of a race is a warm update.
+
+In `Layout`, a `*_WORD` constant is a word's offset inside a pool, seat or race block, and a `*_SHIFT` constant is a
+field's bit offset inside a word. Gaps in the flag values are flags since removed; written cards keep the values.
+
+The header's next-event time is the earliest of every open race's next latch or end and the next 15-minute checkpoint.
+The first swap of a block reads the checkpoint word only when that time has come.

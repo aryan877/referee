@@ -54,8 +54,12 @@ contract RefereeHook is BaseHook, Extsload {
     error AnchorYoung();
     error NotApproved();
 
+    /// @notice An owner took seat `seat` of pool `id` in block `enrolBlock`.
     event Seated(PoolId indexed id, uint256 indexed seat, address indexed owner, uint256 enrolBlock);
+    /// @notice An owner left its seat: `reason` 1 when a larger outside owner displaced it, 2 when it was evicted.
     event Unseated(PoolId indexed id, uint256 indexed seat, address indexed owner, uint256 reason);
+    /// @notice A race opened for `owner`: its flags, its end time, the twin's liquidity in each range and the
+    ///         real arm's value at the move.
     event RaceOpened(
         PoolId indexed id,
         address indexed owner,
@@ -66,6 +70,9 @@ contract RefereeHook is BaseHook, Extsload {
         uint256 twinL1,
         uint256 valueOpen
     );
+    /// @notice A race closed: its verdict (1 win, 2 loss, 3 no call), its flags, the result against the twin's
+    ///         trade and conservative credits, and the delta added to the owner's series, each a fraction of
+    ///         the larger arm (1e18).
     event RaceClosed(
         PoolId indexed id,
         address indexed owner,
@@ -86,11 +93,17 @@ contract RefereeHook is BaseHook, Extsload {
     uint256 internal constant TS_GROWTH_INSIDE = 0x7e20;
     bytes4 internal constant EXTSLOAD_SLOTS = bytes4(keccak256("extsload(bytes32[])"));
 
+    /// @notice Replays a swap that crosses ticks; read-only, called inside `try`.
     RefereeReplay public immutable replay;
+    /// @notice Reads an owner's positions through its source and plans an enrol.
     RefereeReader public immutable reader;
+    /// @notice The Arrakis adapter that `enrol` reads outside owners through.
     address public immutable adapter;
+    /// @notice The PositionManager subscriber that `enrolPositions` reads an owner's NFTs through.
     address public immutable positionAdapter;
+    /// @notice The PositionManager behind `positionAdapter`, zero without one.
     address public immutable positionManager;
+    /// @notice The only factory whose vaults may initialize a Referee pool.
     IVaultFactory public immutable factory;
 
     constructor(

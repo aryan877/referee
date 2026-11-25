@@ -23,6 +23,7 @@ library RaceLib {
     error AnchorYoung();
     error Refused();
 
+    /// @notice Mirrors `RefereeHook.RaceOpened`: the library emits it in the hook's context.
     event RaceOpened(
         PoolId indexed id,
         address indexed owner,
@@ -33,6 +34,7 @@ library RaceLib {
         uint256 twinL1,
         uint256 valueOpen
     );
+    /// @notice Mirrors `RefereeHook.RaceClosed`: the library emits it in the hook's context.
     event RaceClosed(
         PoolId indexed id,
         address indexed owner,

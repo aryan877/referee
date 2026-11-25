@@ -12,34 +12,46 @@ interface IArrakisModule {
         int24 tickUpper;
     }
 
+    /// @notice The module's position ranges.
     function getRanges() external view returns (Range[] memory);
+    /// @notice The module's pool key.
     function poolKey() external view returns (Currency, Currency, uint24, int24, IHooks);
+    /// @notice Whether the module's token order is the reverse of the pool's.
     function isInversed() external view returns (bool);
+    /// @notice The manager's share of position fees, in pips.
     function managerFeePIPS() external view returns (uint256);
 }
 
 interface IArrakisModuleLinks {
+    /// @notice The meta vault that owns this module.
     function metaVault() external view returns (address);
 }
 
 interface IArrakisMetaVault {
+    /// @notice The meta vault's module.
     function module() external view returns (address);
 }
 
 interface IArrakisMetaVaultFactory {
+    /// @notice Whether the factory deployed `vault` as a private meta vault.
     function isPrivateVault(address vault) external view returns (bool);
+    /// @notice Whether the factory deployed `vault` as a public meta vault.
     function isPublicVault(address vault) external view returns (bool);
 }
 
 interface IArrakisModuleV2 {
+    /// @notice Whether a V2 module earmarks every position fee for `claimFees`.
     function feeClaim() external view returns (bool);
+    /// @notice Token0 fees a V2 module holds for `claimFees`.
     function accumulatedFee0() external view returns (uint256);
+    /// @notice Token1 fees a V2 module holds for `claimFees`.
     function accumulatedFee1() external view returns (uint256);
 }
 
 contract ArrakisAdapter is IRefereeAdapter {
     uint256 internal constant PIPS = 1e6;
 
+    /// @notice Arrakis's meta-vault factory, the proof a module runs Arrakis's code.
     IArrakisMetaVaultFactory public immutable arrakisFactory;
 
     constructor(IArrakisMetaVaultFactory f) {

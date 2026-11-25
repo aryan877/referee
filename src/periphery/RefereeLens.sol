@@ -11,6 +11,7 @@ contract RefereeLens {
     uint256 internal constant MAX_SWAP_OVERHEAD = 1_000_000;
     uint256 internal constant TAIL_TICK_OVERHEAD = 60_000;
 
+    /// @notice The hook whose packed storage the lens decodes.
     IExtsload public immutable hook;
 
     struct Header {

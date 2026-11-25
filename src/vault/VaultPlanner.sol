@@ -39,6 +39,7 @@ contract VaultPlanner {
     uint256 internal constant SIDE_DUST = 1e6;
     uint256 internal constant MAX_GUARD_PIPS = 6000;
 
+    /// @notice The PoolManager whose prices and positions the planner reads.
     IPoolManager public immutable poolManager;
 
     constructor(IPoolManager manager) {

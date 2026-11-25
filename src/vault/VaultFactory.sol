@@ -16,6 +16,7 @@ contract VaultFactory {
     error TransferFailed();
     error FeeTooHigh();
 
+    /// @notice Deployed and launched `vault` for `curator` on `hook`.
     event Created(address indexed vault, address indexed curator, address indexed hook);
 
     struct Params {
@@ -38,12 +39,18 @@ contract VaultFactory {
     uint24 public constant MAX_FEE = 6000;
     uint256 internal constant TS_LAUNCHING = 0xfa01;
 
+    /// @notice The Uniswap v4 PoolManager every vault uses.
     IPoolManager public immutable poolManager;
+    /// @notice The planner every vault uses.
     VaultPlanner public immutable planner;
+    /// @notice Hash of the only vault creation code `create` deploys.
     bytes32 public immutable codeHash;
+    /// @notice The address that may pin the hook, once.
     address public immutable deployer;
 
+    /// @notice The pinned hook.
     address public hook;
+    /// @notice Whether this factory deployed a vault.
     mapping(address => bool) public isVault;
 
     constructor(IPoolManager manager, VaultPlanner planner_, bytes32 vaultCodeHash) {

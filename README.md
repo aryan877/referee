@@ -22,9 +22,24 @@ The flat fee takes $35,640 for re-centring that left depositors $132,098 behind 
 
 Real curators: an off-chain replay scored 24,386 range moves by 85 Arrakis vaults on Ethereum Uniswap v4, 26 February 2025 to 6 November 2026, and [`src/periphery/ArrakisAdapter.sol`](src/periphery/ArrakisAdapter.sol) reads a live Arrakis module on a pinned mainnet fork. The adapter is read-only and there is no partnership. Those vaults' managers took $3.4 million as a fixed cut of LP fees. A Referee vault copying their ranges, paid a fifth of what each move added over the range it left with every loss counted, would have paid about $1,200 (the median of nine block draws, which range from about $1,000 to $5,000). The two figures measure different things, and pay is a transfer, not new value. Most of those vaults are single-owner issuer vaults, and this history has no large curator in a shared pool, so it cannot show what Referee would pay one.
 
-## Ten minutes in the code
+## Start here
 
-1. [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol): `getHookPermissions` (line 114) sets `afterInitialize` (168), `beforeDonate` (231), `beforeSwap` (240) and `afterSwap` (271); the last two are what happens on every swap. Two minutes.
+The code is in three folders. The core runs inside every swap and writes the score. The vault is one client that pays
+from the score. The periphery only reads.
+
+| Part | Where | Lines |
+|---|---|---:|
+| The hook | [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol) | 967 |
+| Races, scores, one step's credit, the storage map | [`src/core/libraries/`](src/core/libraries) (`RaceLib`, `ScoreLib`, `CreditMath`, `RangeMath`, `Layout`, `Transient`) and [`src/core/types/`](src/core/types) | 1,584 |
+| Read-only helpers the hook calls | [`src/core/RefereeReplay.sol`](src/core/RefereeReplay.sol) (a crossing swap, step by step) and [`src/core/RefereeReader.sol`](src/core/RefereeReader.sol) (an owner's positions, an enrol) | 927 |
+| The reference vault | [`src/vault/`](src/vault) (`ScoredVault`, `VaultPlanner`, `VaultFactory`, `DrawLib`, `PayMath`) | 1,354 |
+| Periphery | [`src/periphery/`](src/periphery) (`RefereeLens` views, `ArrakisAdapter`, `PositionAdapter`) | 599 |
+| Interfaces | [`src/interfaces/`](src/interfaces) | 129 |
+| Total | | 5,560 |
+
+Ten minutes in the code:
+
+1. [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol): `getHookPermissions` (line 127) sets `afterInitialize` (181), `beforeDonate` (244), `beforeSwap` (253) and `afterSwap` (280); the last two are what happens on every swap, through `_beforeRacingSwap` (305) and `_afterRacingSwap` (580). Two minutes.
 2. [`src/core/libraries/CreditMath.sol`](src/core/libraries/CreditMath.sol): `twinCredits`, the twin's two credits and the 1.5x cap. One minute.
 3. [`src/core/libraries/ScoreLib.sol`](src/core/libraries/ScoreLib.sol): `verdict`, win, loss and no call, and where a gain is blocked. One minute.
 4. [`test/differential/TwinEqualsMirrorLP.t.sol`](test/differential/TwinEqualsMirrorLP.t.sol): the twin against a real LP in a hookless mirror pool. Two minutes.

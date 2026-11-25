@@ -81,15 +81,25 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         uint128 sideLiquidity;
     }
 
+    /// @notice The pool launched with the first range and its shares.
     event Launched(int24 tickLower, int24 tickUpper, uint128 liquidity, uint256 shares);
+    /// @notice `owner` minted `shares` for `amount0` and `amount1`.
     event Deposited(address indexed owner, uint256 shares, uint256 amount0, uint256 amount1);
+    /// @notice `owner` burned `shares` for `amount0` and `amount1`.
     event Withdrawn(address indexed owner, uint256 shares, uint256 amount0, uint256 amount1);
+    /// @notice The curator committed a move, `full` for full range; its draw counts from `commitBlock`.
     event Committed(bytes32 indexed id, uint256 commitBlock, int24 lowerOffset, int24 upperOffset, bool full);
+    /// @notice A commit lapsed: its window passed without a move.
     event Lapsed(bytes32 indexed id);
+    /// @notice A commit whose window the price refused got a fresh draw under the id `next`.
     event Redrawn(bytes32 indexed id, bytes32 indexed next);
+    /// @notice The committed move ran in drawn block `nStar`.
     event Executed(bytes32 indexed id, uint256 nStar, ExecOut out);
+    /// @notice Pay of `fraction` of the vault (1e18) was minted as `shares` into this week's tranche.
     event PayAccrued(uint256 fraction, uint256 shares);
+    /// @notice A loss clawed back `fraction` of the vault by burning `shares` of unvested pay.
     event PayClawedBack(uint256 fraction, uint256 shares);
+    /// @notice `shares` of pay vested to the curator.
     event PayVested(uint256 shares);
 
     uint8 internal constant ACTION_LAUNCH = 1;
@@ -98,6 +108,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     uint8 internal constant ACTION_EXECUTE = 4;
     uint8 internal constant COMMIT_NONE = 0;
     uint8 internal constant COMMIT_PENDING = 1;
+    /// @notice The curator's share of a counted gain, in pips.
     uint256 public constant PAY_PIPS = PayMath.PAY_PIPS;
     uint256 internal constant DEAD_SHARES = 1e6;
     address internal constant DEAD = address(0xdEaD);
@@ -112,10 +123,15 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     uint256 internal constant TS_LOCK = 0x5e01;
     uint256 internal constant TS_VALUE = 0x5e02;
 
+    /// @notice The Uniswap v4 PoolManager.
     IPoolManager public immutable poolManager;
+    /// @notice The Referee hook that scores this vault.
     address public immutable hook;
+    /// @notice The read-only planner that holds the vault's guards and schedules.
     VaultPlanner public immutable planner;
+    /// @notice The only address that may commit and execute moves; paid in vested shares.
     address public immutable curator;
+    /// @notice The factory that deployed and launched the vault.
     address public immutable deployer;
     Currency internal immutable currency0;
     Currency internal immutable currency1;
@@ -123,23 +139,33 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     int24 internal immutable tickSpacing;
     uint32 internal immutable horizon;
     uint32 internal immutable markWindow;
+    /// @notice Widest committed range, in ticks.
     int24 public immutable maxWidth;
+    /// @notice Farthest, in ticks, spot may be from the span of the last holding before a move only bids.
     int24 public immutable maxStep;
+    /// @notice The pool the vault launched.
     PoolId public immutable poolId;
     uint256 internal immutable hookPool;
 
+    /// @notice Shares outstanding, including dead shares and unvested pay held by the vault.
     uint256 public totalSupply;
+    /// @notice Shares by holder; shares are not transferable.
     mapping(address => uint256) public balanceOf;
     Position[2] internal ranges;
+    /// @notice The vault's ERC-6909 claim on currency0.
     uint128 public idle0;
+    /// @notice The vault's ERC-6909 claim on currency1.
     uint128 public idle1;
     Commit internal lastCommit;
     PayState internal payMarks;
     uint256[TRANCHES] internal trancheShares;
     uint256[TRANCHES] internal trancheMeta;
     uint256 internal cardsSeen;
+    /// @notice The supply at the last commit, less exits since: pay is minted on at most this.
     uint256 public commitSupply;
+    /// @notice Lower tick of the span of the last holding.
     int24 public spanLo;
+    /// @notice Upper tick of the span of the last holding.
     int24 public spanHi;
 
     constructor(Config memory c) {
@@ -427,6 +453,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         _release(block.timestamp);
     }
 
+    /// @notice The PoolManager's callback for the vault's launch, deposit, withdraw and move.
     function unlockCallback(bytes calldata raw) external returns (bytes memory r) {
         if (msg.sender != address(poolManager)) revert NotManager();
         (uint8 action, bytes memory data) = abi.decode(raw, (uint8, bytes));

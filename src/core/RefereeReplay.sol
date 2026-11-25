@@ -20,6 +20,7 @@ contract RefereeReplay {
     uint256 internal constant SPREAD_SHIFT = 16;
     uint256 internal constant MAX_CUTS = 24;
 
+    /// @notice The PoolManager whose storage the replay reads.
     address public immutable poolManager;
 
     constructor(address manager) {

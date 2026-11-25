@@ -7,8 +7,11 @@ import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {IPositionAdapter} from "../interfaces/IPositionAdapter.sol";
 
 interface IPositionManagerViews {
+    /// @notice The owner of an NFT.
     function ownerOf(uint256 tokenId) external view returns (address);
+    /// @notice The subscriber an NFT notifies.
     function subscriber(uint256 tokenId) external view returns (address);
+    /// @notice An NFT's pool and range.
     function positionInfo(uint256 tokenId) external view returns (PositionInfo);
 }
 
@@ -24,6 +27,7 @@ contract PositionAdapter is IPositionAdapter, ISubscriber {
     uint256 internal constant MASK48 = type(uint48).max;
     uint256 internal constant CHANGED_BLOCK_SHIFT = 96;
 
+    /// @notice The PositionManager whose NFTs this adapter books.
     address public immutable positionManager;
 
     /// @notice An owner's book: token ids in bits 0-47 and 48-95, the block it last changed in bits 96-159.
