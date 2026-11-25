@@ -7,7 +7,7 @@
 | `test/unit` | Pure logic: credit bounds, the score, range math, sizes; a tail's piece against the replayed steps inside it (`TailPieces`) |
 | `test/hook` | The hook's swaps, races, flags, enrolment and gas; fee growth inside against the PoolManager's own, and the real arm against what a poke of the position pays (`FeeGrowthInside`); outside owners' PositionManager NFTs scored against a locally deployed PositionManager (`OpenScoring`, `PositionAdapter`) |
 | `test/vault` | The vault: deposits and exits, the draw window, the queued fresh draw for a window the price refused (`QueuedDraw`), pay, deployment |
-| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a push across the race's end (`HorizonPush`), dust that turns swaps into tails (`DustTail`), a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), the 88-config attack grid |
+| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a push across the race's end (`HorizonPush`), dust that turns swaps into tails (`DustTail`), a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), an outside seat held by liquidity that leaves or never trades (`SeatSquat`), the 88-config attack grid |
 | `test/differential` | The twin against a real LP in a hookless mirror pool, wei for wei; the real arm against the vault's net asset value; a shadow fixture |
 | `test/invariant` | Ten named invariants over a stateful handler, which also moves, transfers and enrols an outside owner's NFTs and pushes a window to re-draw it; an armed lapse block always follows the commit |
 | `test/fork` | The hook reading a live Arrakis module on a pinned mainnet fork |
@@ -61,12 +61,12 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 
 | Check | Result |
 |---|---|
-| Whole run, via-IR | 705 pass, 0 fail (649 unit, 46 fuzz, 10 invariant), built one test folder at a time; fork suite run separately |
+| Whole run, via-IR | 714 pass, 0 fail (657 unit, 47 fuzz, 10 invariant), built in batches of test files; fork suite run separately |
 | Fuzz, default | 64 runs per property; `deep` profile about 2,050 runs per property, all pass |
 | Invariants | 10 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass |
 | Halmos | 6 of 6 proofs pass, bounded widths (see the specs) |
-| Planted mutants | 304 of 304 killed, in one complete run. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
+| Planted mutants | 316 of 316 killed: 302 in one complete run on 5bf0fa6, and the 14 rows the seat-squat fix added or changed on the code with the fix. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
 | Bot unit tests | 58 pass |
 | End-to-end, 14 days | 7 of 7 pass on the final code (seeds 0 to 5, seed 0 twice with the same digest), each with one window refused, re-drawn and then moved, and the outside NFT owner scored (`outside_scored`); `evidence/e2e/RESULTS.md` |
 
@@ -86,14 +86,23 @@ The published bound is set on the second. Before is 69af16a, after is the curren
 | Three one-range races, up to 4 crossings, worst | 234,861 | 235,258 | 310,601 | 308,998 |
 | Three two-range races, up to 4 crossings, worst | 376,118 | 376,233 | 484,258 | 482,373 |
 | Exact replay of 8 steps x 3 owners x 2 twin ranges | 500,753 | 506,826 | 560,293 | 572,366 |
-| A lapse, the checkpoint, 4 latches, 8 replayed steps x 3 owners | 622,699 | 623,474 | 730,139 | 730,914 |
-| Past the replay cap: the same one-offs, `F_APPROX` on 3 seats | 604,512 | 604,502 | 916,556 | 917,742 |
-| A lapse, the checkpoint, 4 latches, three scaled seats, `F_APPROX` | 606,333 | 606,321 | 897,188 | 898,373 |
+| A lapse, the checkpoint, 4 latches, 8 replayed steps x 3 owners | 622,699 | 623,834 | 730,139 | 731,274 |
+| Past the replay cap: the same one-offs, `F_APPROX` on 3 seats | 604,512 | 807,762 | 916,556 | 918,102 |
+| A lapse, the checkpoint, 4 latches, three scaled seats, `F_APPROX` | 606,333 | 781,293 | 897,188 | 898,733 |
 | A tail through 30 ticks of dust, three two-range races | 788,696 | 795,562 | 872,636 | 879,502 |
 | A tail that cuts a piece at each of 30 ticks, three two-range races | 1,687,406 | 1,694,268 | 1,771,346 | 1,778,208 |
 
 A tail adds about 9,300 gas a tick of dust and about 42,300 a tick while every tick cuts a piece (24 cuts at most).
-One outside NFT owner racing adds 31,142 to a swap in one transaction; an idle or unenrolled one adds nothing.
+One outside NFT owner racing adds 31,142 to a swap in one transaction; an idle or unenrolled one adds nothing
+(`test_gas_anIdleBookAddsNothing_aRacingBookAddsItsSeat`). An outside seat whose liquidity falls under half its size at
+the move is read by the one swap that finds it, 6,542 gas more in one transaction and 30,642 with that swap its own
+transaction, and by no swap after (`test_gas_aGhostSeatCostsTheSwapThatSeesIt_thenNothing`).
+
+The seat-squat fix adds a comparison when a racing outside seat's liquidity has changed since its move: 360 gas on the
+three rows above with three scaled seats, each swap its own transaction, and nothing on the others. In this run the
+one-transaction figures of the two `F_APPROX` rows, 807,762 and 781,293, are well above the previous table's 604,502
+and 606,321, while their isolated figures, on which the bound is set, moved by 360 gas; the previous one-transaction
+cells for those two rows did not reproduce.
 
 `RefereeLens.maxSwapOverhead` publishes 1,000,000, and `RefereeLens.tailTickOverhead` 60,000 more for each initialized
 tick a swap crosses. Until 8442c0b the bound was 650,000, set on one-transaction gas: with every swap cold, the five
@@ -113,12 +122,12 @@ mid-race 272,823, `withdraw` 51,102, `redraw` reading a full ring 84,066, a pool
 
 | Contract | Bytes |
 |---|---:|
-| `RefereeHook` | 22,158 |
+| `RefereeHook` | 22,302 |
 | `ScoredVault` | 19,970 |
 | `RefereeReplay` | 14,667 |
 | `VaultPlanner` | 12,778 |
-| `RaceLib` | 12,289 |
-| `RefereeReader` | 8,117 |
+| `RaceLib` | 12,574 |
+| `RefereeReader` | 8,126 |
 | `ScoreLib` | 5,671 |
 | `RefereeLens` | 4,520 |
 | `VaultFactory` | 3,278 |

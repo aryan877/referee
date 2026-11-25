@@ -191,7 +191,11 @@ contract RefereeInvariantTest is VaultBase {
             assertEq(
                 pending, f & (Layout.F_OPEN | Layout.F_FROZEN) == Layout.F_OPEN, "pending events iff open, unfrozen"
             );
-            assertEq((x.racing >> i) & 1 != 0, pending, "every open, unfrozen race races; crowding leaves swaps out");
+            assertEq(
+                (x.racing >> i) & 1 != 0,
+                pending && f & Layout.F_ABSENT == 0,
+                "every open, unfrozen race races unless absent; crowding leaves swaps out"
+            );
         }
     }
 

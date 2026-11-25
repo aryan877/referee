@@ -156,6 +156,7 @@ library Layout {
     uint256 internal constant F_LAPSE = 32768;
     uint256 internal constant F_LONG_START_LATCHED = 65536;
     uint256 internal constant F_LEFT_OUT = 524288;
+    uint256 internal constant F_ABSENT = 1 << 21;
     uint256 internal constant F_HELD = 1 << 22;
     uint256 internal constant F_VOID = 1 << 23;
 

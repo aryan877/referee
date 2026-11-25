@@ -213,7 +213,12 @@ contract ReplayTailsTest is RefereeBase {
         }
         _next(HZN + 1);
         _move(j, _one(-600, -60, 10e18), 1, false);
+        if (j != 0) {
+            _swTo(hkey, hid, _sq(-300));
+            _next(12);
+        }
         _touch(j);
+        if (j != 0) _swTo(hkey, hid, _sq(300));
         _next(12);
         _swTo(hkey, hid, _sq(500));
         for (int24 t = 240; t <= 420; t += 60) {
@@ -405,7 +410,7 @@ contract ReplayTailsTest is RefereeBase {
         _settle(1);
         _swTo(hkey, hid, _sq(3000));
         _next(12);
-        _move(1, _one(3600, 4200, 9e18), 1, false);
+        _move(1, _one(3000, 3600, 9e18), 1, false);
         hook.sync(address(own[1]));
         assertEq(_flags(1) & F_OPEN, F_OPEN);
         _ownSwaps(1, 1, 12, -1e15);
@@ -487,7 +492,7 @@ contract ReplayTailsTest is RefereeBase {
         _place(1, _one(-660, 660, 9e18), 1, false);
         hook.enrol(hkey, address(own[1]));
         _next(HZN + 1);
-        _move(1, _one(2400, 3000, 9e18), 1, false);
+        _move(1, _one(-60, 660, 9e18), 1, false);
         hook.sync(address(own[1]));
         _ownSwaps(1, 2, 12, -1e15);
         uint256 f = _flags(1);

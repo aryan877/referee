@@ -128,6 +128,10 @@ library RangeMath {
         return uint128(liquidity) + (liquidity >> 128);
     }
 
+    function underHalf(uint256 liquidity, uint256 atMove) internal pure returns (bool) {
+        return 2 * uint256(uint128(liquidity)) < uint128(atMove) || 2 * (liquidity >> 128) < atMove >> 128;
+    }
+
     function isProportional(uint256 a, uint256 b, uint256 count) internal pure returns (bool) {
         if (count != 0 && (uint128(b) == 0 || (count > 1 && b >> 128 == 0))) return false;
         uint256 a0 = uint128(a);

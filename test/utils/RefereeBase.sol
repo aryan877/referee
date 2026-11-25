@@ -118,6 +118,29 @@ abstract contract RefereeBase is Test, Deployers {
         MockERC20(Currency.unwrap(currency1)).approve(address(o), type(uint256).max);
     }
 
+    function _fresh(int24 lo, int24 hi, uint128 l) internal returns (MockOwner o) {
+        o = _newOwner();
+        IRefereeSource.PositionRef[] memory refs = new IRefereeSource.PositionRef[](l == 0 ? 0 : 1);
+        if (l != 0) {
+            o.modify(lo, hi, int256(uint256(l)), 0);
+            refs[0] = IRefereeSource.PositionRef(lo, hi, 0);
+        }
+        o.setRanges(refs);
+    }
+
+    function _refs1(MockOwner o, int24 lo, int24 hi, bytes32 salt) internal {
+        IRefereeSource.PositionRef[] memory refs = new IRefereeSource.PositionRef[](1);
+        refs[0] = IRefereeSource.PositionRef(lo, hi, salt);
+        o.setRanges(refs);
+    }
+
+    function _refs2(MockOwner o, int24 lo0, int24 hi0, int24 lo1, int24 hi1) internal {
+        IRefereeSource.PositionRef[] memory refs = new IRefereeSource.PositionRef[](2);
+        refs[0] = IRefereeSource.PositionRef(lo0, hi0, 0);
+        refs[1] = IRefereeSource.PositionRef(lo1, hi1, 0);
+        o.setRanges(refs);
+    }
+
     function _deployHook(address source) internal returns (RefereeHook h) {
         IVaultFactory f = IVaultFactory(seatFactory);
         bytes memory args = abi.encode(manager, replay, reader, source, posAdapter, f);

@@ -82,8 +82,8 @@ contract VaultNativeTest is VaultBase {
         assertEq(e0 - ALICE.balance, a0, "exactly the ETH needed is kept");
         assertEq(address(vault).balance, 0);
         _next(HZN + 1);
-        _commit(-600, 600);
-        _toWindow();
+        uint256 c = _commitAt(-600, 600, 10);
+        _rollTo(c + 10);
         uint256 x0 = EXEC.balance;
         vm.prank(EXEC);
         vault.execute();

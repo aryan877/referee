@@ -67,13 +67,18 @@ PositionManager for NFTs) with no extra storage read.
   or an operator it approved for all its PositionManager tokens. The owner builds its book by subscribing its NFTs to
   `PositionAdapter`, which only the token's owner or an approved address can do; a transfer unsubscribes, a burn notifies.
 - A holding needs 2% of the pool's active liquidity in range at the block's opening tick to enrol, and its new holding
-  needs liquidity of 2% of the active liquidity there to open a race, counted wherever its ranges sit. The NFT adapter
+  needs the same 2% in range there to open a race, so a range no swap reaches never races. The NFT adapter
   refuses an owner whose NFTs changed in the current block, so an NFT book cannot meet either with liquidity added and
   removed inside one transaction. The Arrakis adapter has no such check: liquidity added to a module and taken out again
   around `enrol` meets the enrol share (`test_anArrakisModule_meetsTheEnrolShareWithLiquidityAddedThisBlock_stated`).
 - A race opens when anyone's `sync` sees the owner's positions changed. The first race after enrolment counts no gain,
   as the first move after launch for a vault. Wins, losses and no calls are written to the owner's card and series with
   `F_UNPAID`; nothing reads them but views.
+- A race keeps its seat only while its liquidity stays: the first swap that finds either of its ranges under half its
+  size at the move marks the race `F_ABSENT` and `F_HELD`, and no later swap reads that seat. A race closes `F_ABSENT`
+  too when under half the liquidity it had in range at the move is in range at its mark. After an `F_ABSENT` race the
+  seat opens no race until a mark window past that race's end, whoever holds the seat by then; a `sync` meanwhile
+  records the owner's new holding, so the seat is measured on what it holds. The vault's seat is never `F_ABSENT`.
 - Seat 0 is the vault's: enrolment offers seats 1 and 2 only, `evict` refuses seat 0, and a larger outside owner displaces
   only the smallest race-free outside seat. An outside seat whose positions hold no liquidity can be evicted once its
   race has closed.
@@ -106,6 +111,7 @@ Only the first check holds in a pool with no arbitrage at all.
 | Re-draw | A fresh draw for the same commit after a window in which no block let the execute guards pass, with the reference inside its band |
 | Step | A move's distance limit from the span of the last holding; a vault that is further from the market places only a one-sided bid |
 | Unpaid | `F_UNPAID`, on every race of an outside owner: scored, never paid |
+| Absent | `F_ABSENT`, on an outside race whose liquidity fell under half its size at the move, or was mostly out of range at its mark; its seat sits out a mark window |
 | THIN | A step where the twin's share computed on the pool, with the vault at its size at the move, is over 1.5 times its share among the twin and the other LPs; the twin's credit is capped at 1.5 times, and twenty times its fair share there comes off the fees the race's gain cap is taken on |
 | Clip | A step where the real arm's liquidity at its size at the move is above 1.5 times the twin's plus half the other LPs'; the fees above that share are excluded from the real arm |
 

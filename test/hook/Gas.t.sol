@@ -123,12 +123,15 @@ contract GasTest is RefereeBase {
         _seatAll(two, 3);
         _rows(string.concat(tag, " 3 owners enrolled, 0 races"));
         _crossRows(string.concat(tag, " crossing, 0 races"));
+        _next(12);
         _openRace(0, two);
         _rows(string.concat(tag, " 1 race"));
         _crossRows(string.concat(tag, " crossing, 1 race"));
+        _next(12);
         _openRace(1, two);
         _rows(string.concat(tag, " 2 races"));
         _crossRows(string.concat(tag, " crossing, 2 races"));
+        _next(12);
         _openRace(2, two);
         assertEq(_racing(), 7);
         _rows(string.concat(tag, " 3 races"));

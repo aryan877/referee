@@ -97,7 +97,8 @@ library RaceLib {
     /// @notice An owner's syncOwner: closes a race past its horizon, then opens a race on a move. A running race keeps its
     ///         snapshot: an outside owner's move goes BLIND there, and the vault cannot move in one. `sqrtRef` is the vault's move
     ///         price; a syncOwner without it on the vault only closes. An outside owner's race opens only if its adapter accepts
-    ///         it and its new holding's liquidity is at least 2% of the active liquidity at the block's opening tick.
+    ///         it and its new holding has 2% of the active liquidity in range at the block's opening tick. After an ABSENT race
+    ///         a seat opens none until a mark window past that race's end, and a move meanwhile is only recorded.
     function syncOwner(Context memory context, address owner, uint160 sqrtRef, uint256 valueBefore) external {
         Sync memory sync;
         (sync.context, sync.sqrtRef, sync.valueBefore) = (context, sqrtRef, valueBefore);
@@ -133,7 +134,7 @@ library RaceLib {
         if (sqrtRef != 0) sync.header &= ~(uint256(1) << Layout.HEADER_LAPSE_ARMED_SHIFT);
         (sync.sqrtNow, sync.tickNow,,) = context.manager.getSlot0(sync.id);
         sync.activeLiquidity = context.manager.getLiquidity(sync.id);
-        if (kind == MOVE) {
+        if (kind == MOVE && !_sitsOut(sync.pool, raceWord)) {
             if (sync.seat != 0) _requireMinShare(sync, source, owner, sn);
             _openRace(sync, sn);
         }
@@ -149,11 +150,18 @@ library RaceLib {
         int24 spacing = int24(uint24(Layout.load(sync.pool + Layout.CONFIG_WORD) >> Layout.CONFIG_SPACING_SHIFT));
         if (
             !IRefereeAdapter(source).accepts(owner)
-                || sync.context.reader.sizeAt(sync.id, sync.header, ringEntry, spacing, sn.liquidity)
+                || sync.context.reader.sizeAt(sync.id, sync.header, ringEntry, spacing, sn.ticks, sn.liquidity, sn.count)
                     < Layout.MIN_SHARE_PIPS
         ) {
             revert Refused();
         }
+    }
+
+    function _sitsOut(uint256 pool, uint256 raceWord) internal view returns (bool) {
+        return (raceWord >> Layout.RACE_FLAGS_SHIFT) & Layout.F_ABSENT != 0
+            && block.timestamp
+                < uint40(raceWord >> Layout.RACE_END_SHIFT)
+                    + uint32(Layout.load(pool + Layout.CONFIG_WORD) >> Layout.CONFIG_MARK_WINDOW_SHIFT);
     }
 
     function _idleWithKeptFees(Snapshot memory sn) internal pure returns (uint256 extra0, uint256 extra1) {
@@ -490,6 +498,7 @@ library RaceLib {
         input.markWindow = uint32(config >> Layout.CONFIG_MARK_WINDOW_SHIFT);
         (, input.tickNow,,) = context.manager.getSlot0(id);
         CloseOut memory output = ScoreLib.close(input);
+        if (seat != 0) output.flags |= _absentAtMark(input, output);
         address owner = address(uint160(seatWord));
         _addToSeries(owner, output.delta);
         _appendCard(owner, raceWord, config, input.openWord, output, seat);
@@ -507,6 +516,18 @@ library RaceLib {
             )
         );
         emit RaceClosed(id, owner, seat, output.verdict, output.flags, output.trade, output.cons, output.delta);
+    }
+
+    /// @dev ABSENT when under half the liquidity in range at the move is in range at the mark; never on a MARK race.
+    function _absentAtMark(CloseIn memory input, CloseOut memory output) internal pure returns (uint256) {
+        if (output.flags & Layout.F_MARK != 0) return 0;
+        uint256 count = uint8(input.seatWord >> Layout.SEAT_POSITION_COUNT_SHIFT);
+        uint256 atMove = RangeMath.liquidityInRange(
+            input.positionsWord, input.liquidity, count, int24(uint24(input.latch >> Layout.LATCH_CENTRE_SHIFT))
+        );
+        uint256 atMark =
+            RangeMath.liquidityInRange(input.positionsWord, input.liquidity, count, int24(output.markTick));
+        return 2 * atMark < atMove ? Layout.F_ABSENT : 0;
     }
 
     function _loadClose(uint256 race, uint256 seatBlock, uint256 seatWord)

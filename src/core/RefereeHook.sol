@@ -425,6 +425,11 @@ contract RefereeHook is BaseHook, Extsload {
                 pre.twinOff |= bit;
                 Layout.setRaceFlag(race, Layout.F_HELD);
             }
+            if (i != 0 && RangeMath.underHalf(liquidity, atMove)) {
+                Layout.setRaceFlag(race, Layout.F_ABSENT | Layout.F_HELD);
+                pre.header &= ~(bit << Layout.HEADER_RACING_SHIFT);
+                dead = true;
+            }
             if (dead) pre.racing &= ~bit;
         }
         if (pre.sender == address(uint160(seatWord))) {

@@ -115,7 +115,7 @@ const TOPICS = {
 };
 const FLAGS = {
   BLIND: 256, SELF: 512, MARK: 1024, UNSEASONED: 2048, UNPAID: 8192, LAPSE: 32768,
-  HELD: 1 << 22, THIN: 32, VOID: 1 << 23,
+  ABSENT: 1 << 21, HELD: 1 << 22, THIN: 32, VOID: 1 << 23,
 };
 const GAIN_BLOCK = FLAGS.BLIND | FLAGS.SELF | FLAGS.MARK | FLAGS.UNSEASONED | FLAGS.LAPSE | FLAGS.HELD;
 const WHY = [
@@ -125,6 +125,7 @@ const WHY = [
   [FLAGS.THIN, "At some swaps the other liquidity was too thin to credit the twin fairly; twenty times the twin's credit there came off the fees a gain can count on."],
   [FLAGS.BLIND, "The position changed while the race ran."],
   [FLAGS.HELD, "The position stopped being a fair comparison during the race."],
+  [FLAGS.ABSENT, "Under half of the position's liquidity stayed in the pool during the race, or under half was in range at the race's mark, so its seat sits out for a mark window."],
   [FLAGS.UNPAID, "An outside position: scored like a vault, never paid. Its record is evidence only where the other liquidity and the flow are independent of it."],
   [FLAGS.SELF, "The curator's own trade touched the race."],
 ];

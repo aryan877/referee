@@ -29,17 +29,17 @@ from the score. The periphery only reads.
 
 | Part | Where | Lines |
 |---|---|---:|
-| The hook | [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol) | 967 |
-| Races, scores, one step's credit, the storage map | [`src/core/libraries/`](src/core/libraries) (`RaceLib`, `ScoreLib`, `CreditMath`, `RangeMath`, `Layout`, `Transient`) and [`src/core/types/`](src/core/types) | 1,585 |
-| Read-only helpers the hook calls | [`src/core/RefereeReplay.sol`](src/core/RefereeReplay.sol) (a crossing swap, step by step) and [`src/core/RefereeReader.sol`](src/core/RefereeReader.sol) (an owner's positions, an enrol) | 927 |
+| The hook | [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol) | 972 |
+| Races, scores, one step's credit, the storage map | [`src/core/libraries/`](src/core/libraries) (`RaceLib`, `ScoreLib`, `CreditMath`, `RangeMath`, `Layout`, `Transient`) and [`src/core/types/`](src/core/types) | 1,611 |
+| Read-only helpers the hook calls | [`src/core/RefereeReplay.sol`](src/core/RefereeReplay.sol) (a crossing swap, step by step) and [`src/core/RefereeReader.sol`](src/core/RefereeReader.sol) (an owner's positions, an enrol) | 931 |
 | The reference vault | [`src/vault/`](src/vault) (`ScoredVault`, `VaultPlanner`, `VaultFactory`, `DrawLib`, `PayMath`) | 1,354 |
 | Periphery | [`src/periphery/`](src/periphery) (`RefereeLens` views, `ArrakisAdapter`, `PositionAdapter`) | 599 |
 | Interfaces | [`src/interfaces/`](src/interfaces) | 129 |
-| Total | | 5,561 |
+| Total | | 5,596 |
 
 Ten minutes in the code:
 
-1. [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol): `getHookPermissions` (line 127) sets `afterInitialize` (181), `beforeDonate` (244), `beforeSwap` (253) and `afterSwap` (280); the last two are what happens on every swap, through `_beforeRacingSwap` (305) and `_afterRacingSwap` (580). Two minutes.
+1. [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol): `getHookPermissions` (line 127) sets `afterInitialize` (181), `beforeDonate` (244), `beforeSwap` (253) and `afterSwap` (280); the last two are what happens on every swap, through `_beforeRacingSwap` (305) and `_afterRacingSwap` (585). Two minutes.
 2. [`src/core/libraries/CreditMath.sol`](src/core/libraries/CreditMath.sol): `twinCredits`, the twin's two credits and the 1.5x cap. One minute.
 3. [`src/core/libraries/ScoreLib.sol`](src/core/libraries/ScoreLib.sol): `verdict`, win, loss and no call, and where a gain is blocked. One minute.
 4. [`test/differential/TwinEqualsMirrorLP.t.sol`](test/differential/TwinEqualsMirrorLP.t.sol): the twin against a real LP in a hookless mirror pool. Two minutes.
@@ -70,7 +70,7 @@ A curator moves liquidity to a new range. At that moment the hook keeps a copy o
 
 ## Scoring any position in the pool
 
-The same race runs for any ordinary Uniswap v4 LP position in a Referee pool, held as a PositionManager NFT. Its owner subscribes up to two of its NFTs in the pool to [`src/periphery/PositionAdapter.sol`](src/periphery/PositionAdapter.sol) and enrols them (`enrolPositions`, the owner or an operator it approved). When it replaces its NFTs, anyone's `sync` opens a race of the new NFTs against the ones it left, credited on the same swaps as the vault's.
+The same race runs for any ordinary Uniswap v4 LP position in a Referee pool, held as a PositionManager NFT. Its owner subscribes up to two of its NFTs in the pool to [`src/periphery/PositionAdapter.sol`](src/periphery/PositionAdapter.sol) and enrols them (`enrolPositions`, the owner or an operator it approved). When it replaces its NFTs, anyone's `sync` opens a race of the new NFTs against the ones it left, credited on the same swaps as the vault's, if the new NFTs hold 2% of the pool's active liquidity in range at the block's opening tick. A race whose liquidity falls under half its size at the move, or is mostly out of range at its mark, is marked `F_ABSENT`; swaps stop reading it, and its seat opens no race for a mark window, so a stranger cannot hold a seat with liquidity that leaves or never trades.
 
 Its card records wins with both bounds, flagged `F_UNPAID`: nothing is ever paid or clawed back on it, and no outside card can mint, burn or vest a vault's shares (`test_anOutsideCard_neverMintsBurnsOrVestsAnything`). An outside owner chooses when it moves and may own the other liquidity, so its record is evidence only against liquidity and flow independent of it. There is no ranking of cards.
 
@@ -88,7 +88,7 @@ Its card records wins with both bounds, flagged `F_UNPAID`: nothing is ever paid
 
 The hook sets four flags: `afterInitialize`, `beforeSwap`, `afterSwap` and `beforeDonate`. It has no liquidity flags, so it cannot touch deposits or exits, and it inherits OpenZeppelin's `BaseHook`.
 
-Every swap pays for this. Over an identical hookless swap, with the swap its own transaction so every slot it reads starts cold: 20,414 gas for the first swap of a block in a pool with no owner position, 66,417 with one race open, 308,998 at worst with three one-range races open and up to four crossings, and 917,742 for the worst case measured, past the replay limit with every one-off at once. A longer tail adds gas for each initialized tick it walks: about 9,300 a tick of dust, and about 42,300 a tick while every tick cuts a piece for three racing seats, at most 24 such cuts. `RefereeLens.maxSwapOverhead` publishes a bound of 1,000,000, and `tailTickOverhead` 60,000 more for each initialized tick a swap crosses; [`docs/TESTING.md`](docs/TESTING.md) has the table.
+Every swap pays for this. Over an identical hookless swap, with the swap its own transaction so every slot it reads starts cold: 20,414 gas for the first swap of a block in a pool with no owner position, 66,417 with one race open, 308,998 at worst with three one-range races open and up to four crossings, and 918,102 for the worst case measured, past the replay limit with every one-off at once. A longer tail adds gas for each initialized tick it walks: about 9,300 a tick of dust, and about 42,300 a tick while every tick cuts a piece for three racing seats, at most 24 such cuts. `RefereeLens.maxSwapOverhead` publishes a bound of 1,000,000, and `tailTickOverhead` 60,000 more for each initialized tick a swap crosses; [`docs/TESTING.md`](docs/TESTING.md) has the table.
 
 ## Who got paid, on real prices
 
@@ -156,12 +156,12 @@ Numbers come from [`docs/TESTING.md`](docs/TESTING.md) and [`evidence/`](evidenc
 
 | Check | Result | Command |
 |---|---|---|
-| Tests | 705 pass, 0 fail (649 unit, 46 fuzz, 10 invariant), fork suite run separately | `forge test` |
-| Fuzz | 46 property tests; 64 runs per property by default, about 2,050 under `deep`, all pass | `FOUNDRY_PROFILE=deep forge test --match-test testFuzz` |
+| Tests | 714 pass, 0 fail (657 unit, 47 fuzz, 10 invariant), fork suite run separately | `forge test` |
+| Fuzz | 47 property tests; 64 runs per property by default, about 2,050 under `deep`, all pass | `FOUNDRY_PROFILE=deep forge test --match-test testFuzz` |
 | Invariants | 10 named properties, including custody against the PoolManager's positions and claims and that no outside owner's action moves a vault's supply, escrow or marks; default 64 runs x 64 calls, `deep` 256 x 128, all pass | `FOUNDRY_PROFILE=deep forge test --match-path 'test/invariant/*'` |
 | Fork | 7 of 7 pass at block 26,300,541: the hook reading a live Arrakis module | `forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541` |
 | Symbolic | 6 of 6 Halmos proofs pass on the deployed libraries; the proofs are bounded, at 8-bit to 128-bit widths | `test/symbolic/run.sh` |
-| Mutants | 304 of 304 planted mutants killed ([`docs/MUTANTS.md`](docs/MUTANTS.md)) | `python3 -I test/mutants/run.py` |
+| Mutants | 316 of 316 planted mutants killed: 302 in one complete run before the seat-squat fix, and the 14 rows it added or changed after it ([`docs/MUTANTS.md`](docs/MUTANTS.md)) | `python3 -I test/mutants/run.py` |
 | End to end | 7 of 7 pass on the final code, 14 days, seeds 0 to 5 and seed 0 again with the same digest: in every seed a win paid, a loss clawed back, a no call, a lapse, a window refused, re-drawn and then moved, and an outside NFT owner scored, unpaid ([`evidence/e2e/RESULTS.md`](evidence/e2e/RESULTS.md)) | `scripts/e2e.sh --seeds "0 1 2 3 4 5 0" --days 14` |
 
 ## Trust and assumptions

@@ -21,22 +21,6 @@ contract EnrolTest is RefereeBase {
         _boot();
     }
 
-    function _fresh(int24 lo, int24 hi, uint128 l) internal returns (MockOwner o) {
-        o = _newOwner();
-        IRefereeSource.PositionRef[] memory refs = new IRefereeSource.PositionRef[](l == 0 ? 0 : 1);
-        if (l != 0) {
-            o.modify(lo, hi, int256(uint256(l)), 0);
-            refs[0] = IRefereeSource.PositionRef(lo, hi, 0);
-        }
-        o.setRanges(refs);
-    }
-
-    function _refs1(MockOwner o, int24 lo, int24 hi, bytes32 salt) internal {
-        IRefereeSource.PositionRef[] memory refs = new IRefereeSource.PositionRef[](1);
-        refs[0] = IRefereeSource.PositionRef(lo, hi, salt);
-        o.setRanges(refs);
-    }
-
     function test_enrol_seatsOwnerAndRecordsEnrolBlock() public {
         MockOwner o = _fresh(-600, 600, 10e18);
         _next(12);
@@ -291,7 +275,7 @@ contract EnrolTest is RefereeBase {
         assertEq(lens.seat(hid, 1).owner, address(0));
     }
 
-    function test_aMoveToDust_opensNoRace_andAMoveOutOfRangeDoes() public {
+    function test_aMoveToDustOrOutOfRange_opensNoRace() public {
         MockOwner a = _fresh(-600, 600, 2e18);
         hook.enrol(hkey, address(a));
         _next(HZN + 1);
@@ -302,40 +286,45 @@ contract EnrolTest is RefereeBase {
         hook.sync(address(a));
         assertEq(lens.seat(hid, 1).ticks[0], -600, "the seat keeps the holding it last scored");
         a.modify(-300, 900, -1e16, 0);
-        a.modify(1200, 2400, 2e18, 0);
+        a.modify(1200, 2400, 50e18, 0);
         _refs1(a, 1200, 2400, 0);
+        vm.expectRevert(RefereeHook.Refused.selector);
         hook.sync(address(a));
-        assertEq(_flags(1) & F_OPEN, F_OPEN, "size counts wherever the range sits");
+        a.modify(1200, 2400, -50e18, 0);
+        a.modify(-300, 900, 2e18, 0);
+        _refs1(a, -300, 900, 0);
+        hook.sync(address(a));
+        assertEq(_flags(1) & F_OPEN, F_OPEN, "2% in range at the block's opening tick opens it");
         assertEq(lens.race(hid, 1).twinTicks[0], -600);
     }
 
-    function test_aSquatter_holdsAnOutsideSeatAcrossHorizons_withLiquidityOutOfRange_stated() public {
+    function test_aSquatterOutOfRange_opensNoRace_andALargerOwnerTakesTheSeat() public {
         MockOwner a = _fresh(-600, 600, 2e18);
         hook.enrol(hkey, address(a));
-        hook.enrol(hkey, address(_fresh(-600, 600, 3e18)));
+        MockOwner b = _fresh(-600, 600, 3e18);
+        hook.enrol(hkey, address(b));
         int24 lo = 6000;
         a.modify(-600, 600, -2e18, 0);
         a.modify(lo, lo + 60, 2e18, 0);
         _refs1(a, lo, lo + 60, 0);
-        _next(HZN + 1);
-        hook.sync(address(a));
         for (uint256 h; h < 3; h++) {
-            assertEq(_flags(1) & F_OPEN, F_OPEN, "racing, on a range no swap reaches");
-            MockOwner big = _fresh(-600, 600, 40e18);
-            uint256 seat = hook.enrol(hkey, address(big));
-            assertEq(seat, 2, "a far larger owner takes seat 2, never the racing seat");
-            assertEq(lens.seat(hid, 1).owner, address(a));
             _next(HZN + 1);
-            big.modify(-600, 600, -40e18, 0);
-            hook.evict(address(big));
+            vm.expectRevert(RefereeHook.Refused.selector);
+            hook.sync(address(a));
             a.modify(lo, lo + 60, -2e18, 0);
             lo += 60;
-            a.modify(lo, lo + 60, 2e18, 0);
+            a.modify(lo, lo + 60, 200e18, 0);
             _refs1(a, lo, lo + 60, 0);
-            _next(1);
-            hook.sync(address(a));
         }
-        assertEq(lens.seat(hid, 1).owner, address(a), "one sync at each horizon keeps the seat without end");
+        _next(1);
+        vm.expectRevert(RefereeHook.Refused.selector);
+        hook.sync(address(a));
+        assertEq(_flags(1) & F_OPEN, 0, "no range out of range ever races, however large");
+        assertEq(_racing(), 0, "so no swap reads the seat");
+        MockOwner big = _fresh(-600, 600, 40e18);
+        assertEq(hook.enrol(hkey, address(big)), 1, "a larger owner takes the squatter's seat");
+        assertEq(PoolId.unwrap(lens.poolOf(address(a))), bytes32(0));
+        assertEq(lens.seat(hid, 2).owner, address(b));
     }
 
     function test_evict_brokenSourceFallsBackToWatchedPositions() public {

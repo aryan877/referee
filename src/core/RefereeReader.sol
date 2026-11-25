@@ -38,15 +38,19 @@ contract RefereeReader {
         return _snapshot(id, source, owner, pmOwner);
     }
 
-    /// @notice A holding's liquidity, wherever its ranges sit, in pips of the active liquidity at the block's opening tick
-    ///         (the current tick when no swap has opened the block), rebuilt across at most eight initialized ticks.
-    function sizeAt(PoolId id, uint256 header, uint256 ring, int24 spacing, uint256 liquidity)
-        external
-        view
-        returns (uint256)
-    {
-        (, uint256 active) = _openTickAndActive(id, header, ring, spacing);
-        return active == 0 ? 0 : RangeMath.total(liquidity) * 1e6 / active;
+    /// @notice A holding's liquidity in range at the block's opening tick (the current tick when no swap has opened the
+    ///         block), in pips of the active liquidity there, rebuilt across at most eight initialized ticks.
+    function sizeAt(
+        PoolId id,
+        uint256 header,
+        uint256 ring,
+        int24 spacing,
+        uint256 ticks,
+        uint256 liquidity,
+        uint256 count
+    ) external view returns (uint256) {
+        (int24 openTick, uint256 active) = _openTickAndActive(id, header, ring, spacing);
+        return active == 0 ? 0 : RangeMath.liquidityInRange(ticks, liquidity, count, openTick) * 1e6 / active;
     }
 
     /// @notice The writes that watch `owner` through `source` in slot 1 or 2 of the referee's

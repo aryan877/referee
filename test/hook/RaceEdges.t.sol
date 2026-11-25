@@ -244,9 +244,13 @@ contract RaceEdgesTest is RefereeBase {
         _place(1, _one(-660, 660, 9e18), 1, true);
         hook.enrol(hkey, address(own[1]));
         _next(HZN + 1);
+        _swTo(hkey, hid, _sq(1800));
+        _next(12);
         _move(1, _one(1200, 2400, 9e18), 1, true);
         hook.sync(address(own[1]));
+        _swTo(hkey, hid, _sq(300));
         _settle(1);
+        _next(MW);
         (int256 cum0,) = lens.series(address(own[1]));
         _move(1, _one(-600, 1200, 9e18), 1, true);
         hook.sync(address(own[1]));
