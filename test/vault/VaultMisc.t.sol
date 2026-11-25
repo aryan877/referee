@@ -14,9 +14,9 @@ contract VaultMiscTest is VaultBase {
     }
 
     function _closedRaceAt(uint256 end) internal {
-        uint256 cb = Layout.card(address(vault));
+        uint256 cb = Layout.cardSlot(address(vault));
         uint256 n = uint64(_sl(cb));
-        vm.store(address(hook), bytes32(cb), bytes32(Layout.ALLOC | (n + 1)));
+        vm.store(address(hook), bytes32(cb), bytes32(Layout.KEEP_WARM | (n + 1)));
         vm.store(address(hook), bytes32(cb + 1 + 3 * n), bytes32((end - HZN) | (end << 40) | (uint256(HZN) << 80)));
     }
 

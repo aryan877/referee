@@ -2,19 +2,19 @@
 pragma solidity ^0.8.26;
 
 struct Step {
-    uint160 sA;
-    uint160 sB;
-    int24 tA;
-    int24 tB;
-    uint128 liq;
+    uint160 sqrtPriceStart;
+    uint160 sqrtPriceEnd;
+    int24 tickStart;
+    int24 tickEnd;
+    uint128 liquidity;
     uint256 fee;
-    uint256 g;
+    uint256 feeGrowth;
 }
 
 struct TwinRanges {
-    int24[2] lo;
-    int24[2] hi;
-    uint256[2] l;
+    int24[2] lower;
+    int24[2] upper;
+    uint256[2] liquidity;
 }
 
 struct StepCredit {
@@ -29,24 +29,24 @@ struct StepCredit {
 
 struct ReplaySeat {
     uint256 ticks;
-    uint256 positions;
-    uint256 live;
-    uint256 hot;
-    uint256 scaleDen;
-    uint256[2] insidePre;
+    uint256 count;
+    uint256 liquidity;
+    uint256 twinWord;
+    uint256 liquidityAtMove;
+    uint256[2] growthInsideBefore;
 }
 
 struct ReplayIn {
     uint256 stateSlot;
-    uint256 packed;
+    uint256 preSwap;
     uint256 slot0Post;
-    uint256 liquidityPre;
+    uint256 liquidityBefore;
     uint256 feeGrowthDelta;
     int256 amountSpecified;
     uint256 sqrtPriceLimit;
     uint256 tickSpacing;
     bool zeroForOne;
-    uint256 feeGrowthGlobal;
+    uint256 feeGrowthAfter;
     ReplaySeat[3] seats;
 }
 
@@ -65,34 +65,34 @@ struct ReplayOut {
     uint256 clippedSeats;
 }
 
-struct Snap {
-    uint256 n;
+struct Snapshot {
+    uint256 count;
     uint256 ticks;
     uint256 salts;
-    uint256 live;
-    uint256 f0;
-    uint256 f1;
-    uint256 i0;
-    uint256 i1;
-    uint256 kept;
+    uint256 liquidity;
+    uint256 fees0;
+    uint256 fees1;
+    uint256 idle0;
+    uint256 idle1;
+    uint256 keptPips;
 }
 
 struct CloseIn {
-    uint256 r0;
-    uint256 rh;
-    uint256[4] tg;
-    uint256 cr0;
-    uint256 cr1;
+    uint256 raceWord;
+    uint256 twinWord;
+    uint256[4] twinGrowth;
+    uint256 credit0;
+    uint256 credit1;
     uint256 latch;
-    uint256 realL;
-    uint256 thin;
-    uint256 xf;
-    uint256 ropen;
-    uint256 s0;
-    uint256 s1;
-    uint256 s2;
-    uint256 h;
-    uint256 mw;
+    uint256 liquidity;
+    uint256 leftOutWord;
+    uint256 excludedWord;
+    uint256 openWord;
+    uint256 seatWord;
+    uint256 positionsWord;
+    uint256 idleWord;
+    uint256 header;
+    uint256 markWindow;
     int256 tickNow;
 }
 
@@ -102,9 +102,9 @@ struct CloseOut {
     int256 trade;
     int256 cons;
     int256 delta;
-    uint256 realV;
-    uint256 tradeV;
-    uint256 consV;
+    uint256 realValue;
+    uint256 tradeValue;
+    uint256 consValue;
     int256 markTick;
-    int256 tickAtH;
+    int256 tickAtEnd;
 }

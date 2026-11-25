@@ -20,9 +20,9 @@ import {IRefereeVault} from "./interfaces/IRefereeVault.sol";
 import {IScoredVault} from "./interfaces/IScoredVault.sol";
 import {IRefereeHook} from "./interfaces/IRefereeHook.sol";
 import {IVaultFactory} from "./interfaces/IVaultFactory.sol";
-import {Layout as L} from "./libraries/Layout.sol";
-import {RangeMath as M} from "./libraries/RangeMath.sol";
-import {DrawLib as D} from "./libraries/DrawLib.sol";
+import {Layout} from "./libraries/Layout.sol";
+import {RangeMath} from "./libraries/RangeMath.sol";
+import {DrawLib} from "./libraries/DrawLib.sol";
 import {PayMath} from "./libraries/PayMath.sol";
 import {Transient} from "./libraries/Transient.sol";
 import {VaultPlanner} from "./VaultPlanner.sol";
@@ -92,25 +92,25 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     event PayClawedBack(uint256 fraction, uint256 shares);
     event PayVested(uint256 shares);
 
-    uint8 internal constant A_LAUNCH = 1;
-    uint8 internal constant A_DEPOSIT = 2;
-    uint8 internal constant A_WITHDRAW = 3;
-    uint8 internal constant A_EXECUTE = 4;
-    uint8 internal constant NONE = 0;
-    uint8 internal constant PENDING = 1;
+    uint8 internal constant ACTION_LAUNCH = 1;
+    uint8 internal constant ACTION_DEPOSIT = 2;
+    uint8 internal constant ACTION_WITHDRAW = 3;
+    uint8 internal constant ACTION_EXECUTE = 4;
+    uint8 internal constant COMMIT_NONE = 0;
+    uint8 internal constant COMMIT_PENDING = 1;
     uint256 public constant PAY_PIPS = PayMath.PAY_PIPS;
     uint256 internal constant DEAD_SHARES = 1e6;
     address internal constant DEAD = address(0xdEaD);
     uint256 internal constant PIPS = 1e6;
     uint256 internal constant TRANCHES = 14;
-    uint256 internal constant MAX_MINT = 100;
+    uint256 internal constant PAY_CAP_DIVISOR = 100;
     uint24 internal constant MIN_FEE = 500;
-    uint256 internal constant STEP_DIV = 180;
+    uint256 internal constant HORIZON_PER_STEP_TICK = 180;
     uint256 internal constant MIN_STEP = 40;
     uint256 internal constant MAX_STEP = 1000;
-    uint256 internal constant SPAN_SHARE = 8;
-    uint256 internal constant T_LOCK = 0x5e01;
-    uint256 internal constant T_VAL = 0x5e02;
+    uint256 internal constant SPAN_DUST_DIVISOR = 8;
+    uint256 internal constant TS_LOCK = 0x5e01;
+    uint256 internal constant TS_VALUE = 0x5e02;
 
     IPoolManager public immutable poolManager;
     address public immutable hook;
@@ -126,18 +126,18 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     int24 public immutable maxWidth;
     int24 public immutable maxStep;
     PoolId public immutable poolId;
-    uint256 internal immutable hookBase;
+    uint256 internal immutable hookPool;
 
     uint256 public totalSupply;
     mapping(address => uint256) public balanceOf;
-    Position[2] internal pos;
+    Position[2] internal ranges;
     uint128 public idle0;
     uint128 public idle1;
-    Commit internal latest;
-    PayState internal pay;
-    uint256[TRANCHES] internal trShares;
-    uint256[TRANCHES] internal trMeta;
-    uint256 internal cardsPaid;
+    Commit internal lastCommit;
+    PayState internal payMarks;
+    uint256[TRANCHES] internal trancheShares;
+    uint256[TRANCHES] internal trancheMeta;
+    uint256 internal cardsSeen;
     uint256 public commitSupply;
     int24 public spanLo;
     int24 public spanHi;
@@ -147,7 +147,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
             c.curator == address(0) || c.hook == address(0) || address(c.poolManager) == address(0)
                 || address(c.planner) == address(0) || Currency.unwrap(c.currency0) >= Currency.unwrap(c.currency1)
                 || c.fee < MIN_FEE || c.fee > LPFeeLibrary.MAX_LP_FEE || c.tickSpacing < TickMath.MIN_TICK_SPACING
-                || c.tickSpacing > TickMath.MAX_TICK_SPACING || !L.validWindows(c.horizon, c.markWindow)
+                || c.tickSpacing > TickMath.MAX_TICK_SPACING || !Layout.validWindows(c.horizon, c.markWindow)
                 || c.maxWidth < 2 * c.tickSpacing || c.maxWidth % c.tickSpacing != 0
         ) revert BadConfig();
         poolManager = c.poolManager;
@@ -162,26 +162,26 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         horizon = c.horizon;
         markWindow = c.markWindow;
         maxWidth = c.maxWidth;
-        uint256 step = c.horizon / STEP_DIV;
+        uint256 step = c.horizon / HORIZON_PER_STEP_TICK;
         if (step < MIN_STEP) step = MIN_STEP;
         if (step > MAX_STEP) step = MAX_STEP;
-        uint256 two = 2 * uint256(int256(c.tickSpacing));
-        maxStep = int24(int256(step > two ? step : two));
+        uint256 twoSpacings = 2 * uint256(int256(c.tickSpacing));
+        maxStep = int24(int256(step > twoSpacings ? step : twoSpacings));
         PoolId id = PoolKey(c.currency0, c.currency1, c.fee, c.tickSpacing, IHooks(c.hook)).toId();
         poolId = id;
-        hookBase = L.base(PoolId.unwrap(id));
+        hookPool = Layout.poolSlot(PoolId.unwrap(id));
     }
 
     modifier locked() {
         _enter();
         _;
-        Transient.store(T_LOCK, 0);
+        Transient.store(TS_LOCK, 0);
     }
 
     function _enter() internal {
-        if (Transient.load(T_LOCK) != 0) revert Reentered();
-        Transient.store(T_LOCK, 1);
-        Transient.store(T_VAL, msg.value);
+        if (Transient.load(TS_LOCK) != 0) revert Reentered();
+        Transient.store(TS_LOCK, 1);
+        Transient.store(TS_VALUE, msg.value);
     }
 
     /// @notice The pool this vault launches and holds positions in.
@@ -195,15 +195,15 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     }
 
     /// @notice The vault's base range (salt 0) and one-sided range (salt 1), when they hold liquidity.
-    function positions(address) external view returns (address, PositionRef[] memory r) {
-        uint256 n = (pos[0].liquidity != 0 ? 1 : 0) + (pos[1].liquidity != 0 ? 1 : 0);
-        r = new PositionRef[](n);
+    function positions(address) external view returns (address, PositionRef[] memory refs) {
+        uint256 n = (ranges[0].liquidity != 0 ? 1 : 0) + (ranges[1].liquidity != 0 ? 1 : 0);
+        refs = new PositionRef[](n);
         uint256 j;
         for (uint256 k; k < 2; k++) {
-            Position memory p = pos[k];
-            if (p.liquidity != 0) r[j++] = PositionRef(p.tickLower, p.tickUpper, bytes32(k));
+            Position memory p = ranges[k];
+            if (p.liquidity != 0) refs[j++] = PositionRef(p.tickLower, p.tickUpper, bytes32(k));
         }
-        return (address(this), r);
+        return (address(this), refs);
     }
 
     /// @notice The vault's ERC-6909 claims on the pool's two currencies.
@@ -211,47 +211,47 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         return (idle0, idle1);
     }
 
-    /// @notice Depositors keep every fee; pay is minted separately.
+    /// @notice Depositors keep every fee; payMarks is minted separately.
     function keptPips(address) external pure returns (uint24) {
         return uint24(PIPS);
     }
 
     /// @notice One of the vault's two positions.
     function position(uint256 k) external view returns (Position memory) {
-        return pos[k];
+        return ranges[k];
     }
 
-    /// @notice The latest commit and its state (0 none, 1 pending).
+    /// @notice The lastCommit commit and its state (0 none, 1 pending).
     function commitment() external view returns (Commit memory) {
-        return latest;
+        return lastCommit;
     }
 
     /// @notice Whether a commit is pending: from the commit, across any queued fresh draw, until the move or the lapse
     ///         block.
     function commitPending() public view returns (bool) {
-        Commit memory c = latest;
-        return c.state == PENDING && block.number < uint256(c.at) + D.LAPSE;
+        Commit memory c = lastCommit;
+        return c.state == COMMIT_PENDING && block.number < uint256(c.at) + DrawLib.LAPSE;
     }
 
-    /// @notice Id of the latest commit; its draw reads only parent hashes and this id.
+    /// @notice Id of the lastCommit commit; its draw reads only parent hashes and this id.
     function commitId() public view returns (bytes32) {
-        return D.commitId(address(this), latest.nonce, latest.at);
+        return DrawLib.commitId(address(this), lastCommit.nonce, lastCommit.at);
     }
 
-    /// @notice The pay mark and the series level last seen.
+    /// @notice The payMarks mark and the series level last seen.
     function payState() external view returns (int256 mark, int256 lastCum) {
-        return (pay.mark, pay.lastCum);
+        return (payMarks.mark, payMarks.lastCum);
     }
 
-    /// @notice One weekly pay tranche: unvested shares, their pay fraction, last vesting time and week.
+    /// @notice One weekly payMarks tranche: unvested shares, their payMarks fraction, last vesting time and week.
     function tranche(uint256 i) external view returns (uint256 shares, uint256 fraction, uint256 last, uint256 week) {
-        uint256 m = trMeta[i];
-        return (trShares[i], uint128(m), uint32(m >> 128), uint16(m >> 160));
+        uint256 meta = trancheMeta[i];
+        return (trancheShares[i], uint128(meta), uint32(meta >> 128), uint16(meta >> 160));
     }
 
     /// @notice Whether a commit is pending, whether its window is open, its drawn block and the block from which it
     ///         lapses.
-    function window() external view returns (bool pending, bool open, uint256 nStar, uint256 lapseBlock) {
+    function window() external view returns (bool pending, bool open, uint256 drawnBlock, uint256 lapseBlock) {
         return planner.window(address(this));
     }
 
@@ -265,7 +265,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         locked
         returns (uint256 shares)
     {
-        uint256 base = address(this).balance - msg.value;
+        uint256 balanceBefore = address(this).balance - msg.value;
         if (msg.sender != deployer) revert NotDeployer();
         if (totalSupply != 0) revert AlreadyLaunched();
         if (
@@ -274,22 +274,22 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
                 || tickUpper > TickMath.maxUsableTick(tickSpacing)
         ) revert BadRange();
         poolManager.initialize(poolKey(), sqrtPriceX96);
-        latest.at = uint40(block.number);
-        pos[0] = Position(tickLower, tickUpper, 0);
+        lastCommit.at = uint40(block.number);
+        ranges[0] = Position(tickLower, tickUpper, 0);
         (spanLo, spanHi) = (tickLower, tickUpper);
-        poolManager.unlock(abi.encode(A_LAUNCH, abi.encode(payer, liquidity)));
+        poolManager.unlock(abi.encode(ACTION_LAUNCH, abi.encode(payer, liquidity)));
         shares = liquidity - DEAD_SHARES;
         totalSupply = liquidity;
         commitSupply = liquidity;
         balanceOf[DEAD] = DEAD_SHARES;
         balanceOf[payer] = shares;
         IRefereeHook(hook).recordMove(sqrtPriceX96, 0);
-        _refund(payer, base);
+        _refund(payer, balanceBefore);
         emit Launched(tickLower, tickUpper, liquidity, shares);
     }
 
     /// @notice Mints `shares` for a pro rata slice of every position and of the claims, rounded up, after settling a due
-    ///         race and accruing pay; a running race is scored with the vault at its size at the move and needs nothing
+    ///         race and accruing payMarks; a running race is scored with the vault at its size at the move and needs nothing
     ///         from it. Refused while a commit is pending (`commitPending`), from the start of a race's mark window
     ///         until it closes, and with spot past 1 + min(fee / 4, 0.6%) / 2 in square-root price from this block's
     ///         opening price. A price held across a block boundary passes that check: `max0` and `max1` must come from
@@ -300,43 +300,44 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         locked
         returns (uint256 amount0, uint256 amount1)
     {
-        uint256 base = address(this).balance - msg.value;
+        uint256 balanceBefore = address(this).balance - msg.value;
         if (shares == 0) revert BadShares();
         if (totalSupply == 0) revert NotLaunched();
         if (commitPending()) revert CommitPending();
-        (uint160 sp,,,) = poolManager.getSlot0(poolId);
-        if (!planner.guard(sp, planner.openPrice(hook, poolId, block.number), fee / 4)) revert Refused();
+        (uint160 sqrtPrice,,,) = poolManager.getSlot0(poolId);
+        if (!planner.guard(sqrtPrice, planner.openPrice(hook, poolId, block.number), fee / 4)) revert Refused();
         (int256 cum, uint256 markStart) = _settleDue();
         if (markStart != 0 && block.timestamp >= markStart) revert MarkWindow();
         _payFrom(cum);
-        uint256 s = totalSupply;
+        uint256 supply = totalSupply;
         (amount0, amount1) = abi.decode(
-            poolManager.unlock(abi.encode(A_DEPOSIT, abi.encode(msg.sender, shares, s, max0, max1))), (uint256, uint256)
+            poolManager.unlock(abi.encode(ACTION_DEPOSIT, abi.encode(msg.sender, shares, supply, max0, max1))),
+            (uint256, uint256)
         );
         balanceOf[msg.sender] += shares;
-        totalSupply = s + shares;
-        _refund(msg.sender, base);
+        totalSupply = supply + shares;
+        _refund(msg.sender, balanceBefore);
         emit Deposited(msg.sender, shares, amount0, amount1);
     }
 
     /// @notice Burns `shares` for a pro rata slice of every position, its fees and the claims, rounded down, after
-    ///         settling a due race and accruing pay; the referee is only called inside `try`, so it cannot block it.
+    ///         settling a due race and accruing payMarks; the referee is only called inside `try`, so it cannot block it.
     function withdraw(uint256 shares, uint256 min0, uint256 min1)
         external
         locked
         returns (uint256 amount0, uint256 amount1)
     {
-        uint256 b = balanceOf[msg.sender];
-        if (shares == 0 || shares > b) revert BadShares();
+        uint256 balance = balanceOf[msg.sender];
+        if (shares == 0 || shares > balance) revert BadShares();
         try this.accrueFor() {} catch {}
-        b = balanceOf[msg.sender];
-        if (shares > b) revert BadShares();
-        uint256 s = totalSupply;
-        balanceOf[msg.sender] = b - shares;
-        totalSupply = s - shares;
-        if (s - shares < commitSupply) commitSupply = s - shares;
+        balance = balanceOf[msg.sender];
+        if (shares > balance) revert BadShares();
+        uint256 supply = totalSupply;
+        balanceOf[msg.sender] = balance - shares;
+        totalSupply = supply - shares;
+        if (supply - shares < commitSupply) commitSupply = supply - shares;
         (amount0, amount1) = abi.decode(
-            poolManager.unlock(abi.encode(A_WITHDRAW, abi.encode(msg.sender, shares, s))), (uint256, uint256)
+            poolManager.unlock(abi.encode(ACTION_WITHDRAW, abi.encode(msg.sender, shares, supply))), (uint256, uint256)
         );
         if (amount0 < min0 || amount1 < min1) revert Slippage();
         emit Withdrawn(msg.sender, shares, amount0, amount1);
@@ -356,12 +357,12 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     /// @notice Anyone, from the lapse block fixed at commit: opens the armed lapse race now if no swap at or after
     ///         that block opened it first, and frees the vault for a new commit.
     function lapse() external locked {
-        Commit memory c = latest;
-        if (c.state == NONE) revert NoCommit();
-        if (block.number < uint256(c.at) + D.LAPSE) revert TooEarly();
+        Commit memory committed = lastCommit;
+        if (committed.state == COMMIT_NONE) revert NoCommit();
+        if (block.number < uint256(committed.at) + DrawLib.LAPSE) revert TooEarly();
         IRefereeHook(hook).lapse();
-        latest.state = NONE;
-        emit Lapsed(_id(c));
+        lastCommit.state = COMMIT_NONE;
+        emit Lapsed(_idOf(committed));
     }
 
     /// @notice A commit queues a fresh draw instead of lapsing only when, from the last block of its drawn window until
@@ -371,12 +372,14 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     ///         may call it; the fresh draw counts from this block, the offsets and commit tick stay, and the lapse
     ///         block moves with it (`VaultPlanner.refused`).
     function redraw() external locked {
-        Commit memory c = latest;
+        Commit memory committed = lastCommit;
         if (!planner.refused(address(this))) revert NotRefused();
-        uint32 nonce = c.nonce + 1;
-        latest = Commit(uint40(block.number), nonce, c.lowerOffset, c.upperOffset, PENDING, c.full);
-        IRefereeHook(hook).rearm(block.number + D.LAPSE);
-        emit Redrawn(_id(c), D.commitId(address(this), nonce, block.number));
+        uint32 nonce = committed.nonce + 1;
+        lastCommit = Commit(
+            uint40(block.number), nonce, committed.lowerOffset, committed.upperOffset, COMMIT_PENDING, committed.full
+        );
+        IRefereeHook(hook).rearm(block.number + DrawLib.LAPSE);
+        emit Redrawn(_idOf(committed), DrawLib.commitId(address(this), nonce, block.number));
     }
 
     /// @notice Curator only, in the drawn window: burns everything, mints the committed range centred on the window's
@@ -389,22 +392,25 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     ///         than 120 ticks from the commit tick.
     function execute() external locked returns (ExecOut memory o) {
         if (msg.sender != curator) revert NotCurator();
-        Commit memory c = latest;
-        if (c.state == NONE) revert NoCommit();
-        if (block.number >= uint256(c.at) + D.LAPSE) revert WindowClosed();
-        VaultPlanner.Move memory m = planner.plan(address(this));
-        if (m.nStar == 0) revert NotOpen();
-        if (block.number > m.nStar + D.WINDOW) revert WindowClosed();
-        if (!m.ok) revert Refused();
-        latest.state = NONE;
+        Commit memory committed = lastCommit;
+        if (committed.state == COMMIT_NONE) revert NoCommit();
+        if (block.number >= uint256(committed.at) + DrawLib.LAPSE) revert WindowClosed();
+        VaultPlanner.Move memory move = planner.plan(address(this));
+        if (move.drawnBlock == 0) revert NotOpen();
+        if (block.number > move.drawnBlock + DrawLib.WINDOW) revert WindowClosed();
+        if (!move.ok) revert Refused();
+        lastCommit.state = COMMIT_NONE;
         o = abi.decode(
-            poolManager.unlock(abi.encode(A_EXECUTE, abi.encode(m.tickLower, m.tickUpper, m.refTick, m.bid))), (ExecOut)
+            poolManager.unlock(
+                abi.encode(ACTION_EXECUTE, abi.encode(move.tickLower, move.tickUpper, move.refTick, move.bidOnly))
+            ),
+            (ExecOut)
         );
-        IRefereeHook(hook).recordMove(m.sRef, m.vPre);
-        emit Executed(_id(c), m.nStar, o);
+        IRefereeHook(hook).recordMove(move.sqrtRef, move.valueBefore);
+        emit Executed(_idOf(committed), move.drawnBlock, o);
     }
 
-    /// @notice Anyone: closes the vault's race past its horizon and accrues pay or claws it back.
+    /// @notice Anyone: closes the vault's race past its horizon and accrues payMarks or claws it back.
     function accrue() external locked {
         _accrue();
     }
@@ -415,7 +421,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         _accrue();
     }
 
-    /// @notice Anyone: settles and accrues first, then moves vested pay shares to the curator.
+    /// @notice Anyone: settles and accrues first, then moves vested payMarks shares to the curator.
     function releasePay() external locked {
         _accrue();
         _release(block.timestamp);
@@ -423,161 +429,173 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
 
     function unlockCallback(bytes calldata raw) external returns (bytes memory r) {
         if (msg.sender != address(poolManager)) revert NotManager();
-        (uint8 act, bytes memory data) = abi.decode(raw, (uint8, bytes));
+        (uint8 action, bytes memory data) = abi.decode(raw, (uint8, bytes));
         address to;
-        uint256 h0;
-        uint256 h1;
-        if (act == A_WITHDRAW) {
-            (to, h0, h1) = _cbWithdraw(data);
-            r = abi.encode(h0, h1);
-        } else if (act == A_DEPOSIT) {
-            r = _cbDeposit(data);
-        } else if (act == A_EXECUTE) {
-            r = abi.encode(_cbExecute(data));
+        uint256 out0;
+        uint256 out1;
+        if (action == ACTION_WITHDRAW) {
+            (to, out0, out1) = _onWithdraw(data);
+            r = abi.encode(out0, out1);
+        } else if (action == ACTION_DEPOSIT) {
+            r = _onDeposit(data);
+        } else if (action == ACTION_EXECUTE) {
+            r = abi.encode(_onExecute(data));
         } else {
-            (address payer, uint128 l) = abi.decode(data, (address, uint128));
-            _modify(0, int256(uint256(l)));
-            pos[0].liquidity = l;
+            (address payer, uint128 liquidity) = abi.decode(data, (address, uint128));
+            _modify(0, int256(uint256(liquidity)));
+            ranges[0].liquidity = liquidity;
             _payLaunch(payer, currency0);
             _payLaunch(payer, currency1);
             return "";
         }
-        _settleClaims(to, h0, h1);
+        _settleClaims(to, out0, out1);
     }
 
-    function _cbWithdraw(bytes memory data) internal returns (address, uint256, uint256) {
-        (address to, uint256 shares, uint256 s) = abi.decode(data, (address, uint256, uint256));
+    function _onWithdraw(bytes memory data) internal returns (address, uint256, uint256) {
+        (address to, uint256 shares, uint256 supply) = abi.decode(data, (address, uint256, uint256));
         (uint256 principal0, uint256 principal1, uint256 fees0, uint256 fees1) = (0, 0, 0, 0);
         for (uint256 k; k < 2; k++) {
-            Position memory p = pos[k];
+            Position memory p = ranges[k];
             if (p.liquidity == 0) continue;
-            uint128 d = uint128(FullMath.mulDiv(p.liquidity, shares, s));
-            (BalanceDelta cd, BalanceDelta fd) = _modify(k, -int256(uint256(d)));
-            principal0 += uint256(int256(cd.amount0()) - int256(fd.amount0()));
-            principal1 += uint256(int256(cd.amount1()) - int256(fd.amount1()));
-            fees0 += uint256(int256(fd.amount0()));
-            fees1 += uint256(int256(fd.amount1()));
-            pos[k].liquidity = p.liquidity - d;
+            uint128 burned = uint128(FullMath.mulDiv(p.liquidity, shares, supply));
+            (BalanceDelta callerDelta, BalanceDelta feesDelta) = _modify(k, -int256(uint256(burned)));
+            principal0 += uint256(int256(callerDelta.amount0()) - int256(feesDelta.amount0()));
+            principal1 += uint256(int256(callerDelta.amount1()) - int256(feesDelta.amount1()));
+            fees0 += uint256(int256(feesDelta.amount0()));
+            fees1 += uint256(int256(feesDelta.amount1()));
+            ranges[k].liquidity = p.liquidity - burned;
         }
-        uint256 o0 = principal0 + FullMath.mulDiv(uint256(idle0) + fees0, shares, s);
-        uint256 o1 = principal1 + FullMath.mulDiv(uint256(idle1) + fees1, shares, s);
-        return (to, o0, o1);
+        uint256 out0 = principal0 + FullMath.mulDiv(uint256(idle0) + fees0, shares, supply);
+        uint256 out1 = principal1 + FullMath.mulDiv(uint256(idle1) + fees1, shares, supply);
+        return (to, out0, out1);
     }
 
-    function _cbDeposit(bytes memory data) internal returns (bytes memory) {
-        (address payer, uint256 shares, uint256 s, uint256 max0, uint256 max1) =
+    function _onDeposit(bytes memory data) internal returns (bytes memory) {
+        (address payer, uint256 shares, uint256 supply, uint256 max0, uint256 max1) =
             abi.decode(data, (address, uint256, uint256, uint256, uint256));
         (uint256 principal0, uint256 principal1, uint256 fees0, uint256 fees1) = (0, 0, 0, 0);
         for (uint256 k; k < 2; k++) {
-            Position memory p = pos[k];
+            Position memory p = ranges[k];
             if (p.liquidity == 0) continue;
-            uint256 d = FullMath.mulDivRoundingUp(p.liquidity, shares, s);
-            if (d + p.liquidity > type(uint128).max) revert BadShares();
-            (BalanceDelta cd, BalanceDelta fd) = _modify(k, int256(d));
-            principal0 += uint256(int256(fd.amount0()) - int256(cd.amount0()));
-            principal1 += uint256(int256(fd.amount1()) - int256(cd.amount1()));
-            fees0 += uint256(int256(fd.amount0()));
-            fees1 += uint256(int256(fd.amount1()));
-            pos[k].liquidity = uint128(p.liquidity + d);
+            uint256 added = FullMath.mulDivRoundingUp(p.liquidity, shares, supply);
+            if (added + p.liquidity > type(uint128).max) revert BadShares();
+            (BalanceDelta callerDelta, BalanceDelta feesDelta) = _modify(k, int256(added));
+            principal0 += uint256(int256(feesDelta.amount0()) - int256(callerDelta.amount0()));
+            principal1 += uint256(int256(feesDelta.amount1()) - int256(callerDelta.amount1()));
+            fees0 += uint256(int256(feesDelta.amount0()));
+            fees1 += uint256(int256(feesDelta.amount1()));
+            ranges[k].liquidity = uint128(p.liquidity + added);
         }
-        uint256 i0 = principal0 + FullMath.mulDivRoundingUp(uint256(idle0) + fees0, shares, s);
-        uint256 i1 = principal1 + FullMath.mulDivRoundingUp(uint256(idle1) + fees1, shares, s);
-        if (i0 > max0 || i1 > max1) revert Slippage();
-        _payIn(payer, currency0, i0);
-        _payIn(payer, currency1, i1);
-        return abi.encode(i0, i1);
+        uint256 in0 = principal0 + FullMath.mulDivRoundingUp(uint256(idle0) + fees0, shares, supply);
+        uint256 in1 = principal1 + FullMath.mulDivRoundingUp(uint256(idle1) + fees1, shares, supply);
+        if (in0 > max0 || in1 > max1) revert Slippage();
+        _payIn(payer, currency0, in0);
+        _payIn(payer, currency1, in1);
+        return abi.encode(in0, in1);
     }
 
-    function _cbExecute(bytes memory data) internal returns (ExecOut memory o) {
-        int24 ref;
+    function _onExecute(bytes memory data) internal returns (ExecOut memory o) {
+        int24 refTick;
         bool bid;
-        (o.tickLower, o.tickUpper, ref, bid) = abi.decode(data, (int24, int24, int24, bool));
-        (uint160 s, int24 t,,) = poolManager.getSlot0(poolId);
-        (uint256 x0, uint256 x1) = _burnAll();
-        pos[0] = Position(o.tickLower, o.tickUpper, 0);
-        _mint(o, s, t, ref, bid, x0, x1);
+        (o.tickLower, o.tickUpper, refTick, bid) = abi.decode(data, (int24, int24, int24, bool));
+        (uint160 sqrtPrice, int24 tick,,) = poolManager.getSlot0(poolId);
+        (uint256 amount0, uint256 amount1) = _burnAll();
+        ranges[0] = Position(o.tickLower, o.tickUpper, 0);
+        _mint(o, sqrtPrice, tick, refTick, bid, amount0, amount1);
     }
 
-    function _mint(ExecOut memory o, uint160 s, int24 spotTick, int24 refTick, bool bid, uint256 x0, uint256 x1)
-        internal
-    {
-        uint256 total = M.value1(x0, x1, s);
-        o.liquidity = planner.liquidityAt(s, o.tickLower, o.tickUpper, x0, x1);
+    function _mint(
+        ExecOut memory o,
+        uint160 sqrtPrice,
+        int24 spotTick,
+        int24 refTick,
+        bool bid,
+        uint256 amount0,
+        uint256 amount1
+    ) internal {
+        uint256 total = RangeMath.valueInToken1(amount0, amount1, sqrtPrice);
+        o.liquidity = planner.liquidityAt(sqrtPrice, o.tickLower, o.tickUpper, amount0, amount1);
         if (o.liquidity != 0) {
-            pos[0].liquidity = o.liquidity;
-            (BalanceDelta md,) = _modify(0, int256(uint256(o.liquidity)));
-            x0 = uint256(int256(x0) + md.amount0());
-            x1 = uint256(int256(x1) + md.amount1());
+            ranges[0].liquidity = o.liquidity;
+            (BalanceDelta minted,) = _modify(0, int256(uint256(o.liquidity)));
+            amount0 = uint256(int256(amount0) + minted.amount0());
+            amount1 = uint256(int256(amount1) + minted.amount1());
         }
-        uint256 rest = M.value1(x0, x1, s);
-        uint256 left = bid ? rest : _placeSide(o, spotTick, refTick, x0, x1, s);
-        _setSpan(o, (total - rest) * SPAN_SHARE >= total, (rest - left) * SPAN_SHARE >= total);
+        uint256 rest = RangeMath.valueInToken1(amount0, amount1, sqrtPrice);
+        uint256 left = bid ? rest : _placeSide(o, spotTick, refTick, amount0, amount1, sqrtPrice);
+        _setSpan(o, (total - rest) * SPAN_DUST_DIVISOR >= total, (rest - left) * SPAN_DUST_DIVISOR >= total);
     }
 
-    function _placeSide(ExecOut memory o, int24 spotTick, int24 refTick, uint256 x0, uint256 x1, uint160 s)
-        internal
-        returns (uint256)
-    {
+    function _placeSide(
+        ExecOut memory o,
+        int24 spotTick,
+        int24 refTick,
+        uint256 amount0,
+        uint256 amount1,
+        uint160 sqrtPrice
+    ) internal returns (uint256) {
         (o.sideLower, o.sideUpper, o.sideLiquidity) =
-            planner.side(tickSpacing, spotTick, refTick, o.tickLower, o.tickUpper, x0, x1, o.liquidity);
+            planner.side(tickSpacing, spotTick, refTick, o.tickLower, o.tickUpper, amount0, amount1, o.liquidity);
         if (o.sideLiquidity != 0) {
-            pos[1] = Position(o.sideLower, o.sideUpper, o.sideLiquidity);
-            (BalanceDelta d,) = _modify(1, int256(uint256(o.sideLiquidity)));
-            x0 = uint256(int256(x0) + d.amount0());
-            x1 = uint256(int256(x1) + d.amount1());
+            ranges[1] = Position(o.sideLower, o.sideUpper, o.sideLiquidity);
+            (BalanceDelta added,) = _modify(1, int256(uint256(o.sideLiquidity)));
+            amount0 = uint256(int256(amount0) + added.amount0());
+            amount1 = uint256(int256(amount1) + added.amount1());
         }
-        return M.value1(x0, x1, s);
+        return RangeMath.valueInToken1(amount0, amount1, sqrtPrice);
     }
 
     function _setSpan(ExecOut memory o, bool mainCounts, bool sideCounts) internal {
-        bool a = o.liquidity != 0 && mainCounts;
-        bool b = o.sideLiquidity != 0 && sideCounts;
-        if (!a && !b) return;
-        spanLo = a && (!b || o.tickLower < o.sideLower) ? o.tickLower : o.sideLower;
-        spanHi = a && (!b || o.tickUpper > o.sideUpper) ? o.tickUpper : o.sideUpper;
+        bool main = o.liquidity != 0 && mainCounts;
+        bool side = o.sideLiquidity != 0 && sideCounts;
+        if (!main && !side) return;
+        spanLo = main && (!side || o.tickLower < o.sideLower) ? o.tickLower : o.sideLower;
+        spanHi = main && (!side || o.tickUpper > o.sideUpper) ? o.tickUpper : o.sideUpper;
     }
 
-    function _burnAll() internal returns (uint256 x0, uint256 x1) {
-        x0 = idle0;
-        x1 = idle1;
-        if (x0 != 0) poolManager.burn(address(this), currency0.toId(), x0);
-        if (x1 != 0) poolManager.burn(address(this), currency1.toId(), x1);
+    function _burnAll() internal returns (uint256 amount0, uint256 amount1) {
+        amount0 = idle0;
+        amount1 = idle1;
+        if (amount0 != 0) poolManager.burn(address(this), currency0.toId(), amount0);
+        if (amount1 != 0) poolManager.burn(address(this), currency1.toId(), amount1);
         (idle0, idle1) = (0, 0);
         for (uint256 k; k < 2; k++) {
-            uint128 l = pos[k].liquidity;
-            if (l == 0) continue;
-            (BalanceDelta cd,) = _modify(k, -int256(uint256(l)));
-            x0 += uint256(int256(cd.amount0()));
-            x1 += uint256(int256(cd.amount1()));
-            pos[k].liquidity = 0;
+            uint128 liquidity = ranges[k].liquidity;
+            if (liquidity == 0) continue;
+            (BalanceDelta burned,) = _modify(k, -int256(uint256(liquidity)));
+            amount0 += uint256(int256(burned.amount0()));
+            amount1 += uint256(int256(burned.amount1()));
+            ranges[k].liquidity = 0;
         }
     }
 
-    function _commit(int24 lo, int24 hi, bool full) internal {
+    function _commit(int24 lowerOffset, int24 upperOffset, bool full) internal {
         if (msg.sender != curator) revert NotCurator();
         if (totalSupply == 0) revert NotLaunched();
         (int256 cum,) = _settleDue();
         if (
             !full
                 && (
-                    lo >= 0 || hi <= 0 || lo % tickSpacing != 0 || hi % tickSpacing != 0
-                        || int256(hi) - int256(lo) > int256(maxWidth)
+                    lowerOffset >= 0 || upperOffset <= 0 || lowerOffset % tickSpacing != 0 || upperOffset % tickSpacing != 0
+                        || int256(upperOffset) - int256(lowerOffset) > int256(maxWidth)
                 )
         ) revert BadRange();
         _payFrom(cum);
         commitSupply = totalSupply;
-        uint32 nonce = latest.nonce + 1;
-        latest = Commit(uint40(block.number), nonce, lo, hi, PENDING, full);
-        IRefereeHook(hook).arm(lo, hi, full, block.number + D.LAPSE);
-        emit Committed(D.commitId(address(this), nonce, block.number), block.number, lo, hi, full);
+        uint32 nonce = lastCommit.nonce + 1;
+        lastCommit = Commit(uint40(block.number), nonce, lowerOffset, upperOffset, COMMIT_PENDING, full);
+        IRefereeHook(hook).arm(lowerOffset, upperOffset, full, block.number + DrawLib.LAPSE);
+        emit Committed(
+            DrawLib.commitId(address(this), nonce, block.number), block.number, lowerOffset, upperOffset, full
+        );
     }
 
-    function _id(Commit memory c) internal view returns (bytes32) {
-        return D.commitId(address(this), c.nonce, c.at);
+    function _idOf(Commit memory committed) internal view returns (bytes32) {
+        return DrawLib.commitId(address(this), committed.nonce, committed.at);
     }
 
     function _modify(uint256 k, int256 delta) internal returns (BalanceDelta, BalanceDelta) {
-        Position memory p = pos[k];
+        Position memory p = ranges[k];
         return poolManager.modifyLiquidity(
             poolKey(),
             ModifyLiquidityParams({
@@ -590,80 +608,80 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         );
     }
 
-    function _settleClaims(address to, uint256 h0, uint256 h1) internal {
-        idle0 = uint128(_claims(currency0, h0, idle0));
-        idle1 = uint128(_claims(currency1, h1, idle1));
-        _payOut(currency0, to, h0);
-        _payOut(currency1, to, h1);
+    function _settleClaims(address to, uint256 out0, uint256 out1) internal {
+        idle0 = uint128(_claims(currency0, out0, idle0));
+        idle1 = uint128(_claims(currency1, out1, idle1));
+        _payOut(currency0, to, out0);
+        _payOut(currency1, to, out1);
     }
 
-    function _claims(Currency c, uint256 h, uint256 i) internal returns (uint256) {
-        int256 d = poolManager.currencyDelta(address(this), c) - int256(h);
-        if (d > 0) poolManager.mint(address(this), c.toId(), uint256(d));
-        else if (d < 0) poolManager.burn(address(this), c.toId(), uint256(-d));
-        return uint256(int256(i) + d);
+    function _claims(Currency currency, uint256 owed, uint256 claims) internal returns (uint256) {
+        int256 delta = poolManager.currencyDelta(address(this), currency) - int256(owed);
+        if (delta > 0) poolManager.mint(address(this), currency.toId(), uint256(delta));
+        else if (delta < 0) poolManager.burn(address(this), currency.toId(), uint256(-delta));
+        return uint256(int256(claims) + delta);
     }
 
-    function _payLaunch(address payer, Currency c) internal {
-        int256 d = poolManager.currencyDelta(address(this), c);
-        if (d < 0) _payIn(payer, c, uint256(-d));
+    function _payLaunch(address payer, Currency currency) internal {
+        int256 delta = poolManager.currencyDelta(address(this), currency);
+        if (delta < 0) _payIn(payer, currency, uint256(-delta));
     }
 
-    function _payIn(address payer, Currency c, uint256 amt) internal {
-        if (amt == 0) return;
-        if (c.isAddressZero()) {
-            uint256 b = Transient.load(T_VAL);
-            if (amt > b) revert TransferFailed();
-            Transient.store(T_VAL, b - amt);
-            poolManager.settle{value: amt}();
+    function _payIn(address payer, Currency currency, uint256 amount) internal {
+        if (amount == 0) return;
+        if (currency.isAddressZero()) {
+            uint256 value = Transient.load(TS_VALUE);
+            if (amount > value) revert TransferFailed();
+            Transient.store(TS_VALUE, value - amount);
+            poolManager.settle{value: amount}();
             return;
         }
-        poolManager.sync(c);
-        address token = Currency.unwrap(c);
+        poolManager.sync(currency);
+        address token = Currency.unwrap(currency);
         if (totalSupply == 0) {
-            IVaultFactory(deployer).pull(token, payer, address(poolManager), amt);
+            IVaultFactory(deployer).pull(token, payer, address(poolManager), amount);
         } else {
-            (bool ok, bytes memory r) =
-                token.call(abi.encodeCall(IERC20Minimal.transferFrom, (payer, address(poolManager), amt)));
-            if (!ok || (r.length != 0 && !abi.decode(r, (bool))) || token.code.length == 0) revert TransferFailed();
+            (bool ok, bytes memory ret) =
+                token.call(abi.encodeCall(IERC20Minimal.transferFrom, (payer, address(poolManager), amount)));
+            if (!ok || (ret.length != 0 && !abi.decode(ret, (bool))) || token.code.length == 0) revert TransferFailed();
         }
-        if (poolManager.settle() < amt) revert TransferFailed();
+        if (poolManager.settle() < amount) revert TransferFailed();
     }
 
-    function _payOut(Currency c, address to, uint256 amt) internal {
-        if (amt == 0) return;
-        try poolManager.take(c, to, amt) {}
+    function _payOut(Currency currency, address to, uint256 amount) internal {
+        if (amount == 0) return;
+        try poolManager.take(currency, to, amount) {}
         catch {
-            poolManager.mint(to, c.toId(), amt);
+            poolManager.mint(to, currency.toId(), amount);
         }
     }
 
-    function _refund(address to, uint256 base) internal {
-        uint256 b = address(this).balance;
-        if (b <= base) return;
-        (bool ok,) = to.call{value: b - base}("");
+    function _refund(address to, uint256 balanceBefore) internal {
+        uint256 balance = address(this).balance;
+        if (balance <= balanceBefore) return;
+        (bool ok,) = to.call{value: balance - balanceBefore}("");
         if (!ok) revert TransferFailed();
     }
 
-    function _slots() internal view returns (bytes32[] memory s) {
-        s = new bytes32[](2);
-        s[0] = bytes32(hookBase + L.O_RACE);
-        s[1] = bytes32(L.series(address(this)));
+    function _raceAndSeriesSlots() internal view returns (bytes32[] memory slots) {
+        slots = new bytes32[](2);
+        slots[0] = bytes32(hookPool + Layout.RACES_WORD);
+        slots[1] = bytes32(Layout.seriesSlot(address(this)));
     }
 
     function _settleDue() internal returns (int256 cum, uint256 markStart) {
-        bytes32[] memory s = _slots();
-        bytes32[] memory v = IRefereeHook(hook).extsload(s);
-        uint256 r0 = uint256(v[0]);
-        if ((r0 >> L.R_FLAGS) & L.F_OPEN != 0) {
-            if (block.timestamp >= uint40(r0 >> L.R_END)) {
+        bytes32[] memory slots = _raceAndSeriesSlots();
+        bytes32[] memory words = IRefereeHook(hook).extsload(slots);
+        uint256 raceWord = uint256(words[0]);
+        if ((raceWord >> Layout.RACE_FLAGS_SHIFT) & Layout.F_OPEN != 0) {
+            if (block.timestamp >= uint40(raceWord >> Layout.RACE_END_SHIFT)) {
                 IRefereeHook(hook).settle(address(this));
-                v = IRefereeHook(hook).extsload(s);
+                words = IRefereeHook(hook).extsload(slots);
             } else {
-                markStart = uint40(r0 >> L.R_MARK_START);
+                markStart = uint40(raceWord >> Layout.RACE_MARK_START_SHIFT);
             }
         }
-        cum = int120(uint120(uint256(v[1])));
+        cum = int120(uint120(uint256(words[1])));
     }
 
     function _accrue() internal {
@@ -672,52 +690,52 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     }
 
     function _payFrom(int256 cum) internal {
-        PayState memory ps = pay;
-        int256 mark = ps.mark;
-        int256 last = ps.lastCum;
+        PayState memory marks = payMarks;
+        int256 mark = marks.mark;
+        int256 last = marks.lastCum;
         if (cum == last) return;
-        (uint256 until, uint256 n) = planner.clawUntil(hook, address(this), cardsPaid);
-        cardsPaid = n;
-        uint256 got = _clawback(PayMath.clawWant(last, cum), until);
-        (int256 m, uint256 v) = PayMath.next(mark, cum, got);
-        if (v != 0) _mintPay(v);
-        pay = PayState(int128(m), int128(cum));
+        (uint256 until, uint256 cards) = planner.clawUntil(hook, address(this), cardsSeen);
+        cardsSeen = cards;
+        uint256 got = _clawback(PayMath.clawbackDue(last, cum), until);
+        (int256 newMark, uint256 payFraction) = PayMath.nextMark(mark, cum, got);
+        if (payFraction != 0) _mintPay(payFraction);
+        payMarks = PayState(int128(newMark), int128(cum));
     }
 
-    function _mintPay(uint256 v) internal {
-        uint256 sup = totalSupply < commitSupply ? totalSupply : commitSupply;
-        uint256 sh = FullMath.mulDiv(sup, v, PayMath.ONE - v);
-        if (sh > sup / MAX_MINT) sh = sup / MAX_MINT;
-        if (sh == 0) return;
-        uint256 w = block.timestamp / 1 weeks;
-        uint256 i = w % TRANCHES;
-        uint256 rem = trShares[i];
-        uint256 m = trMeta[i];
-        bool same = rem != 0 && uint16(m >> 160) == w;
-        uint256 paid = FullMath.mulDivRoundingUp(sh, PayMath.ONE, sup + sh);
-        if (paid > v) paid = v;
-        totalSupply += sh;
-        balanceOf[address(this)] += sh;
+    function _mintPay(uint256 fraction) internal {
+        uint256 supply = totalSupply < commitSupply ? totalSupply : commitSupply;
+        uint256 shares = FullMath.mulDiv(supply, fraction, PayMath.ONE - fraction);
+        if (shares > supply / PAY_CAP_DIVISOR) shares = supply / PAY_CAP_DIVISOR;
+        if (shares == 0) return;
+        uint256 week = block.timestamp / 1 weeks;
+        uint256 slot = week % TRANCHES;
+        uint256 unvested = trancheShares[slot];
+        uint256 meta = trancheMeta[slot];
+        bool same = unvested != 0 && uint16(meta >> 160) == week;
+        uint256 paid = FullMath.mulDivRoundingUp(shares, PayMath.ONE, supply + shares);
+        if (paid > fraction) paid = fraction;
+        totalSupply += shares;
+        balanceOf[address(this)] += shares;
         if (!same) {
-            if (rem != 0) _vest(rem);
-            (rem, m) = (0, (((w + 1) * 1 weeks) << 128) | (w << 160));
+            if (unvested != 0) _vest(unvested);
+            (unvested, meta) = (0, (((week + 1) * 1 weeks) << 128) | (week << 160));
         }
-        trShares[i] = rem + sh;
-        trMeta[i] = m + paid;
-        emit PayAccrued(paid, sh);
+        trancheShares[slot] = unvested + shares;
+        trancheMeta[slot] = meta + paid;
+        emit PayAccrued(paid, shares);
     }
 
     function _release(uint256 until) internal {
-        (uint256[TRANCHES] memory s2, uint256[TRANCHES] memory m2, uint256 total) =
-            planner.vest(trShares, trMeta, until);
-        _setTranches(s2, m2);
+        (uint256[TRANCHES] memory shares, uint256[TRANCHES] memory meta, uint256 total) =
+            planner.vest(trancheShares, trancheMeta, until);
+        _setTranches(shares, meta);
         if (total != 0) _vest(total);
     }
 
-    function _setTranches(uint256[TRANCHES] memory s2, uint256[TRANCHES] memory m2) internal {
+    function _setTranches(uint256[TRANCHES] memory shares, uint256[TRANCHES] memory meta) internal {
         for (uint256 i; i < TRANCHES; i++) {
-            if (s2[i] != trShares[i]) trShares[i] = s2[i];
-            if (m2[i] != trMeta[i]) trMeta[i] = m2[i];
+            if (shares[i] != trancheShares[i]) trancheShares[i] = shares[i];
+            if (meta[i] != trancheMeta[i]) trancheMeta[i] = meta[i];
         }
     }
 
@@ -725,10 +743,10 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         if (want == 0) return 0;
         _release(until);
         uint256 burned;
-        uint256[TRANCHES] memory s2;
-        uint256[TRANCHES] memory m2;
-        (s2, m2, got, burned) = planner.claw(trShares, trMeta, want, until);
-        _setTranches(s2, m2);
+        uint256[TRANCHES] memory shares;
+        uint256[TRANCHES] memory meta;
+        (shares, meta, got, burned) = planner.claw(trancheShares, trancheMeta, want, until);
+        _setTranches(shares, meta);
         if (burned != 0) {
             balanceOf[address(this)] -= burned;
             totalSupply -= burned;
@@ -736,9 +754,9 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         }
     }
 
-    function _vest(uint256 amt) internal {
-        balanceOf[address(this)] -= amt;
-        balanceOf[curator] += amt;
-        emit PayVested(amt);
+    function _vest(uint256 shares) internal {
+        balanceOf[address(this)] -= shares;
+        balanceOf[curator] += shares;
+        emit PayVested(shares);
     }
 }

@@ -8,7 +8,7 @@ import {PayMath} from "../../src/libraries/PayMath.sol";
 contract BoundsSpec is Test {
     function check_credit_consWithinCapUnlessThin(uint128 part, uint128 lk, uint128 denom, uint128 liq) public pure {
         vm.assume(lk > 0 && denom >= lk && liq > 0);
-        (uint256 tw, uint256 cons, uint256 capd, bool thin) = CreditMath.bound(part, lk, denom, liq);
+        (uint256 tw, uint256 cons, uint256 capd, bool thin) = CreditMath.twinCredits(part, lk, denom, liq);
         uint256 pw = uint256(part) * lk / liq;
         uint256 fl = pw > tw ? pw : tw;
         assert(tw <= part);
@@ -26,7 +26,7 @@ contract BoundsSpec is Test {
 
     function check_credit_capBindsOnlyNearTheExactCondition(uint8 x, uint8 denom, uint8 liq) public pure {
         vm.assume(x > 0 && denom > 0 && liq > 0);
-        (,,, bool thin) = CreditMath.bound(x, 1, denom, liq);
+        (,,, bool thin) = CreditMath.twinCredits(x, 1, denom, liq);
         unchecked {
             uint256 xd = uint256(x) * denom;
             uint256 xl = uint256(x) * liq;
@@ -40,7 +40,7 @@ contract BoundsSpec is Test {
         public
         pure
     {
-        (int256 m, uint256 v) = PayMath.next(mark, cum, got);
+        (int256 m, uint256 v) = PayMath.nextMark(mark, cum, got);
         int256 lowered = int256(mark) - 5 * int256(uint256(got));
         if (cum > lowered) {
             uint256 rise = uint256(int256(cum) - lowered);
@@ -58,7 +58,7 @@ contract BoundsSpec is Test {
     {
         vm.assume(5 * int256(uint256(paid)) <= mark && mark <= high);
         vm.assume(got <= paid);
-        (int256 m, uint256 v) = PayMath.next(mark, cum, got);
+        (int256 m, uint256 v) = PayMath.nextMark(mark, cum, got);
         int256 net = int256(uint256(paid)) - int256(uint256(got)) + int256(v);
         assert(5 * net <= m);
         assert(m <= (cum > high ? int256(cum) : int256(high)));
@@ -74,7 +74,7 @@ contract BoundsSpec is Test {
     ) public pure {
         vm.assume(5 * int256(uint256(paid)) <= mark && mark <= high);
         vm.assume(got <= paid);
-        (int256 m, uint256 v) = PayMath.next(mark, cum, got);
+        (int256 m, uint256 v) = PayMath.nextMark(mark, cum, got);
         vm.assume(minted <= v);
         int256 net = int256(uint256(paid)) - int256(uint256(got)) + int256(uint256(minted));
         assert(5 * net <= m);
@@ -83,9 +83,9 @@ contract BoundsSpec is Test {
 
     function check_pay_clawbackAtMostOneFifthOfTheFall(uint64 fall, int64 cum) public pure {
         int256 last = int256(cum) + int256(uint256(fall));
-        uint256 want = PayMath.clawWant(last, cum);
+        uint256 want = PayMath.clawbackDue(last, cum);
         assert(5 * want <= fall);
         assert(5 * (want + 1) > fall);
-        assert(PayMath.clawWant(cum, last) == 0);
+        assert(PayMath.clawbackDue(cum, last) == 0);
     }
 }

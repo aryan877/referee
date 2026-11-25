@@ -91,8 +91,8 @@ contract FlowsAndHeldStepsTest is RefereeBase {
     function _lanes(uint256 i) internal view returns (uint256 cons, uint256 real) {
         (uint256 c0, uint256 c1) = lens.twinCons(hid, i);
         (uint256 x0, uint256 x1) = lens.excludedFees(hid, i);
-        uint256 rb = Layout.race(_baseSlot(), i);
-        real = (_sl(rb + Layout.R_CR) >> 128) + (_sl(rb + Layout.R_CR + 1) >> 128);
+        uint256 rb = Layout.raceSlot(_baseSlot(), i);
+        real = (_sl(rb + Layout.RACE_CREDIT_WORD) >> 128) + (_sl(rb + Layout.RACE_CREDIT_WORD + 1) >> 128);
         real -= x0 + x1;
         cons = c0 + c1;
     }
@@ -206,7 +206,9 @@ contract FlowsAndHeldStepsTest is RefereeBase {
         _seatAll(false, 1);
         _openRace(0, false);
         _noise(2, 1 hours, -1e16);
-        vm.store(address(hook), bytes32(Layout.seat(_baseSlot(), 0) + Layout.S_LIVE), bytes32(uint256(1)));
+        vm.store(
+            address(hook), bytes32(Layout.seatSlot(_baseSlot(), 0) + Layout.SEAT_LIQUIDITY_WORD), bytes32(uint256(1))
+        );
         own[0].modify(-180, 780, 100e18, 0);
         _next(12);
         _sw(hkey, true, -1e12);
@@ -229,7 +231,7 @@ contract FlowsAndHeldStepsTest is RefereeBase {
         _seatAll(false, 1);
         _openRace(0, false);
         _noise(2, 1 hours, -1e16);
-        uint256 x = Layout.race(_baseSlot(), 0) + Layout.R_CR;
+        uint256 x = Layout.raceSlot(_baseSlot(), 0) + Layout.RACE_CREDIT_WORD;
         uint256 w = _sl(x);
         vm.store(address(hook), bytes32(x), bytes32(uint256(uint128(w)) | (uint256(type(uint128).max - 5) << 128)));
         _next(12);

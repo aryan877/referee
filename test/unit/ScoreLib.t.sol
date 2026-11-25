@@ -50,7 +50,7 @@ contract ScoreLibTest is RefereeBase {
         }
         int256 five = ScoreLib.fraction(5, 0, 110);
         (, int256 c) = ScoreLib.verdict(110, 100, 105, Layout.F_THIN, type(uint256).max);
-        assertEq(c, five, "flags outside GAIN_BLOCK keep the verdict and the gain");
+        assertEq(c, five, "flags outside GAIN_BLOCKING_FLAGS keep the verdict and the gain");
         (, c) = ScoreLib.verdict(110, 100, 105, Layout.F_APPROX | Layout.F_LEFT_OUT, type(uint256).max);
         assertEq(c, five, "an approximate tail never blocks a gain");
         (, c) = ScoreLib.verdict(110, 100, 105, Layout.F_UNPAID, type(uint256).max);
@@ -66,7 +66,7 @@ contract ScoreLibTest is RefereeBase {
         int256 c = uint256(real) > cons ? ScoreLib.fraction(real, cons, real) : int256(0);
         assertLe(d, c);
         if (v != Layout.WIN) assertLe(d, 0);
-        if (flags & Layout.GAIN_BLOCK != 0) assertLe(d, 0);
+        if (flags & Layout.GAIN_BLOCKING_FLAGS != 0) assertLe(d, 0);
     }
 
     function test_meanTick_roundsDownAndSurvivesWrap() public pure {
@@ -197,18 +197,18 @@ contract ScoreLibTest is RefereeBase {
         uint256 start = uint40(w[1]) >> 1;
         uint256 nT = (w[1] >> 64) % 3;
         uint256 tt = _tickPair(w[2]) | (_tickPair(w[2] >> 128) << 48);
-        c.r0 = start | ((start + hz) << 40) | ((start + hz - mw) << 80) | (uint256(uint24(w[3])) << 120) | (nT << 144)
-            | (tt << 152);
-        c.rh = tt | (uint256(uint80(w[4])) << 96) | (uint256(uint80(w[4] >> 80)) << 176);
+        c.raceWord = start | ((start + hz) << 40) | ((start + hz - mw) << 80) | (uint256(uint24(w[3])) << 120)
+            | (nT << 144) | (tt << 152);
+        c.twinWord = tt | (uint256(uint80(w[4])) << 96) | (uint256(uint80(w[4] >> 80)) << 176);
         for (uint256 k; k < 4; k++) {
-            c.tg[k] = w[5 + k];
+            c.twinGrowth[k] = w[5 + k];
         }
-        (c.cr0, c.cr1, c.latch, c.realL) = (w[9], w[10], w[11], w[12]);
-        (c.thin, c.xf, c.ropen) = (w[13], w[15], w[3] >> 24);
+        (c.credit0, c.credit1, c.latch, c.liquidity) = (w[9], w[10], w[11], w[12]);
+        (c.leftOutWord, c.excludedWord, c.openWord) = (w[13], w[15], w[3] >> 24);
         uint256 n = (w[0] >> 128) % 3;
-        c.s0 = (n << 168) | ((uint256(uint24(w[1] >> 128)) % 1_000_001) << 176);
-        c.s1 = _tickPair(w[6] >> 3) | (_tickPair(w[7] >> 5) << 48);
-        (c.s2, c.h, c.mw) = (w[8] >> 1, w[10] >> 3, mw);
+        c.seatWord = (n << 168) | ((uint256(uint24(w[1] >> 128)) % 1_000_001) << 176);
+        c.positionsWord = _tickPair(w[6] >> 3) | (_tickPair(w[7] >> 5) << 48);
+        (c.idleWord, c.header, c.markWindow) = (w[8] >> 1, w[10] >> 3, mw);
         c.tickNow = int24(int256(w[11] % (2 * uint256(int256(TickMath.MAX_TICK)))) - TickMath.MAX_TICK);
         CloseOut memory o = ScoreLib.close(c);
         assertTrue(o.verdict >= Layout.WIN && o.verdict <= Layout.NO_CALL);
@@ -228,14 +228,15 @@ contract ScoreLibTest is RefereeBase {
         uint256 start = 1000;
         uint256 end = start + 1 days;
         uint256 ms = end - 1800;
-        uint256 fl = Layout.F_OPEN | Layout.F_FROZEN | Layout.F_LS | Layout.F_LL | Layout.F_LEFT_OUT;
-        c.r0 = start | (end << 40) | (ms << 80) | (fl << Layout.R_FLAGS);
-        c.s0 = uint256(1e6) << 176;
-        c.mw = 1800;
-        c.cr0 = 1;
-        c.cr1 = (cons + 1) | (lane << 128);
-        c.xf = uint256(uint120(excluded)) << 120;
-        c.s2 = RangeMath.packIdle(0, idle);
+        uint256 fl = Layout.F_OPEN | Layout.F_FROZEN | Layout.F_MARK_START_LATCHED | Layout.F_LONG_START_LATCHED
+            | Layout.F_LEFT_OUT;
+        c.raceWord = start | (end << 40) | (ms << 80) | (fl << Layout.RACE_FLAGS_SHIFT);
+        c.seatWord = uint256(1e6) << 176;
+        c.markWindow = 1800;
+        c.credit0 = 1;
+        c.credit1 = (cons + 1) | (lane << 128);
+        c.excludedWord = uint256(uint120(excluded)) << 120;
+        c.idleWord = RangeMath.packIdle(0, idle);
     }
 
     function testFuzz_aGainNeverAboveFiveTimesTheRealFees(uint96 idle, uint96 cons, uint96 lane, uint96 excl)
@@ -247,7 +248,7 @@ contract ScoreLibTest is RefereeBase {
         CloseOut memory o = ScoreLib.close(_closeIn(cons, lane, xf, idle));
         if (o.delta <= 0) return;
         uint256 realFees = uint256(lane) - xf;
-        uint256 d = o.realV > o.consV ? o.realV : o.consV;
+        uint256 d = o.realValue > o.consValue ? o.realValue : o.consValue;
         assertLe(
             uint256(o.delta),
             FullMath.mulDivRoundingUp(5 * realFees, 1e18, d) + 1,

@@ -42,7 +42,7 @@ contract QueuedDrawTest is AttackBase {
     }
 
     function _armWord() internal view returns (uint256) {
-        return _sl(Layout.seat(Layout.base(PoolId.unwrap(hid)), 0) + Layout.S_ARM);
+        return _sl(Layout.seatSlot(Layout.poolSlot(PoolId.unwrap(hid)), 0) + Layout.SEAT_COMMIT_WORD);
     }
 
     function _pushedWindow(uint24 fee, int24 sp) internal returns (uint256 c, uint160 so) {
@@ -500,7 +500,7 @@ contract QueuedDrawTest is AttackBase {
         }
         assertGt(wv.length, 0);
         for (uint256 i; i < wh.length; i++) {
-            assertEq(uint256(wh[i]), Layout.base(PoolId.unwrap(hid)), "the hook writes its header only");
+            assertEq(uint256(wh[i]), Layout.poolSlot(PoolId.unwrap(hid)), "the hook writes its header only");
         }
         assertEq(wm.length, 0, "the pool is untouched");
         assertEq(vault.position(0).liquidity, p0.liquidity);

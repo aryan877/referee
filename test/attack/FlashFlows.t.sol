@@ -28,12 +28,12 @@ abstract contract RaceWorldBase is FlashFlowsBase {
     function _feeValue(int24 tick) internal view returns (uint256) {
         (uint256 f0, uint256 f1) = lens.realFees(hid, 0);
         (uint256 x0, uint256 x1) = lens.excludedFees(hid, 0);
-        return RangeMath.value1(f0 - x0, f1 - x1, _sq(tick));
+        return RangeMath.valueInToken1(f0 - x0, f1 - x1, _sq(tick));
     }
 
     function _consValue(int24 tick) internal view returns (uint256) {
         (uint256 c0, uint256 c1) = lens.twinCons(hid, 0);
-        return RangeMath.value1(c0, c1, _sq(tick));
+        return RangeMath.valueInToken1(c0, c1, _sq(tick));
     }
 
     function _abs(int256 x) internal pure returns (uint256) {

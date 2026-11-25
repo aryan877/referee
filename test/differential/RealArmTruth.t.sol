@@ -62,7 +62,7 @@ contract RealArmTruthTest is RaceWorldBase {
         int24 mark = _markOf();
         nav = _nav(mark);
         (uint256 x0, uint256 x1) = lens.excludedFees(hid, 0);
-        xv = RangeMath.value1(x0, x1, _sq(mark));
+        xv = RangeMath.valueInToken1(x0, x1, _sq(mark));
         hook.settle(address(vault));
         k = lens.card(address(vault), lens.cards(address(vault)) - 1);
         assertEq(k.markTick, mark, "the mark the check used");
@@ -145,18 +145,23 @@ contract RealArmTruthTest is RaceWorldBase {
     }
 
     function _snapValue(int24 mark) internal view returns (uint256 v, uint256 e0, uint256 e1) {
-        uint256 sb = Layout.seat(_baseSlot(), 0);
-        uint256 w = _sl(sb + Layout.S_IDLE);
+        uint256 sb = Layout.seatSlot(_baseSlot(), 0);
+        uint256 w = _sl(sb + Layout.SEAT_IDLE_WORD);
         (e0, e1) = (uint128(w), w >> 128);
         v = RangeMath.valueAt(
-            _sq(mark), uint96(_sl(sb + Layout.S_SNAP)), _sl(sb + Layout.S_LIVE), uint8(_sl(sb) >> 168), e0, e1
+            _sq(mark),
+            uint96(_sl(sb + Layout.SEAT_POSITIONS_WORD)),
+            _sl(sb + Layout.SEAT_LIQUIDITY_WORD),
+            uint8(_sl(sb) >> 168),
+            e0,
+            e1
         );
     }
 
     function testFuzz_gainCap_aGainNeverAboveFiveTimesTheRealFeeFraction(uint256 seed) public {
         (RefereeLens.Card memory k, int256 d, uint256 fees, uint256 gain, uint256 pay) = _edgeWorld(seed);
         if (d > 0) {
-            assertEq(k.flags & Layout.GAIN_BLOCK, 0);
+            assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
             assertLe(
                 uint256(d),
                 5 * FullMath.mulDiv(fees, 1e18, k.realValue) + 1,
@@ -215,7 +220,7 @@ contract RealArmTruthTest is RaceWorldBase {
         console2.log("fee gain and pay per share", gain, pay);
         console2.log("verdict", k.verdict);
         console2.logInt(k.cons);
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0, "a clean race");
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0, "a clean race");
         assertLe(pay, gain / 5 + gain / 100 + 1e6, "pay per share at most a fifth of the fee per share stayers gained");
     }
 }

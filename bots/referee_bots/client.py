@@ -9,11 +9,11 @@ from .tape import tick_of
 
 F_OPEN = 1
 F_LAPSE = 32768
-POOL_NS = 0x726566657265652e706f6f6c
-O_SEAT = 40
-STRIDE = 16
-S_ARM = 8
-ARM_TICK = 56
+POOL_NAMESPACE = 0x726566657265652e706f6f6c
+SEATS_WORD = 40
+SEAT_STRIDE = 16
+SEAT_COMMIT_WORD = 8
+COMMIT_TICK_SHIFT = 56
 EXECUTE_BAND_TICKS = 120
 
 
@@ -188,9 +188,9 @@ class VaultClient:
         return "guards refused"
 
     def commit_tick(self) -> int:
-        slot = int.from_bytes(Web3.keccak(self.cfg.pool_id + POOL_NS.to_bytes(32, "big")), "big") + O_SEAT + S_ARM
+        slot = int.from_bytes(Web3.keccak(self.cfg.pool_id + POOL_NAMESPACE.to_bytes(32, "big")), "big") + SEATS_WORD + SEAT_COMMIT_WORD
         word = self.chain.call(self.hook.get_function_by_signature("extsload(bytes32)")(slot.to_bytes(32, "big")))
-        tick = (int.from_bytes(word, "big") >> ARM_TICK) & 0xFFFFFF
+        tick = (int.from_bytes(word, "big") >> COMMIT_TICK_SHIFT) & 0xFFFFFF
         return tick - (1 << 24) if tick >= 1 << 23 else tick
 
     def block_timestamp(self, block: int) -> int:

@@ -211,7 +211,7 @@ contract MockArrakisModule is IUnlockCallback {
         (uint160 sp,,,) = poolManager.getSlot0(id);
         (uint128 l, uint256 g0, uint256 g1) =
             poolManager.getPositionInfo(id, address(this), r.tickLower, r.tickUpper, bytes32(0));
-        (p0, p1) = RangeMath.amounts(sp, r.tickLower, r.tickUpper, l);
+        (p0, p1) = RangeMath.amountsInRange(sp, r.tickLower, r.tickUpper, l);
         (uint256 i0, uint256 i1) = poolManager.getFeeGrowthInside(id, r.tickLower, r.tickUpper);
         unchecked {
             f0 = FullMath.mulDiv(i0 - g0, l, 1 << 128);

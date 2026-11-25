@@ -14,7 +14,7 @@ import {RefereeHook} from "../../src/RefereeHook.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {CreditMath} from "../../src/libraries/CreditMath.sol";
 import {RangeMath} from "../../src/libraries/RangeMath.sol";
-import {Snap} from "../../src/types/RefereeTypes.sol";
+import {Snapshot} from "../../src/types/RefereeTypes.sol";
 import {RefereeBase} from "../utils/RefereeBase.sol";
 
 contract UnitsTest is RefereeBase {
@@ -32,28 +32,28 @@ contract UnitsTest is RefereeBase {
         _seatAll(true, 2);
         _noise(5, 60, -1e16);
         own[1].setManagerFee(50_000);
-        Snap memory sn = reader.snapshot(hid, address(adapter), address(own[1]), address(own[1]));
-        assertEq(sn.n, 2);
-        assertEq(uint128(sn.live), cur[1][0].L);
-        assertEq(sn.live >> 128, cur[1][1].L);
+        Snapshot memory sn = reader.snapshot(hid, address(adapter), address(own[1]), address(own[1]));
+        assertEq(sn.count, 2);
+        assertEq(uint128(sn.liquidity), cur[1][0].L);
+        assertEq(sn.liquidity >> 128, cur[1][1].L);
         (uint256 f0, uint256 f1) = _ownerFees(1);
-        assertEq(sn.f0, f0, "uncollected fees from PoolManager");
-        assertEq(sn.f1, f1);
+        assertEq(sn.fees0, f0, "uncollected fees from PoolManager");
+        assertEq(sn.fees1, f1);
         (uint256 i0, uint256 i1) = own[1].idle(address(own[1]));
-        assertEq(sn.i0, i0);
-        assertEq(sn.i1, i1);
-        assertEq(sn.kept, 950_000);
-        assertEq(RangeMath.lo(sn.ticks, 0), cur[1][0].lo);
-        assertEq(RangeMath.hi(sn.ticks, 1), cur[1][1].hi);
+        assertEq(sn.idle0, i0);
+        assertEq(sn.idle1, i1);
+        assertEq(sn.keptPips, 950_000);
+        assertEq(RangeMath.lowerTick(sn.ticks, 0), cur[1][0].lo);
+        assertEq(RangeMath.upperTick(sn.ticks, 1), cur[1][1].hi);
     }
 
     function test_replay_emptySwapIsExact() public {
         ReplayIn memory w;
         w.stateSlot = uint256(keccak256(abi.encodePacked(PoolId.unwrap(hid), uint256(6))));
         (uint160 sp, int24 t, uint24 pf, uint24 lp) = manager.getSlot0(hid);
-        w.packed = uint256(sp) | (uint256(uint24(t)) << 160) | (uint256(lp) << 184) | (uint256(pf) << 208);
+        w.preSwap = uint256(sp) | (uint256(uint24(t)) << 160) | (uint256(lp) << 184) | (uint256(pf) << 208);
         w.slot0Post = uint256(sp) | (uint256(uint24(t)) << 160);
-        w.liquidityPre = manager.getLiquidity(hid);
+        w.liquidityBefore = manager.getLiquidity(hid);
         w.tickSpacing = 60;
         ReplayOut memory out = replay.replayCredit(w);
         assertTrue(out.exact, "an empty swap replays exactly");
@@ -65,9 +65,9 @@ contract UnitsTest is RefereeBase {
         ReplayIn memory w;
         w.stateSlot = uint256(keccak256(abi.encodePacked(PoolId.unwrap(hid), uint256(6))));
         (uint160 sp, int24 t,, uint24 lp) = manager.getSlot0(hid);
-        w.packed = uint256(sp) | (uint256(uint24(t)) << 160) | (uint256(lp) << 184) | (uint256(1) << 224);
+        w.preSwap = uint256(sp) | (uint256(uint24(t)) << 160) | (uint256(lp) << 184) | (uint256(1) << 224);
         w.slot0Post = uint256(TickMath.getSqrtPriceAtTick(t - 100)) | (uint256(uint24(t - 100)) << 160);
-        w.liquidityPre = manager.getLiquidity(hid);
+        w.liquidityBefore = manager.getLiquidity(hid);
         w.feeGrowthDelta = 12345;
         w.amountSpecified = -1e15;
         w.sqrtPriceLimit = TickMath.MIN_SQRT_PRICE + 1;
@@ -85,9 +85,9 @@ contract UnitsTest is RefereeBase {
 
     function testFuzz_rangeMath_encDecWithin2ToMinus71(uint256 x) public pure {
         x = bound(x, 0, type(uint128).max);
-        uint256 y = RangeMath.dec(RangeMath.enc(x));
+        uint256 y = RangeMath.unpackLiquidity(RangeMath.packLiquidity(x));
         assertLe(y, x);
-        if (x <= RangeMath.M72) assertEq(y, x, "exact below 2^72");
+        if (x <= RangeMath.MASK72) assertEq(y, x, "exact below 2^72");
         else assertLe(x - y, x >> 71);
     }
 
@@ -163,7 +163,11 @@ contract UnitsTest is RefereeBase {
         v.notifyHook();
         RefereeLens.Race memory r = lens.race(id, 0);
         assertEq(r.end - r.start, 600);
-        assertEq(r.flags & F_LL, F_LL, "the long window starts at open when H is under 4 hours");
+        assertEq(
+            r.flags & F_LONG_START_LATCHED,
+            F_LONG_START_LATCHED,
+            "the long window starts at open when H is under 4 hours"
+        );
         assertEq(lens.header(id).nextEvent, r.markStart);
         for (uint256 i; i < 6; i++) {
             _next(100);
@@ -177,13 +181,13 @@ contract UnitsTest is RefereeBase {
     }
 
     function test_creditMath_capBindsAboveOneAndAHalf() public pure {
-        (uint256 tw, uint256 cons,, bool thin) = CreditMath.bound(1e18, 75e16, 175e16, 1e18);
+        (uint256 tw, uint256 cons,, bool thin) = CreditMath.twinCredits(1e18, 75e16, 175e16, 1e18);
         assertTrue(thin, "path 1.75x the trade share: the cap binds");
         assertEq(cons, 75e16);
         assertEq(tw, uint256(1e18) * 75e16 / 175e16);
-        (,,, thin) = CreditMath.bound(1e18, 45e16, 145e16, 1e18);
+        (,,, thin) = CreditMath.twinCredits(1e18, 45e16, 145e16, 1e18);
         assertFalse(thin, "path 1.45x the trade share: inside the cap");
-        (tw, cons,, thin) = CreditMath.bound(3e18, 1, 3, 2);
+        (tw, cons,, thin) = CreditMath.twinCredits(3e18, 1, 3, 2);
         assertEq(cons, tw + tw / 2);
         assertFalse(thin, "exactly 1.5x with no rounding: inside the cap");
     }

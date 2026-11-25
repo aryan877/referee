@@ -104,13 +104,13 @@ contract HookTest is RefereeBase {
 
     function test_afterInitialize_prewritesRingAndRaceSlots() public view {
         uint256 B = _baseSlot();
-        bytes32[] memory s = new bytes32[](Layout.RING + 3 * Layout.R_SLOTS);
-        for (uint256 k; k < Layout.RING; k++) {
-            s[k] = bytes32(B + Layout.O_RING + k);
+        bytes32[] memory s = new bytes32[](Layout.RING_SIZE + 3 * Layout.RACE_WORDS);
+        for (uint256 k; k < Layout.RING_SIZE; k++) {
+            s[k] = bytes32(B + Layout.RING_WORD + k);
         }
         for (uint256 i; i < 3; i++) {
-            for (uint256 o; o < Layout.R_SLOTS; o++) {
-                s[Layout.RING + i * Layout.R_SLOTS + o] = bytes32(Layout.race(B, i) + o);
+            for (uint256 o; o < Layout.RACE_WORDS; o++) {
+                s[Layout.RING_SIZE + i * Layout.RACE_WORDS + o] = bytes32(Layout.raceSlot(B, i) + o);
             }
         }
         bytes32[] memory v = hook.extsload(s);
@@ -248,7 +248,7 @@ contract HookTest is RefereeBase {
     }
 
     function test_observation_ringWrapsAtItsSize() public {
-        for (uint256 k; k < Layout.RING + 2; k++) {
+        for (uint256 k; k < Layout.RING_SIZE + 2; k++) {
             _next(1);
             _sw(hkey, k % 2 == 0, -1e14);
         }
@@ -258,9 +258,9 @@ contract HookTest is RefereeBase {
     }
 
     function test_extsload_returnsRawWords() public view {
-        assertEq(address(uint160(_sl(_baseSlot() + Layout.O_CFG) >> 64)), address(own[0]));
+        assertEq(address(uint160(_sl(_baseSlot() + Layout.CONFIG_WORD) >> 64)), address(own[0]));
         bytes32[] memory s = new bytes32[](1);
-        s[0] = bytes32(_baseSlot() + Layout.O_CFG);
+        s[0] = bytes32(_baseSlot() + Layout.CONFIG_WORD);
         assertEq(hook.extsload(s)[0], hook.extsload(s[0]));
         assertEq(hook.extsload(s[0], 1)[0], hook.extsload(s[0]));
     }

@@ -30,15 +30,15 @@ contract TailPieceHarness is RefereeReplay {
 
     /// One piece of a tail over [lMin, lMax]: the replay's own crediting of it at the depth it picks.
     function piece(In memory p) external pure returns (Got memory) {
-        Arms memory a = _arms(p.ticks, 1, p.live, p.rh, 0, false);
-        _flush(Seg(1 << 96, 1 << 96, 0, p.lMin, p.lMax, p.g, _key(a, 0)), a, true);
+        Arms memory a = _seatArms(p.ticks, 1, p.live, p.rh, 0, false);
+        _creditPiece(Piece(1 << 96, 1 << 96, 0, p.lMin, p.lMax, p.g, _coverKey(a, 0)), a, true);
         return _got(a, p.lk);
     }
 
     /// A replayed step over the same price at the one depth `lMin`: a piece with no spread is that step.
     function step(In memory p) external pure returns (Got memory) {
-        Arms memory a = _arms(p.ticks, 1, p.live, p.rh, 0, false);
-        _flush(Seg(1 << 96, 1 << 96, 0, p.lMin, p.lMin, p.g, _key(a, 0)), a, true);
+        Arms memory a = _seatArms(p.ticks, 1, p.live, p.rh, 0, false);
+        _creditPiece(Piece(1 << 96, 1 << 96, 0, p.lMin, p.lMin, p.g, _coverKey(a, 0)), a, true);
         return _got(a, p.lk);
     }
 }

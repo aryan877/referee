@@ -102,17 +102,23 @@ contract RaceTest is RefereeBase {
         RefereeLens.Race memory r = lens.race(hid, 0);
         _at(r.end - 4 hours + 5);
         _sw(hkey, true, -1e16);
-        assertEq(_flags(0) & F_LL, F_LL, "4-hour latch by the first swap after it");
+        assertEq(_flags(0) & F_LONG_START_LATCHED, F_LONG_START_LATCHED, "4-hour latch by the first swap after it");
         _at(r.markStart + 5);
         _sw(hkey, true, -1e16);
-        assertEq(_flags(0) & F_LS, F_LS, "mark-start latched by the first swap after it");
+        assertEq(
+            _flags(0) & F_MARK_START_LATCHED, F_MARK_START_LATCHED, "mark-start latched by the first swap after it"
+        );
         assertEq(lens.header(hid).nextEvent, r.end - 5 minutes, "next, the short window's start");
         _noise(12, 120, -1e16);
         _at(r.end + 7);
         _sw(hkey, true, -2e16);
         uint256 fl = _flags(0);
         assertEq(fl & F_FROZEN, F_FROZEN, "frozen by the first swap after H");
-        assertEq(fl & Layout.F_LH, Layout.F_LH, "and the short window's start latched by the same swap");
+        assertEq(
+            fl & Layout.F_SHORT_START_LATCHED,
+            Layout.F_SHORT_START_LATCHED,
+            "and the short window's start latched by the same swap"
+        );
         assertEq(_racing(), 0, "frozen race leaves the racing mask");
         assertEq(lens.header(hid).open, 0);
         bytes32 credits = _credits0();
@@ -275,14 +281,16 @@ contract RaceTest is RefereeBase {
         for (uint256 k; k < reads.length; k++) {
             uint256 s = uint256(reads[k]);
             assertTrue(
-                s == B || s == B + Layout.O_ANCHOR || (s >= B + Layout.O_RING && s < B + Layout.O_RING + Layout.RING),
+                s == B || s == B + Layout.CHECKPOINT_WORD
+                    || (s >= B + Layout.RING_WORD && s < B + Layout.RING_WORD + Layout.RING_SIZE),
                 "reads header, anchor and ring only"
             );
         }
         for (uint256 k; k < writes.length; k++) {
             uint256 s = uint256(writes[k]);
             assertTrue(
-                s == B || s == B + Layout.O_ANCHOR || (s >= B + Layout.O_RING && s < B + Layout.O_RING + Layout.RING),
+                s == B || s == B + Layout.CHECKPOINT_WORD
+                    || (s >= B + Layout.RING_WORD && s < B + Layout.RING_WORD + Layout.RING_SIZE),
                 "writes header, anchor and ring only"
             );
         }

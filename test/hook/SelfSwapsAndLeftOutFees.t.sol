@@ -111,12 +111,12 @@ contract SelfSwapsAndLeftOutFeesTest is RefereeBase {
         _openRace(1, false);
         _noise(2, 60, -1e16);
         uint256 tl = lens.race(hid, 1).twinL[0];
-        uint256 idle = _sl(Layout.seat(_baseSlot(), 1) + Layout.S_IDLE);
+        uint256 idle = _sl(Layout.seatSlot(_baseSlot(), 1) + Layout.SEAT_IDLE_WORD);
         MockERC20(Currency.unwrap(currency1)).transfer(address(own[1]), 5e18);
         hook.sync(address(own[1]));
         assertEq(lens.race(hid, 1).twinL[0], tl, "the twin stays");
         assertEq(
-            _sl(Layout.seat(_baseSlot(), 1) + Layout.S_IDLE),
+            _sl(Layout.seatSlot(_baseSlot(), 1) + Layout.SEAT_IDLE_WORD),
             idle,
             "and the snapshot: a donation cannot count as a gain"
         );

@@ -36,7 +36,7 @@ contract VaultFactory {
     /// @notice The highest pool fee a vault may launch with, 60 bp: the execute guard's 0.6% cap then never sits inside
     ///         the pool's no-arbitrage band.
     uint24 public constant MAX_FEE = 6000;
-    uint256 internal constant T_LAUNCH = 0xfa01;
+    uint256 internal constant TS_LAUNCHING = 0xfa01;
 
     IPoolManager public immutable poolManager;
     VaultPlanner public immutable planner;
@@ -46,64 +46,71 @@ contract VaultFactory {
     address public hook;
     mapping(address => bool) public isVault;
 
-    constructor(IPoolManager pm, VaultPlanner p, bytes32 vaultCodeHash) {
-        poolManager = pm;
-        planner = p;
+    constructor(IPoolManager manager, VaultPlanner planner_, bytes32 vaultCodeHash) {
+        poolManager = manager;
+        planner = planner_;
         codeHash = vaultCodeHash;
         deployer = msg.sender;
     }
 
     /// @notice Deployer only, once: the one hook `create` launches on.
-    function pin(address h) external {
+    function pin(address hook_) external {
         if (msg.sender != deployer || hook != address(0)) revert BadHook();
-        hook = h;
+        hook = hook_;
     }
 
     /// @notice Deploys a vault curated by the caller from the pinned creation code and launches its pool in the same
     ///         call; a taken pool key reverts. The caller pays the seed (approved to this factory) and holds the shares.
-    function create(bytes calldata code, Params calldata p) external payable returns (ScoredVault v, uint256 shares) {
+    function create(bytes calldata code, Params calldata params)
+        external
+        payable
+        returns (ScoredVault vault, uint256 shares)
+    {
         if (keccak256(code) != codeHash) revert BadCode();
-        if (p.hook != hook) revert BadHook();
-        if (p.fee > MAX_FEE) revert FeeTooHigh();
-        address a =
-            Create2.deploy(0, keccak256(abi.encode(msg.sender, p)), abi.encodePacked(code, _args(msg.sender, p)));
-        isVault[a] = true;
-        v = ScoredVault(payable(a));
-        Transient.store(T_LAUNCH, uint256(uint160(a)));
-        shares = v.launch{value: msg.value}(msg.sender, p.sqrtPriceX96, p.tickLower, p.tickUpper, p.liquidity);
-        Transient.store(T_LAUNCH, 0);
-        emit Created(a, msg.sender, p.hook);
+        if (params.hook != hook) revert BadHook();
+        if (params.fee > MAX_FEE) revert FeeTooHigh();
+        address deployed = Create2.deploy(
+            0, keccak256(abi.encode(msg.sender, params)), abi.encodePacked(code, _args(msg.sender, params))
+        );
+        isVault[deployed] = true;
+        vault = ScoredVault(payable(deployed));
+        Transient.store(TS_LAUNCHING, uint256(uint160(deployed)));
+        shares = vault.launch{value: msg.value}(
+            msg.sender, params.sqrtPriceX96, params.tickLower, params.tickUpper, params.liquidity
+        );
+        Transient.store(TS_LAUNCHING, 0);
+        emit Created(deployed, msg.sender, params.hook);
     }
 
     /// @notice The launching vault only: moves its creator's seed from the creator, who approved this factory.
     function pull(address token, address from, address to, uint256 amount) external {
-        address l = address(uint160(Transient.load(T_LAUNCH)));
-        if (msg.sender != l || l == address(0)) revert NotLaunching();
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20Minimal.transferFrom, (from, to, amount)));
-        if (!ok || (r.length != 0 && !abi.decode(r, (bool))) || token.code.length == 0) revert TransferFailed();
+        address launching = address(uint160(Transient.load(TS_LAUNCHING)));
+        if (msg.sender != launching || launching == address(0)) revert NotLaunching();
+        (bool ok, bytes memory ret) = token.call(abi.encodeCall(IERC20Minimal.transferFrom, (from, to, amount)));
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool))) || token.code.length == 0) revert TransferFailed();
     }
 
     /// @notice The address `create` deploys for `curator` with these parameters.
-    function predict(address curator, bytes calldata code, Params calldata p) external view returns (address) {
+    function predict(address curator, bytes calldata code, Params calldata params) external view returns (address) {
         return Create2.computeAddress(
-            keccak256(abi.encode(curator, p)), keccak256(abi.encodePacked(code, _args(curator, p)))
+            keccak256(abi.encode(curator, params)), keccak256(abi.encodePacked(code, _args(curator, params)))
         );
     }
 
-    function _args(address curator, Params memory p) internal view returns (bytes memory) {
+    function _args(address curator, Params memory params) internal view returns (bytes memory) {
         return abi.encode(
             ScoredVault.Config({
                 poolManager: poolManager,
-                hook: p.hook,
+                hook: params.hook,
                 planner: planner,
                 curator: curator,
-                currency0: p.currency0,
-                currency1: p.currency1,
-                fee: p.fee,
-                tickSpacing: p.tickSpacing,
-                horizon: p.horizon,
-                markWindow: p.markWindow,
-                maxWidth: p.maxWidth
+                currency0: params.currency0,
+                currency1: params.currency1,
+                fee: params.fee,
+                tickSpacing: params.tickSpacing,
+                horizon: params.horizon,
+                markWindow: params.markWindow,
+                maxWidth: params.maxWidth
             })
         );
     }

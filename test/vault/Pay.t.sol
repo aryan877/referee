@@ -35,7 +35,9 @@ contract PayTest is VaultBase {
 
     function _setCum(ScoredVault v, int256 cum) internal {
         vm.store(
-            address(hook), bytes32(Layout.series(address(v))), bytes32(Layout.ALLOC | uint256(uint120(int120(cum))))
+            address(hook),
+            bytes32(Layout.seriesSlot(address(v))),
+            bytes32(Layout.KEEP_WARM | uint256(uint120(int120(cum))))
         );
     }
 
@@ -75,7 +77,7 @@ contract PayTest is VaultBase {
     function _lifeWin() internal returns (Life memory x) {
         x.w = _winRace();
         assertEq(x.w.verdict, Layout.WIN);
-        assertEq(x.w.flags & Layout.GAIN_BLOCK, 0, "a clean win");
+        assertEq(x.w.flags & Layout.GAIN_BLOCKING_FLAGS, 0, "a clean win");
         assertGt(x.w.cons, 0);
         (int256 cum, int256 mk) = lens.series(address(vault));
         assertGt(cum, 0);
@@ -288,7 +290,7 @@ contract PayTest is VaultBase {
         hook.settle(address(vault));
         RefereeLens.Card memory c = lens.card(address(vault), lens.cards(address(vault)) - 1);
         assertGt(c.cons, 0);
-        assertEq(c.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(c.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         uint256 snap = vm.snapshotState();
         _next(12);
         vault.accrue();

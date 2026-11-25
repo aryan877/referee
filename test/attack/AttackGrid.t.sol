@@ -106,7 +106,7 @@ contract AttackGridTest is AttackBase {
     function _realFee(uint160 p) internal view returns (uint256) {
         (uint256 f0, uint256 f1) = lens.realFees(hid, 0);
         (uint256 x0, uint256 x1) = lens.excludedFees(hid, 0);
-        return RangeMath.value1(f0 > x0 ? f0 - x0 : 0, f1 > x1 ? f1 - x1 : 0, p);
+        return RangeMath.valueInToken1(f0 > x0 ? f0 - x0 : 0, f1 > x1 ? f1 - x1 : 0, p);
     }
 
     function _finish(int24 t0, Out memory o, bool restore) internal {

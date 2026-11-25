@@ -39,7 +39,7 @@ contract FlagsTest is RefereeBase {
         assertEq(c.verdict, Layout.WIN);
         assertGt(c.cons, 0);
         assertGe(c.trade, c.cons);
-        assertEq(c.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(c.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         (int256 cum, int256 mk) = lens.series(address(own[0]));
         assertGt(cum, 0);
         assertLe(cum, c.cons, "a clean win adds at most its conservative result");
@@ -133,7 +133,7 @@ contract FlagsTest is RefereeBase {
         assertLe(xf - xf0, 16, "and leaves out only the rounding between that and the tail's pieces");
         (uint256 l0, uint256 l1) = lens.leftOutCredit(hid, 0);
         assertEq(l0 + l1, 0, "no piece of this tail is thin, so none enters the left-out rule");
-        assertEq(Layout.GAIN_BLOCK & F_APPROX, 0, "APPROX alone never blocks a gain");
+        assertEq(Layout.GAIN_BLOCKING_FLAGS & F_APPROX, 0, "APPROX alone never blocks a gain");
     }
 
     function test_approx_doesNotFireAtFourCrossings() public {
@@ -249,21 +249,25 @@ contract FlagsTest is RefereeBase {
         int256 t0 = _tick(hid);
         _at(sh - 100);
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(360));
-        assertEq(_flags(0) & Layout.F_LH, 0, "not due before H - sw");
+        assertEq(_flags(0) & Layout.F_SHORT_START_LATCHED, 0, "not due before H - sw");
         _at(sh + 50);
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(420));
-        assertEq(_flags(0) & Layout.F_LH, Layout.F_LH, "latched by the first swap at or after H - sw");
-        uint256 w = _sl(Layout.race(_baseSlot(), 0) + Layout.R_LATCH);
+        assertEq(
+            _flags(0) & Layout.F_SHORT_START_LATCHED,
+            Layout.F_SHORT_START_LATCHED,
+            "latched by the first swap at or after H - sw"
+        );
+        uint256 w = _sl(Layout.raceSlot(_baseSlot(), 0) + Layout.RACE_LATCH_WORD);
         int256 d;
         unchecked {
-            d = int256(int56(uint56((w >> Layout.LATCH_H) - w)));
+            d = int256(int56(uint56((w >> Layout.LATCH_SHORT_SHIFT) - w)));
         }
         assertEq(
             d, t0 * int256(sh - 100 - r.markStart) + 360 * 100, "the tick cumulative at H - sw, from the mark start"
         );
         (uint256 cs,,,,, uint256 ch) = lens.latches(hid, 0);
         assertEq(cs, uint56(w), "the lens returns the mark start's latch");
-        assertEq(ch, uint56(w >> Layout.LATCH_H), "and the short window's");
+        assertEq(ch, uint56(w >> Layout.LATCH_SHORT_SHIFT), "and the short window's");
     }
 
     function test_mark_thirtyMinuteFarFromFourHour() public {

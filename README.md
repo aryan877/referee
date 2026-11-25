@@ -24,8 +24,8 @@ Real curators: an off-chain replay scored 24,386 range moves by 85 Arrakis vault
 
 ## Ten minutes in the code
 
-1. [`src/RefereeHook.sol`](src/RefereeHook.sol): `getHookPermissions` (line 101) sets `afterInitialize` (173), `beforeDonate` (230), `beforeSwap` (239) and `afterSwap` (262); the last two are what happens on every swap. Two minutes.
-2. [`src/libraries/CreditMath.sol`](src/libraries/CreditMath.sol): `bound`, the twin's two credits and the 1.5x cap. One minute.
+1. [`src/RefereeHook.sol`](src/RefereeHook.sol): `getHookPermissions` (line 114) sets `afterInitialize` (168), `beforeDonate` (231), `beforeSwap` (240) and `afterSwap` (271); the last two are what happens on every swap. Two minutes.
+2. [`src/libraries/CreditMath.sol`](src/libraries/CreditMath.sol): `twinCredits`, the twin's two credits and the 1.5x cap. One minute.
 3. [`src/libraries/ScoreLib.sol`](src/libraries/ScoreLib.sol): `verdict`, win, loss and no call, and where a gain is blocked. One minute.
 4. [`test/differential/TwinEqualsMirrorLP.t.sol`](test/differential/TwinEqualsMirrorLP.t.sol): the twin against a real LP in a hookless mirror pool. Two minutes.
 5. [`test/differential/ShadowFixture.t.sol`](test/differential/ShadowFixture.t.sol): a naive shadow against the twin on the same wash. One minute.

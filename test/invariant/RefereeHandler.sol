@@ -154,9 +154,9 @@ contract RefereeHandler is Test {
 
     function _snapWords() internal view returns (uint256 a, uint256 b) {
         bytes32[] memory s = new bytes32[](2);
-        uint256 sb = Layout.seat(Layout.base(PoolId.unwrap(id)), 0);
-        s[0] = bytes32(sb + Layout.S_SNAP);
-        s[1] = bytes32(sb + Layout.S_LIVE);
+        uint256 sb = Layout.seatSlot(Layout.poolSlot(PoolId.unwrap(id)), 0);
+        s[0] = bytes32(sb + Layout.SEAT_POSITIONS_WORD);
+        s[1] = bytes32(sb + Layout.SEAT_LIQUIDITY_WORD);
         bytes32[] memory v = hook.extsload(s);
         return (uint256(v[0]), uint256(v[1]));
     }
@@ -338,7 +338,7 @@ contract RefereeHandler is Test {
     }
 
     function _loss() internal {
-        uint256 s = Layout.series(address(vault));
+        uint256 s = Layout.seriesSlot(address(vault));
         uint256 v = uint256(vm.load(address(hook), bytes32(s)));
         int256 cum = int120(uint120(v));
         vm.store(address(hook), bytes32(s), bytes32((v >> 120 << 120) | uint256(uint120(int120(cum - 1e16)))));
@@ -625,7 +625,7 @@ contract RefereeHandler is Test {
             ScoredVault.Position memory p = vault.position(k);
             if (p.liquidity == 0) continue;
             (uint256 a0, uint256 a1) =
-                RangeMath.amounts(sp, p.tickLower, p.tickUpper, uint128(FullMath.mulDiv(p.liquidity, shares, s)));
+                RangeMath.amountsInRange(sp, p.tickLower, p.tickUpper, uint128(FullMath.mulDiv(p.liquidity, shares, s)));
             (uint128 l, uint256 g0, uint256 g1) =
                 pm.getPositionInfo(id, address(vault), p.tickLower, p.tickUpper, bytes32(k));
             (uint256 i0, uint256 i1) = pm.getFeeGrowthInside(id, p.tickLower, p.tickUpper);
@@ -668,9 +668,11 @@ contract RefereeHandler is Test {
 
     function _closedGain(int256 delta) internal {
         uint160 p = TickMath.getSqrtPriceAtTick(lens.race(id, 0).centre);
-        uint256 fiveFees = RangeMath.value1(5 * (preLanes[0] - preLanes[2]), 5 * (preLanes[1] - preLanes[3]), p);
+        uint256 fiveFees = RangeMath.valueInToken1(5 * (preLanes[0] - preLanes[2]), 5 * (preLanes[1] - preLanes[3]), p);
         (uint256 a, uint256 b) = _snapWords();
-        uint256 idle = uint256(hook.extsload(bytes32(Layout.seat(Layout.base(PoolId.unwrap(id)), 0) + Layout.S_IDLE)));
+        uint256 idle = uint256(
+            hook.extsload(bytes32(Layout.seatSlot(Layout.poolSlot(PoolId.unwrap(id)), 0) + Layout.SEAT_IDLE_WORD))
+        );
         uint256 d = RangeMath.valueAt(
             p,
             uint96(a),
@@ -716,12 +718,12 @@ contract RefereeHandler is Test {
             _closedGain(delta);
             calls["gain"]++;
         }
-        bool clean = verdict == Layout.WIN && flags & Layout.GAIN_BLOCK == 0;
+        bool clean = verdict == Layout.WIN && flags & Layout.GAIN_BLOCKING_FLAGS == 0;
         if (delta > 0 && (!clean || delta > cons)) flaggedGain++;
         if (delta < 0 && delta != cons) flaggedGain++;
         if (flags & Layout.F_VOID != 0 && (delta != 0 || verdict != Layout.NO_CALL)) flaggedGain++;
         if (clean) calls["cleanWin"]++;
-        if (flags & Layout.GAIN_BLOCK != 0) calls["flagged"]++;
+        if (flags & Layout.GAIN_BLOCKING_FLAGS != 0) calls["flagged"]++;
     }
 
     function _cards(address o) internal {

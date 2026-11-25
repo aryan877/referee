@@ -20,9 +20,9 @@ import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {IRefereeVault} from "./interfaces/IRefereeVault.sol";
 import {IVaultFactory} from "./interfaces/IVaultFactory.sol";
 import {IPositionAdapter, IOperatorApproval} from "./interfaces/IPositionAdapter.sol";
-import {Layout as L} from "./libraries/Layout.sol";
+import {Layout} from "./libraries/Layout.sol";
 import {Transient} from "./libraries/Transient.sol";
-import {RangeMath as M} from "./libraries/RangeMath.sol";
+import {RangeMath} from "./libraries/RangeMath.sol";
 import {CreditMath} from "./libraries/CreditMath.sol";
 import {RaceLib} from "./libraries/RaceLib.sol";
 import {RefereeReplay} from "./RefereeReplay.sol";
@@ -77,13 +77,13 @@ contract RefereeHook is BaseHook, Extsload {
         int256 delta
     );
 
-    uint256 internal constant T_PRE = 0x7e01;
-    uint256 internal constant T_L = 0x7e02;
-    uint256 internal constant T_G = 0x7e03;
-    uint256 internal constant T_B = 0x7e04;
-    uint256 internal constant T_SS = 0x7e05;
-    uint256 internal constant T_SEAT = 0x7e10;
-    uint256 internal constant T_IN = 0x7e20;
+    uint256 internal constant TS_PRESWAP = 0x7e01;
+    uint256 internal constant TS_LIQUIDITY = 0x7e02;
+    uint256 internal constant TS_FEE_GROWTH = 0x7e03;
+    uint256 internal constant TS_POOL = 0x7e04;
+    uint256 internal constant TS_STATE_SLOT = 0x7e05;
+    uint256 internal constant TS_SEAT_LIQUIDITY = 0x7e10;
+    uint256 internal constant TS_GROWTH_INSIDE = 0x7e20;
     bytes4 internal constant EXTSLOAD_SLOTS = bytes4(keccak256("extsload(bytes32[])"));
 
     RefereeReplay public immutable replay;
@@ -93,15 +93,21 @@ contract RefereeHook is BaseHook, Extsload {
     address public immutable positionManager;
     IVaultFactory public immutable factory;
 
-    constructor(IPoolManager pm, RefereeReplay rep, RefereeReader rd, address a, address pa, IVaultFactory f)
-        BaseHook(pm)
-    {
-        replay = rep;
-        reader = rd;
-        adapter = a;
-        positionAdapter = pa;
-        positionManager = pa == address(0) ? address(0) : IPositionAdapter(pa).positionManager();
-        factory = f;
+    constructor(
+        IPoolManager manager,
+        RefereeReplay replay_,
+        RefereeReader reader_,
+        address adapter_,
+        address positionAdapter_,
+        IVaultFactory factory_
+    ) BaseHook(manager) {
+        replay = replay_;
+        reader = reader_;
+        adapter = adapter_;
+        positionAdapter = positionAdapter_;
+        positionManager =
+            positionAdapter_ == address(0) ? address(0) : IPositionAdapter(positionAdapter_).positionManager();
+        factory = factory_;
     }
 
     /// @notice The four callbacks the referee uses: pool initialize, each swap's before and after, and a donate refusal.
@@ -124,30 +130,38 @@ contract RefereeHook is BaseHook, Extsload {
         });
     }
 
-    function _posSlot(uint256 ss, address o, uint256 s1, uint256 k) internal pure returns (uint256 s) {
-        bytes32 key =
-            Position.calculatePositionKey(o, M.lo(s1, k), M.hi(s1, k), bytes32(uint256(uint48(s1 >> (96 + 48 * k)))));
-        s = L.mapSlot(key, ss + StateLibrary.POSITIONS_OFFSET);
+    function _positionSlot(uint256 stateSlot, address owner, uint256 positionsWord, uint256 k)
+        internal
+        pure
+        returns (uint256 slot)
+    {
+        bytes32 key = Position.calculatePositionKey(
+            owner,
+            RangeMath.lowerTick(positionsWord, k),
+            RangeMath.upperTick(positionsWord, k),
+            bytes32(uint256(uint48(positionsWord >> (96 + 48 * k))))
+        );
+        slot = Layout.mapSlot(key, stateSlot + StateLibrary.POSITIONS_OFFSET);
     }
 
-    /// @dev One `extsload(bytes32[])` that reads the slots in `v` and writes the words back into `v`: reusing its
+    /// @dev One `extsload(bytes32[])` that reads the slots in `words` and writes the words back into `words`: reusing its
     ///      memory for the call and the result saves the ABI copies on the two reads of every racing swap.
-    function _extsloadBatch(uint256[] memory v) internal view {
-        address pm = address(poolManager);
-        bytes4 sel = EXTSLOAD_SLOTS;
+    function _readManager(uint256[] memory words) internal view {
+        address manager = address(poolManager);
+        bytes4 selector = EXTSLOAD_SLOTS;
         assembly ("memory-safe") {
-            let n := mload(v)
+            let n := mload(words)
             let ptr := mload(0x40)
-            mstore(ptr, sel)
+            mstore(ptr, selector)
             mstore(add(ptr, 0x04), 0x20)
             let len := shl(5, add(n, 1))
-            mcopy(add(ptr, 0x24), v, len)
-            if iszero(staticcall(gas(), pm, ptr, add(0x24, len), ptr, add(0x40, shl(5, n)))) { revert(0, 0) }
-            mcopy(add(v, 0x20), add(ptr, 0x40), shl(5, n))
+            mcopy(add(ptr, 0x24), words, len)
+            if iszero(staticcall(gas(), manager, ptr, add(0x24, len), ptr, add(0x40, shl(5, n)))) { revert(0, 0) }
+            mcopy(add(words, 0x20), add(ptr, 0x40), shl(5, n))
         }
     }
 
-    function _noLock() internal view {
+    function _requireLocked() internal view {
         if (poolManager.isUnlocked()) revert Unlocked();
     }
 
@@ -158,46 +172,57 @@ contract RefereeHook is BaseHook, Extsload {
     {
         if (key.fee.isDynamicFee()) revert InvalidConfig();
         if (!factory.isVault(sender)) revert NotVault();
-        (address curator, uint32 hz, uint32 mw) = IRefereeVault(sender).refereeConfig();
-        if (curator == address(0) || !L.validWindows(hz, mw)) revert InvalidConfig();
+        (address curator, uint32 horizon, uint32 markWindow) = IRefereeVault(sender).refereeConfig();
+        if (curator == address(0) || !Layout.validWindows(horizon, markWindow)) revert InvalidConfig();
         PoolId id = key.toId();
-        uint256 base = L.base(PoolId.unwrap(id));
-        _index(sender, id);
-        L.store(
-            base + L.O_CFG,
-            uint256(hz) | (uint256(mw) << L.CFG_MARK) | (uint256(uint160(sender)) << L.CFG_VAULT)
-                | (uint256(uint24(key.tickSpacing)) << L.CFG_SPACING)
+        uint256 pool = Layout.poolSlot(PoolId.unwrap(id));
+        _indexOwner(sender, id);
+        Layout.store(
+            pool + Layout.CONFIG_WORD,
+            uint256(horizon) | (uint256(markWindow) << Layout.CONFIG_MARK_WINDOW_SHIFT)
+                | (uint256(uint160(sender)) << Layout.CONFIG_VAULT_SHIFT)
+                | (uint256(uint24(key.tickSpacing)) << Layout.CONFIG_SPACING_SHIFT)
         );
-        _prime(sender);
-        L.store(
-            base + L.O_RING,
-            uint256(uint40(block.number)) | (uint256(sqrtPriceX96) << L.RING_SQRT)
-                | (uint256(uint32(block.timestamp)) << L.RING_TIME) | (uint256(uint24(tick)) << L.RING_TICK)
+        _initRecords(sender);
+        Layout.store(
+            pool + Layout.RING_WORD,
+            uint256(uint40(block.number)) | (uint256(sqrtPriceX96) << Layout.RING_SQRT_PRICE_SHIFT)
+                | (uint256(uint32(block.timestamp)) << Layout.RING_TIME_SHIFT)
+                | (uint256(uint24(tick)) << Layout.RING_TICK_SHIFT)
         );
-        for (uint256 k = 1; k < L.RING; k++) {
-            L.store(base + L.O_RING + k, L.ALLOC);
+        for (uint256 k = 1; k < Layout.RING_SIZE; k++) {
+            Layout.store(pool + Layout.RING_WORD + k, Layout.KEEP_WARM);
         }
-        L.store(
-            base + L.O_ANCHOR,
-            (uint256(uint40(block.timestamp)) << L.ANCHOR_TIME)
-                | (uint256(uint40(block.timestamp)) << (L.ANCHOR_OLDER + L.ANCHOR_TIME))
+        Layout.store(
+            pool + Layout.CHECKPOINT_WORD,
+            (uint256(uint40(block.timestamp)) << Layout.CHECKPOINT_TIME_SHIFT)
+                | (uint256(uint40(block.timestamp)) << (Layout.CHECKPOINT_OLDER_SHIFT + Layout.CHECKPOINT_TIME_SHIFT))
         );
-        for (uint256 i; i < L.K; i++) {
-            uint256 rb = L.race(base, i);
-            for (uint256 o; o < L.R_SLOTS; o++) {
-                L.store(rb + o, (o >= L.R_TG && o < L.R_LATCH) ? 1 : L.ALLOC);
+        for (uint256 i; i < Layout.SEATS; i++) {
+            uint256 race = Layout.raceSlot(pool, i);
+            for (uint256 word; word < Layout.RACE_WORDS; word++) {
+                Layout.store(
+                    race + word,
+                    (word >= Layout.RACE_TWIN_GROWTH_WORD && word < Layout.RACE_LATCH_WORD) ? 1 : Layout.KEEP_WARM
+                );
             }
         }
-        uint256 sb = L.seat(base, 0);
-        L.store(
-            sb, uint256(uint160(sender)) | (uint256(1e6) << L.S0_KEPT) | (uint256(uint40(block.number)) << L.S0_ENROL)
+        uint256 seat = Layout.seatSlot(pool, 0);
+        Layout.store(
+            seat,
+            uint256(uint160(sender)) | (uint256(1e6) << Layout.SEAT_KEPT_PIPS_SHIFT)
+                | (uint256(uint40(block.number)) << Layout.SEAT_ENROL_BLOCK_SHIFT)
         );
-        L.store(sb + L.S_SEASON, L.ALLOC | (uint256(uint40(block.timestamp)) << L.SEASON_SINCE));
-        L.store(sb + L.S_ARM, L.ALLOC);
-        L.store(
-            base,
-            uint256(uint40(block.timestamp)) | (uint256(uint24(tick)) << L.H_OBSTICK) | (L.M40 << L.H_NEXT)
-                | (uint256(uint32(block.number)) << L.H_OBSB)
+        Layout.store(
+            seat + Layout.SEAT_SEASON_WORD,
+            Layout.KEEP_WARM | (uint256(uint40(block.timestamp)) << Layout.SEASON_HELD_SINCE_SHIFT)
+        );
+        Layout.store(seat + Layout.SEAT_COMMIT_WORD, Layout.KEEP_WARM);
+        Layout.store(
+            pool,
+            uint256(uint40(block.timestamp)) | (uint256(uint24(tick)) << Layout.HEADER_BLOCK_OPEN_TICK_SHIFT)
+                | (Layout.MASK40 << Layout.HEADER_NEXT_EVENT_SHIFT)
+                | (uint256(uint32(block.number)) << Layout.HEADER_BLOCK_SHIFT)
         );
         emit Seated(id, 0, sender, block.number);
         return this.afterInitialize.selector;
@@ -218,22 +243,27 @@ contract RefereeHook is BaseHook, Extsload {
         returns (bytes4, BeforeSwapDelta, uint24)
     {
         PoolId id = key.toId();
-        uint256 base = L.base(PoolId.unwrap(id));
-        uint256 h = L.load(base);
-        bool nb = uint32(h >> L.H_OBSB) != uint32(block.number);
-        if (nb && (h >> L.H_ARM) & 1 != 0 && uint32(block.number) >= uint32(h >> L.H_LB)) {
-            RaceLib.openDueLapse(_ctx(), id, base);
-            h = L.load(base);
+        uint256 pool = Layout.poolSlot(PoolId.unwrap(id));
+        uint256 header = Layout.load(pool);
+        bool newBlock = uint32(header >> Layout.HEADER_BLOCK_SHIFT) != uint32(block.number);
+        if (
+            newBlock && (header >> Layout.HEADER_LAPSE_ARMED_SHIFT) & 1 != 0
+                && uint32(block.number) >= uint32(header >> Layout.HEADER_LAPSE_BLOCK_SHIFT)
+        ) {
+            RaceLib.openDueLapse(_raceContext(), id, pool);
+            header = Layout.load(pool);
         }
-        if (uint8(h >> L.H_RACING) != 0) {
-            _pre(base, h, id, sender, params.zeroForOne, nb);
-        } else if (nb) {
+        if (uint8(header >> Layout.HEADER_RACING_SHIFT) != 0) {
+            _beforeRacingSwap(pool, header, id, sender, params.zeroForOne, newBlock);
+        } else if (newBlock) {
             uint256[] memory words = new uint256[](1);
             words[0] = uint256(StateLibrary._getPoolStateSlot(id));
-            _extsloadBatch(words);
-            uint256 s0w = words[0];
-            if (block.timestamp >= uint40(h >> L.H_NEXT)) h = _events(base, h, s0w);
-            L.store(base, _observe(base, h, s0w));
+            _readManager(words);
+            uint256 slot0Word = words[0];
+            if (block.timestamp >= uint40(header >> Layout.HEADER_NEXT_EVENT_SHIFT)) {
+                header = _runDueEvents(pool, header, slot0Word);
+            }
+            Layout.store(pool, _recordBlockOpen(pool, header, slot0Word));
         }
         return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, 0);
     }
@@ -243,458 +273,556 @@ contract RefereeHook is BaseHook, Extsload {
         override
         returns (bytes4, int128)
     {
-        uint256 packed = Transient.load(T_PRE);
+        uint256 packed = Transient.load(TS_PRESWAP);
         if (packed != 0) {
-            Transient.store(T_PRE, 0);
-            _post(key, params, packed);
+            Transient.store(TS_PRESWAP, 0);
+            _afterRacingSwap(key, params, packed);
         }
         return (this.afterSwap.selector, 0);
     }
 
     struct PreSwap {
-        uint256 base;
-        uint256 h;
+        uint256 pool;
+        uint256 header;
         uint256 racing;
         uint256 twinOff;
-        uint256 scaled;
+        uint256 rescaled;
         address sender;
-        uint256 orig;
+        uint256 racingAtStart;
         uint256[3] seatWord;
         uint256[3] positionsWord;
     }
 
-    function _pre(uint256 base, uint256 h, PoolId id, address sender, bool zfo, bool nb) internal {
-        PreSwap memory g;
-        (g.base, g.h, g.racing, g.sender) = (base, h, uint8(h >> L.H_RACING), sender);
-        uint256 ss = uint256(StateLibrary._getPoolStateSlot(id));
-        uint256[] memory v = _gather(g, ss, zfo);
-        _extsloadBatch(v);
-        uint256 s0w = v[0];
-        g.orig = g.racing;
-        if (nb) {
-            if (block.timestamp >= uint40(g.h >> L.H_NEXT)) {
-                g.h = _events(base, g.h, s0w);
-                g.racing = uint8(g.h >> L.H_RACING);
+    function _beforeRacingSwap(uint256 pool, uint256 header, PoolId id, address sender, bool zeroForOne, bool newBlock)
+        internal
+    {
+        PreSwap memory pre;
+        (pre.pool, pre.header, pre.racing, pre.sender) =
+            (pool, header, uint8(header >> Layout.HEADER_RACING_SHIFT), sender);
+        uint256 stateSlot = uint256(StateLibrary._getPoolStateSlot(id));
+        uint256[] memory words = _slotsToRead(pre, stateSlot, zeroForOne);
+        _readManager(words);
+        uint256 slot0Word = words[0];
+        pre.racingAtStart = pre.racing;
+        if (newBlock) {
+            if (block.timestamp >= uint40(pre.header >> Layout.HEADER_NEXT_EVENT_SHIFT)) {
+                pre.header = _runDueEvents(pool, pre.header, slot0Word);
+                pre.racing = uint8(pre.header >> Layout.HEADER_RACING_SHIFT);
             }
-            g.h = _observe(base, g.h, s0w);
+            pre.header = _recordBlockOpen(pool, pre.header, slot0Word);
         }
-        _seats(g, v);
-        if (g.racing != 0) _save(g, s0w, zfo, v[1], v[2], ss);
-        if (nb || g.h != h) L.store(base, g.h);
+        _checkSeats(pre, words);
+        if (pre.racing != 0) _stashPreSwap(pre, slot0Word, zeroForOne, words[1], words[2], stateSlot);
+        if (newBlock || pre.header != header) Layout.store(pool, pre.header);
     }
 
-    function _seats(PreSwap memory g, uint256[] memory v) internal {
-        uint256 idx = 3;
-        uint256 out = v.length;
-        for (uint256 i; i < L.K; i++) {
-            if ((g.orig >> i) & 1 != 0) out -= 2 * uint8(g.seatWord[i] >> L.S0_POSITIONS);
+    function _checkSeats(PreSwap memory pre, uint256[] memory words) internal {
+        uint256 liquidityAt = 3;
+        uint256 ticksAt = words.length;
+        for (uint256 i; i < Layout.SEATS; i++) {
+            if ((pre.racingAtStart >> i) & 1 != 0) {
+                ticksAt -= 2 * uint8(pre.seatWord[i] >> Layout.SEAT_POSITION_COUNT_SHIFT);
+            }
         }
-        int24 tick = Slot0.wrap(bytes32(v[0])).tick();
-        for (uint256 i; i < L.K; i++) {
-            if ((g.orig >> i) & 1 == 0) continue;
-            uint256 np = uint8(g.seatWord[i] >> L.S0_POSITIONS);
-            if ((g.racing >> i) & 1 != 0) {
-                _seatPre(g, i, _livePacked(v, idx, np), np);
-                uint256 s1 = g.positionsWord[i];
-                for (uint256 k; k < np; k++) {
-                    uint256 gi = CreditMath.growthInside(
-                        tick, M.lo(s1, k), M.hi(s1, k), v[out + 2 * k], v[out + 2 * k + 1], v[1]
+        int24 tick = Slot0.wrap(bytes32(words[0])).tick();
+        for (uint256 i; i < Layout.SEATS; i++) {
+            if ((pre.racingAtStart >> i) & 1 == 0) continue;
+            uint256 count = uint8(pre.seatWord[i] >> Layout.SEAT_POSITION_COUNT_SHIFT);
+            if ((pre.racing >> i) & 1 != 0) {
+                _checkSeat(pre, i, _packedLiquidity(words, liquidityAt, count), count);
+                uint256 positionsWord = pre.positionsWord[i];
+                for (uint256 k; k < count; k++) {
+                    uint256 growthInside = CreditMath.growthInside(
+                        tick,
+                        RangeMath.lowerTick(positionsWord, k),
+                        RangeMath.upperTick(positionsWord, k),
+                        words[ticksAt + 2 * k],
+                        words[ticksAt + 2 * k + 1],
+                        words[1]
                     );
-                    Transient.store(T_IN + 2 * i + k, gi);
+                    Transient.store(TS_GROWTH_INSIDE + 2 * i + k, growthInside);
                 }
             }
-            idx += np;
-            out += 2 * np;
+            liquidityAt += count;
+            ticksAt += 2 * count;
         }
     }
 
-    function _livePacked(uint256[] memory v, uint256 at, uint256 np) internal pure returns (uint256 live) {
-        if (np > 0) live = uint128(v[at]);
-        if (np > 1) live |= uint256(uint128(v[at + 1])) << 128;
+    function _packedLiquidity(uint256[] memory words, uint256 at, uint256 count)
+        internal
+        pure
+        returns (uint256 liquidity)
+    {
+        if (count > 0) liquidity = uint128(words[at]);
+        if (count > 1) liquidity |= uint256(uint128(words[at + 1])) << 128;
     }
 
-    function _gather(PreSwap memory g, uint256 ss, bool zfo) internal view returns (uint256[] memory v) {
-        uint256 n = 3;
+    function _slotsToRead(PreSwap memory pre, uint256 stateSlot, bool zeroForOne)
+        internal
+        view
+        returns (uint256[] memory slots)
+    {
+        uint256 count = 3;
         unchecked {
-            for (uint256 i; i < L.K; i++) {
-                if ((g.racing >> i) & 1 == 0) continue;
-                uint256 sb = L.seat(g.base, i);
-                uint256 a = L.load(sb);
-                g.seatWord[i] = a;
-                g.positionsWord[i] = L.load(sb + L.S_SNAP);
-                n += 3 * uint8(a >> L.S0_POSITIONS);
+            for (uint256 i; i < Layout.SEATS; i++) {
+                if ((pre.racing >> i) & 1 == 0) continue;
+                uint256 seat = Layout.seatSlot(pre.pool, i);
+                uint256 seatWord = Layout.load(seat);
+                pre.seatWord[i] = seatWord;
+                pre.positionsWord[i] = Layout.load(seat + Layout.SEAT_POSITIONS_WORD);
+                count += 3 * uint8(seatWord >> Layout.SEAT_POSITION_COUNT_SHIFT);
             }
-            v = new uint256[](n);
-            v[0] = ss;
-            v[1] = _feeGrowthSlot(ss, zfo);
-            v[2] = ss + StateLibrary.LIQUIDITY_OFFSET;
-            uint256 idx = 3;
-            for (uint256 i; i < L.K; i++) {
-                if ((g.racing >> i) & 1 == 0) continue;
-                uint256 s0 = g.seatWord[i];
-                uint256 np = uint8(s0 >> L.S0_POSITIONS);
-                for (uint256 k; k < np; k++) {
-                    v[idx++] = _posSlot(ss, _heldBy(s0), g.positionsWord[i], k);
+            slots = new uint256[](count);
+            slots[0] = stateSlot;
+            slots[1] = _feeGrowthSlot(stateSlot, zeroForOne);
+            slots[2] = stateSlot + StateLibrary.LIQUIDITY_OFFSET;
+            uint256 at = 3;
+            for (uint256 i; i < Layout.SEATS; i++) {
+                if ((pre.racing >> i) & 1 == 0) continue;
+                uint256 seatWord = pre.seatWord[i];
+                uint256 positions = uint8(seatWord >> Layout.SEAT_POSITION_COUNT_SHIFT);
+                for (uint256 k; k < positions; k++) {
+                    slots[at++] = _positionSlot(stateSlot, _positionOwner(seatWord), pre.positionsWord[i], k);
                 }
             }
-            uint256 side = zfo ? 1 : 2;
-            for (uint256 i; i < L.K; i++) {
-                if ((g.racing >> i) & 1 == 0) continue;
-                uint256 s1 = g.positionsWord[i];
-                for (uint256 k; k < uint8(g.seatWord[i] >> L.S0_POSITIONS); k++) {
-                    v[idx++] = L.tickSlot(ss, M.lo(s1, k)) + side;
-                    v[idx++] = L.tickSlot(ss, M.hi(s1, k)) + side;
+            uint256 side = zeroForOne ? 1 : 2;
+            for (uint256 i; i < Layout.SEATS; i++) {
+                if ((pre.racing >> i) & 1 == 0) continue;
+                uint256 positionsWord = pre.positionsWord[i];
+                for (uint256 k; k < uint8(pre.seatWord[i] >> Layout.SEAT_POSITION_COUNT_SHIFT); k++) {
+                    slots[at++] = Layout.managerTickSlot(stateSlot, RangeMath.lowerTick(positionsWord, k)) + side;
+                    slots[at++] = Layout.managerTickSlot(stateSlot, RangeMath.upperTick(positionsWord, k)) + side;
                 }
             }
         }
     }
 
-    function _heldBy(uint256 s0) internal view returns (address) {
-        return (s0 >> L.S0_POSM) & 1 != 0 ? positionManager : address(uint160(s0));
+    function _positionOwner(uint256 seatWord) internal view returns (address) {
+        return
+            (seatWord >> Layout.SEAT_VIA_POSITION_MANAGER_SHIFT) & 1 != 0 ? positionManager : address(uint160(seatWord));
     }
 
-    function _seatPre(PreSwap memory g, uint256 i, uint256 live, uint256 np) internal {
-        uint256 s0 = g.seatWord[i];
-        uint256 s1 = g.positionsWord[i];
-        uint256 rb = L.race(g.base, i);
+    function _checkSeat(PreSwap memory pre, uint256 i, uint256 liquidity, uint256 count) internal {
+        uint256 seatWord = pre.seatWord[i];
+        uint256 positionsWord = pre.positionsWord[i];
+        uint256 race = Layout.raceSlot(pre.pool, i);
         uint256 bit = uint256(1) << i;
-        if (L.hashLive(live) != s1 >> L.SNAP_HASH) {
-            uint256 snap = L.load(L.seat(g.base, i) + L.S_LIVE);
-            bool dead = M.sum(live) == 0 || M.sum(snap) == 0;
-            g.scaled |= bit;
-            if (dead || (i != 0 && !M.proportional(snap, live, np))) {
-                g.twinOff |= bit;
-                L.flag(rb, L.F_HELD);
+        if (Layout.liquidityHash(liquidity) != positionsWord >> Layout.POSITIONS_HASH_SHIFT) {
+            uint256 atMove = Layout.load(Layout.seatSlot(pre.pool, i) + Layout.SEAT_LIQUIDITY_WORD);
+            bool dead = RangeMath.total(liquidity) == 0 || RangeMath.total(atMove) == 0;
+            pre.rescaled |= bit;
+            if (dead || (i != 0 && !RangeMath.isProportional(atMove, liquidity, count))) {
+                pre.twinOff |= bit;
+                Layout.setRaceFlag(race, Layout.F_HELD);
             }
-            if (dead) g.racing &= ~bit;
+            if (dead) pre.racing &= ~bit;
         }
-        if (g.sender == address(uint160(s0))) {
-            g.twinOff |= bit;
-            L.flag(rb, L.F_SELF);
+        if (pre.sender == address(uint160(seatWord))) {
+            pre.twinOff |= bit;
+            Layout.setRaceFlag(race, Layout.F_SELF);
         }
-        Transient.store(T_SEAT + i, live);
+        Transient.store(TS_SEAT_LIQUIDITY + i, liquidity);
     }
 
-    function _save(PreSwap memory g, uint256 s0w, bool zfo, uint256 gIn, uint256 lq, uint256 ss) internal {
-        Slot0 slot0 = Slot0.wrap(bytes32(s0w));
+    function _stashPreSwap(
+        PreSwap memory pre,
+        uint256 slot0Word,
+        bool zeroForOne,
+        uint256 feeGrowth,
+        uint256 liquidity,
+        uint256 stateSlot
+    ) internal {
+        Slot0 slot0 = Slot0.wrap(bytes32(slot0Word));
         uint24 protocolFee = slot0.protocolFee();
         uint24 lpFee = slot0.lpFee();
-        uint16 pf = zfo ? protocolFee.getZeroForOneFee() : protocolFee.getOneForZeroFee();
-        uint24 swapFee = pf == 0 ? lpFee : pf.calculateSwapFee(lpFee);
-        uint256 masks = g.racing | (g.twinOff << 8) | (g.scaled << 16);
-        uint256 packed = (s0w & ((uint256(1) << L.PRE_FEE) - 1)) | (uint256(swapFee) << L.PRE_FEE)
-            | (uint256(pf) << L.PRE_PROTOCOL) | (masks << L.PRE_RACING) | L.ALLOC;
-        Transient.store(T_PRE, packed);
-        Transient.store(T_L, lq);
-        Transient.store(T_G, gIn);
-        Transient.store(T_B, g.base);
-        Transient.store(T_SS, ss);
+        uint16 protocolSwapFee = zeroForOne ? protocolFee.getZeroForOneFee() : protocolFee.getOneForZeroFee();
+        uint24 swapFee = protocolSwapFee == 0 ? lpFee : protocolSwapFee.calculateSwapFee(lpFee);
+        uint256 masks = pre.racing | (pre.twinOff << 8) | (pre.rescaled << 16);
+        uint256 packed = (slot0Word & ((uint256(1) << Layout.PRESWAP_FEE_SHIFT) - 1))
+            | (uint256(swapFee) << Layout.PRESWAP_FEE_SHIFT)
+            | (uint256(protocolSwapFee) << Layout.PRESWAP_PROTOCOL_FEE_SHIFT) | (masks << Layout.PRESWAP_RACING_SHIFT)
+            | Layout.KEEP_WARM;
+        Transient.store(TS_PRESWAP, packed);
+        Transient.store(TS_LIQUIDITY, liquidity);
+        Transient.store(TS_FEE_GROWTH, feeGrowth);
+        Transient.store(TS_POOL, pre.pool);
+        Transient.store(TS_STATE_SLOT, stateSlot);
     }
 
-    function _observe(uint256 base, uint256 h, uint256 s0w) internal returns (uint256) {
-        int256 tickPre = Slot0.wrap(bytes32(s0w)).tick();
-        uint256 c56 = L.cumulativeAt(h, tickPre, block.timestamp);
-        _checkpoint(base, c56);
-        uint256 idx = (uint256(uint8(h >> L.H_RING)) + 1) & (L.RING - 1);
-        L.store(
-            base + L.O_RING + idx,
-            uint256(uint40(block.number)) | (uint256(uint160(s0w)) << L.RING_SQRT)
-                | (uint256(uint32(block.timestamp)) << L.RING_TIME) | (uint256(uint24(int24(tickPre))) << L.RING_TICK)
+    function _recordBlockOpen(uint256 pool, uint256 header, uint256 slot0Word) internal returns (uint256) {
+        int256 tick = Slot0.wrap(bytes32(slot0Word)).tick();
+        uint256 cumulative = Layout.cumulativeAt(header, tick, block.timestamp);
+        _rollCheckpoint(pool, cumulative);
+        uint256 ringIndex = (uint256(uint8(header >> Layout.HEADER_RING_INDEX_SHIFT)) + 1) & (Layout.RING_SIZE - 1);
+        Layout.store(
+            pool + Layout.RING_WORD + ringIndex,
+            uint256(uint40(block.number)) | (uint256(uint160(slot0Word)) << Layout.RING_SQRT_PRICE_SHIFT)
+                | (uint256(uint32(block.timestamp)) << Layout.RING_TIME_SHIFT)
+                | (uint256(uint24(int24(tick))) << Layout.RING_TICK_SHIFT)
         );
-        return (h & ~((uint256(1) << 120) - 1) & ~(uint256(0xff) << L.H_RING) & ~(L.M32 << L.H_OBSB))
-            | uint256(uint40(block.timestamp)) | (c56 << L.H_CUM) | (uint256(uint24(int24(tickPre))) << L.H_OBSTICK)
-            | (idx << L.H_RING) | (uint256(uint32(block.number)) << L.H_OBSB);
+        return (
+            header & ~((uint256(1) << 120) - 1) & ~(uint256(0xff) << Layout.HEADER_RING_INDEX_SHIFT)
+                & ~(Layout.MASK32 << Layout.HEADER_BLOCK_SHIFT)
+        ) | uint256(uint40(block.timestamp)) | (cumulative << Layout.HEADER_CUMULATIVE_SHIFT)
+            | (uint256(uint24(int24(tick))) << Layout.HEADER_BLOCK_OPEN_TICK_SHIFT)
+            | (ringIndex << Layout.HEADER_RING_INDEX_SHIFT) | (uint256(uint32(block.number)) << Layout.HEADER_BLOCK_SHIFT);
     }
 
-    function _checkpoint(uint256 base, uint256 c56) internal {
-        uint256 a = L.load(base + L.O_ANCHOR);
-        if (block.timestamp < uint40(a >> L.ANCHOR_TIME) + L.ANCHOR_STEP) return;
-        L.store(base + L.O_ANCHOR, (uint256(uint96(a)) << L.ANCHOR_OLDER) | c56 | (block.timestamp << L.ANCHOR_TIME));
+    function _rollCheckpoint(uint256 pool, uint256 cumulative) internal {
+        uint256 checkpoints = Layout.load(pool + Layout.CHECKPOINT_WORD);
+        if (block.timestamp < uint40(checkpoints >> Layout.CHECKPOINT_TIME_SHIFT) + Layout.CHECKPOINT_INTERVAL) return;
+        Layout.store(
+            pool + Layout.CHECKPOINT_WORD,
+            (uint256(uint96(checkpoints)) << Layout.CHECKPOINT_OLDER_SHIFT) | cumulative
+                | (block.timestamp << Layout.CHECKPOINT_TIME_SHIFT)
+        );
     }
 
     struct EventScan {
-        uint256 base;
-        uint256 h;
-        int256 tickPre;
+        uint256 pool;
+        uint256 header;
+        int256 tick;
         uint256 open;
         uint256 racing;
         uint256 next;
     }
 
-    function _events(uint256 base, uint256 h, uint256 s0w) internal returns (uint256) {
-        EventScan memory ev =
-            EventScan(base, h, Slot0.wrap(bytes32(s0w)).tick(), uint8(h >> L.H_OPEN), uint8(h >> L.H_RACING), L.M40);
-        for (uint256 i; i < L.K; i++) {
-            if ((ev.open >> i) & 1 != 0) _advanceDue(ev, i);
+    function _runDueEvents(uint256 pool, uint256 header, uint256 slot0Word) internal returns (uint256) {
+        EventScan memory scan = EventScan(
+            pool,
+            header,
+            Slot0.wrap(bytes32(slot0Word)).tick(),
+            uint8(header >> Layout.HEADER_OPEN_RACES_SHIFT),
+            uint8(header >> Layout.HEADER_RACING_SHIFT),
+            Layout.MASK40
+        );
+        for (uint256 i; i < Layout.SEATS; i++) {
+            if ((scan.open >> i) & 1 != 0) _advanceRace(scan, i);
         }
-        return (h & ~(L.M40 << L.H_NEXT) & ~(uint256(0xff) << L.H_RACING) & ~(uint256(0xff) << L.H_OPEN))
-            | (ev.next << L.H_NEXT) | (ev.racing << L.H_RACING) | (ev.open << L.H_OPEN);
+        return (
+            header & ~(Layout.MASK40 << Layout.HEADER_NEXT_EVENT_SHIFT) & ~(uint256(0xff) << Layout.HEADER_RACING_SHIFT)
+                & ~(uint256(0xff) << Layout.HEADER_OPEN_RACES_SHIFT)
+        ) | (scan.next << Layout.HEADER_NEXT_EVENT_SHIFT) | (scan.racing << Layout.HEADER_RACING_SHIFT)
+            | (scan.open << Layout.HEADER_OPEN_RACES_SHIFT);
     }
 
-    function _advanceDue(EventScan memory ev, uint256 i) internal {
-        uint256 rb = L.race(ev.base, i);
-        uint256 r0 = L.load(rb);
-        uint256 fl = uint24(r0 >> L.R_FLAGS);
-        uint256 end = uint40(r0 >> L.R_END);
-        uint256 ms = uint40(r0 >> L.R_MARK_START);
-        uint256 lt = L.longStart(uint40(r0), end);
-        if (fl & L.F_LL == 0 && block.timestamp >= lt) {
-            uint256 ro = L.load(rb + L.R_OPEN);
-            L.store(
-                rb + L.R_OPEN,
-                (ro & ~(uint256(type(uint56).max) << L.OPEN_LONG_CUM))
-                    | (L.cumulativeAt(ev.h, ev.tickPre, lt) << L.OPEN_LONG_CUM)
+    function _advanceRace(EventScan memory scan, uint256 i) internal {
+        uint256 race = Layout.raceSlot(scan.pool, i);
+        uint256 raceWord = Layout.load(race);
+        uint256 flags = uint24(raceWord >> Layout.RACE_FLAGS_SHIFT);
+        uint256 end = uint40(raceWord >> Layout.RACE_END_SHIFT);
+        uint256 markStart = uint40(raceWord >> Layout.RACE_MARK_START_SHIFT);
+        uint256 longStart = Layout.longStart(uint40(raceWord), end);
+        if (flags & Layout.F_LONG_START_LATCHED == 0 && block.timestamp >= longStart) {
+            uint256 openWord = Layout.load(race + Layout.RACE_OPEN_WORD);
+            Layout.store(
+                race + Layout.RACE_OPEN_WORD,
+                (openWord & ~(uint256(type(uint56).max) << Layout.OPEN_LONG_CUMULATIVE_SHIFT))
+                    | (Layout.cumulativeAt(scan.header, scan.tick, longStart) << Layout.OPEN_LONG_CUMULATIVE_SHIFT)
             );
-            fl |= L.F_LL;
+            flags |= Layout.F_LONG_START_LATCHED;
         }
-        if (fl & L.F_LS == 0 && block.timestamp >= ms) {
-            _latch(rb, 0, L.cumulativeAt(ev.h, ev.tickPre, ms));
-            fl |= L.F_LS;
+        if (flags & Layout.F_MARK_START_LATCHED == 0 && block.timestamp >= markStart) {
+            _writeLatch(race, 0, Layout.cumulativeAt(scan.header, scan.tick, markStart));
+            flags |= Layout.F_MARK_START_LATCHED;
         }
-        uint256 sh = end - L.shortWindow(end - ms);
-        if (fl & L.F_LH == 0 && block.timestamp >= sh) {
-            _latch(rb, L.LATCH_H, L.cumulativeAt(ev.h, ev.tickPre, sh));
-            fl |= L.F_LH;
+        uint256 shortStart = end - Layout.shortWindow(end - markStart);
+        if (flags & Layout.F_SHORT_START_LATCHED == 0 && block.timestamp >= shortStart) {
+            _writeLatch(race, Layout.LATCH_SHORT_SHIFT, Layout.cumulativeAt(scan.header, scan.tick, shortStart));
+            flags |= Layout.F_SHORT_START_LATCHED;
         }
         if (block.timestamp >= end) {
-            _latch(rb, L.LATCH_END, L.cumulativeAt(ev.h, ev.tickPre, end));
-            _freeze(ev, rb);
-            fl |= L.F_FROZEN;
-            ev.open &= ~(uint256(1) << i);
-            ev.racing &= ~(uint256(1) << i);
+            _writeLatch(race, Layout.LATCH_END_SHIFT, Layout.cumulativeAt(scan.header, scan.tick, end));
+            _freezeRace(scan, race);
+            flags |= Layout.F_FROZEN;
+            scan.open &= ~(uint256(1) << i);
+            scan.racing &= ~(uint256(1) << i);
         }
-        uint256 r0n = (r0 & ~(uint256(0xffffff) << L.R_FLAGS)) | (fl << L.R_FLAGS);
-        if (fl & L.F_FROZEN == 0) {
-            uint256 e = L.pending(r0n);
-            if (e < ev.next) ev.next = e;
+        uint256 newRaceWord =
+            (raceWord & ~(uint256(0xffffff) << Layout.RACE_FLAGS_SHIFT)) | (flags << Layout.RACE_FLAGS_SHIFT);
+        if (flags & Layout.F_FROZEN == 0) {
+            uint256 nextEvent = Layout.nextRaceEvent(newRaceWord);
+            if (nextEvent < scan.next) scan.next = nextEvent;
         }
-        if (r0n != r0) L.store(rb, r0n);
+        if (newRaceWord != raceWord) Layout.store(race, newRaceWord);
     }
 
-    function _latch(uint256 rb, uint256 off, uint256 v) internal {
-        uint256 r4 = L.load(rb + L.R_LATCH);
-        L.store(rb + L.R_LATCH, (r4 & ~(uint256(type(uint56).max) << off)) | (v << off));
-    }
-
-    function _freeze(EventScan memory ev, uint256 rb) internal {
-        uint256 ro = L.load(rb + L.R_OPEN);
-        L.store(
-            rb + L.R_OPEN,
-            (ro & ~(uint256(0xffffff) << L.OPEN_TICK_H)) | (uint256(uint24(int24(ev.tickPre))) << L.OPEN_TICK_H)
+    function _writeLatch(uint256 race, uint256 shift, uint256 cumulative) internal {
+        uint256 latchWord = Layout.load(race + Layout.RACE_LATCH_WORD);
+        Layout.store(
+            race + Layout.RACE_LATCH_WORD, (latchWord & ~(uint256(type(uint56).max) << shift)) | (cumulative << shift)
         );
     }
 
-    function _post(PoolKey calldata key, SwapParams calldata p, uint256 packed) internal {
-        uint256 base = Transient.load(T_B);
-        uint256 ss = Transient.load(T_SS);
-        uint256 lq = Transient.load(T_L);
-        uint256 g0 = Transient.load(T_G);
-        bool zfo = p.zeroForOne;
-        uint256[] memory v = new uint256[](3);
-        v[0] = ss;
-        v[1] = _feeGrowthSlot(ss, zfo);
-        v[2] = L.bitmapSlot(ss, CreditMath.wordOf(Slot0.wrap(bytes32(packed)).tick(), zfo, key.tickSpacing));
-        _extsloadBatch(v);
-        if (v[1] == g0) return;
-        _dispatch(key, p, packed, v, lq, g0, base);
+    function _freezeRace(EventScan memory scan, uint256 race) internal {
+        uint256 openWord = Layout.load(race + Layout.RACE_OPEN_WORD);
+        Layout.store(
+            race + Layout.RACE_OPEN_WORD,
+            (openWord & ~(uint256(0xffffff) << Layout.OPEN_TICK_AT_END_SHIFT))
+                | (uint256(uint24(int24(scan.tick))) << Layout.OPEN_TICK_AT_END_SHIFT)
+        );
     }
 
-    function _dispatch(
+    function _afterRacingSwap(PoolKey calldata key, SwapParams calldata params, uint256 preSwap) internal {
+        uint256 pool = Transient.load(TS_POOL);
+        uint256 stateSlot = Transient.load(TS_STATE_SLOT);
+        uint256 liquidity = Transient.load(TS_LIQUIDITY);
+        uint256 feeGrowthBefore = Transient.load(TS_FEE_GROWTH);
+        bool zeroForOne = params.zeroForOne;
+        uint256[] memory words = new uint256[](3);
+        words[0] = stateSlot;
+        words[1] = _feeGrowthSlot(stateSlot, zeroForOne);
+        words[2] = Layout.managerBitmapSlot(
+            stateSlot, CreditMath.bitmapWordOf(Slot0.wrap(bytes32(preSwap)).tick(), zeroForOne, key.tickSpacing)
+        );
+        _readManager(words);
+        if (words[1] == feeGrowthBefore) return;
+        _creditSwap(key, params, preSwap, words, liquidity, feeGrowthBefore, pool);
+    }
+
+    function _creditSwap(
         PoolKey calldata key,
-        SwapParams calldata p,
-        uint256 packed,
-        uint256[] memory v,
-        uint256 lq,
-        uint256 g0,
-        uint256 base
+        SwapParams calldata params,
+        uint256 preSwap,
+        uint256[] memory words,
+        uint256 liquidity,
+        uint256 feeGrowthBefore,
+        uint256 pool
     ) internal {
-        bool zfo = p.zeroForOne;
-        int24 tick = Slot0.wrap(bytes32(packed)).tick();
-        int24 tickPost = Slot0.wrap(bytes32(v[0])).tick();
-        (int24 tn,) = CreditMath.nextInitialized(tick, zfo, v[2], key.tickSpacing);
-        if (zfo ? tickPost >= tn : tickPost < tn) {
-            uint256 dG;
+        bool zeroForOne = params.zeroForOne;
+        int24 tick = Slot0.wrap(bytes32(preSwap)).tick();
+        int24 tickPost = Slot0.wrap(bytes32(words[0])).tick();
+        (int24 nextTick,) = CreditMath.nextInitialized(tick, zeroForOne, words[2], key.tickSpacing);
+        if (zeroForOne ? tickPost >= nextTick : tickPost < nextTick) {
+            uint256 feeGrowthDelta;
             unchecked {
-                dG = v[1] - g0;
+                feeGrowthDelta = words[1] - feeGrowthBefore;
             }
-            Step memory st = Step(
-                uint160(packed),
-                uint160(v[0]),
+            Step memory step = Step(
+                uint160(preSwap),
+                uint160(words[0]),
                 tick,
                 tickPost,
-                uint128(lq),
-                FullMath.mulDivRoundingUp(dG, lq, L.Q128),
-                dG
+                uint128(liquidity),
+                FullMath.mulDivRoundingUp(feeGrowthDelta, liquidity, Layout.Q128),
+                feeGrowthDelta
             );
-            _creditAll(base, st, zfo, packed);
+            _creditStep(pool, step, zeroForOne, preSwap);
         } else {
-            _slow(key, p, packed, v, lq, g0, base);
+            _creditByReplay(key, params, preSwap, words, liquidity, feeGrowthBefore, pool);
         }
     }
 
-    function _feeGrowthSlot(uint256 ss, bool zfo) internal pure returns (uint256) {
-        return ss + StateLibrary.FEE_GROWTH_GLOBAL0_OFFSET + (zfo ? 0 : 1);
+    function _feeGrowthSlot(uint256 stateSlot, bool zeroForOne) internal pure returns (uint256) {
+        return stateSlot + StateLibrary.FEE_GROWTH_GLOBAL0_OFFSET + (zeroForOne ? 0 : 1);
     }
 
-    function _creditAll(uint256 base, Step memory st, bool zfo, uint256 packed) internal {
-        for (uint256 i; i < L.K; i++) {
-            if ((packed >> (L.PRE_RACING + i)) & 1 != 0) _creditOne(base, i, st, zfo, packed);
+    function _creditStep(uint256 pool, Step memory step, bool zeroForOne, uint256 preSwap) internal {
+        for (uint256 i; i < Layout.SEATS; i++) {
+            if ((preSwap >> (Layout.PRESWAP_RACING_SHIFT + i)) & 1 != 0) {
+                _creditSeatStep(pool, i, step, zeroForOne, preSwap);
+            }
         }
     }
 
-    function _creditOne(uint256 base, uint256 i, Step memory st, bool zfo, uint256 packed) internal {
-        uint256 rb = L.race(base, i);
-        (StepCredit memory c, uint256 real) = _shares(base, i, st, zfo, (packed >> (L.PRE_SCALED + i)) & 1 != 0);
-        uint256 j = zfo ? 0 : 1;
-        bool twinOn = (packed >> (L.PRE_TWIN_OFF + i)) & 1 == 0;
-        if (!twinOn || c.thin) {
-            _addStep(rb, j, c.capped > real ? c.capped - real : 0, real);
-            _leftOut(rb, j, c.trade, real, twinOn ? L.F_THIN : 0);
+    function _creditSeatStep(uint256 pool, uint256 i, Step memory step, bool zeroForOne, uint256 preSwap) internal {
+        uint256 race = Layout.raceSlot(pool, i);
+        (StepCredit memory credit, uint256 real) =
+            _seatStepCredit(pool, i, step, zeroForOne, (preSwap >> (Layout.PRESWAP_RESCALED_SHIFT + i)) & 1 != 0);
+        uint256 token = zeroForOne ? 0 : 1;
+        bool twinOn = (preSwap >> (Layout.PRESWAP_TWIN_OFF_SHIFT + i)) & 1 == 0;
+        if (!twinOn || credit.thin) {
+            _addCredits(race, token, credit.capped > real ? credit.capped - real : 0, real);
+            _recordLeftOut(race, token, credit.trade, real, twinOn ? Layout.F_THIN : 0);
             return;
         }
         unchecked {
-            if (c.growth[0] != 0) _addCr(rb + L.R_TG + 2 * j, c.growth[0]);
-            if (c.growth[1] != 0) _addCr(rb + L.R_TG + 2 * j + 1, c.growth[1]);
+            if (credit.growth[0] != 0) _addGrowth(race + Layout.RACE_TWIN_GROWTH_WORD + 2 * token, credit.growth[0]);
+            if (credit.growth[1] != 0) {
+                _addGrowth(race + Layout.RACE_TWIN_GROWTH_WORD + 2 * token + 1, credit.growth[1]);
+            }
         }
-        _addStep(rb, j, c.cons, real);
-        if (c.excess != 0) _leftOut(rb, j, 0, c.excess, L.F_CLIPPED);
+        _addCredits(race, token, credit.cons, real);
+        if (credit.excess != 0) _recordLeftOut(race, token, 0, credit.excess, Layout.F_CLIPPED);
     }
 
-    struct SeatRead {
-        uint256 lr;
-        uint256 hot;
-        uint256 num;
-        uint256 den;
+    struct SeatStep {
+        uint256 realLiquidity;
+        uint256 twinWord;
+        uint256 liquidityNow;
+        uint256 liquidityAtMove;
     }
 
-    function _shares(uint256 base, uint256 i, Step memory st, bool zfo, bool scaled)
+    function _seatStepCredit(uint256 pool, uint256 i, Step memory step, bool zeroForOne, bool rescaled)
         internal
         view
-        returns (StepCredit memory c, uint256 real)
+        returns (StepCredit memory credit, uint256 real)
     {
-        SeatRead memory f = _seatRead(base, i, st.tA, scaled);
-        uint256 lr = f.lr;
-        if (f.num != f.den) {
-            lr = FullMath.mulDiv(f.lr, f.den, f.num);
-            st = CreditMath.atOpening(st, f.lr, lr);
+        SeatStep memory seat = _loadSeatStep(pool, i, step.tickStart, rescaled);
+        uint256 liquidity = seat.realLiquidity;
+        if (seat.liquidityNow != seat.liquidityAtMove) {
+            liquidity = FullMath.mulDiv(seat.realLiquidity, seat.liquidityAtMove, seat.liquidityNow);
+            step = CreditMath.atMoveSize(step, seat.realLiquidity, liquidity);
         }
-        CreditMath.twinStep(st, CreditMath.ranges(f.hot), lr, zfo, c);
-        real = FullMath.mulDiv(st.g, lr, L.Q128);
-        if (c.excess > real) c.excess = real;
-        if (st.liq <= lr && c.cons < real - c.excess) c.cons = real - c.excess;
+        CreditMath.creditTwin(step, CreditMath.twinRanges(seat.twinWord), liquidity, zeroForOne, credit);
+        real = FullMath.mulDiv(step.feeGrowth, liquidity, Layout.Q128);
+        if (credit.excess > real) credit.excess = real;
+        if (step.liquidity <= liquidity && credit.cons < real - credit.excess) credit.cons = real - credit.excess;
     }
 
-    function _seatRead(uint256 base, uint256 i, int24 tick, bool scaled) internal view returns (SeatRead memory f) {
-        uint256 sb = L.seat(base, i);
-        uint256 live = Transient.load(T_SEAT + i);
-        f.lr = M.inRange(L.load(sb + L.S_SNAP), live, uint8(L.load(sb) >> L.S0_POSITIONS), tick);
-        f.hot = L.load(L.race(base, i) + L.R_HOT);
-        (f.num, f.den) = scaled ? (M.sum(live), M.sum(L.load(sb + L.S_LIVE))) : (1, 1);
+    function _loadSeatStep(uint256 pool, uint256 i, int24 tick, bool rescaled)
+        internal
+        view
+        returns (SeatStep memory seat)
+    {
+        uint256 seatBlock = Layout.seatSlot(pool, i);
+        uint256 liquidity = Transient.load(TS_SEAT_LIQUIDITY + i);
+        seat.realLiquidity = RangeMath.liquidityInRange(
+            Layout.load(seatBlock + Layout.SEAT_POSITIONS_WORD),
+            liquidity,
+            uint8(Layout.load(seatBlock) >> Layout.SEAT_POSITION_COUNT_SHIFT),
+            tick
+        );
+        seat.twinWord = Layout.load(Layout.raceSlot(pool, i) + Layout.RACE_TWIN_WORD);
+        (seat.liquidityNow, seat.liquidityAtMove) = rescaled
+            ? (RangeMath.total(liquidity), RangeMath.total(Layout.load(seatBlock + Layout.SEAT_LIQUIDITY_WORD)))
+            : (1, 1);
     }
 
-    function _addCr(uint256 x, uint256 d) internal {
+    function _addGrowth(uint256 slot, uint256 growth) internal {
         unchecked {
-            L.store(x, L.load(x) + d);
+            Layout.store(slot, Layout.load(slot) + growth);
         }
     }
 
-    function _addStep(uint256 rb, uint256 j, uint256 cons, uint256 real) internal {
-        uint256 x = rb + L.R_CR + j;
-        uint256 w = L.load(x);
-        uint256 c = uint128(w) + cons;
-        uint256 r = (w >> 128) + real;
-        L.store(x, ((r > L.M128 ? L.M128 : r) << 128) | (c > L.M128 ? L.M128 : c));
-        if (c > L.M128 || r > L.M128) L.flag(rb, L.F_VOID);
+    function _addCredits(uint256 race, uint256 token, uint256 cons, uint256 real) internal {
+        uint256 slot = race + Layout.RACE_CREDIT_WORD + token;
+        uint256 credits = Layout.load(slot);
+        uint256 newCons = uint128(credits) + cons;
+        uint256 newReal = (credits >> 128) + real;
+        Layout.store(
+            slot,
+            ((newReal > Layout.MASK128 ? Layout.MASK128 : newReal) << 128)
+                | (newCons > Layout.MASK128 ? Layout.MASK128 : newCons)
+        );
+        if (newCons > Layout.MASK128 || newReal > Layout.MASK128) Layout.setRaceFlag(race, Layout.F_VOID);
     }
 
-    function _slow(
+    function _creditByReplay(
         PoolKey calldata key,
-        SwapParams calldata p,
-        uint256 packed,
-        uint256[] memory v,
-        uint256 lq,
-        uint256 g0,
-        uint256 base
+        SwapParams calldata params,
+        uint256 preSwap,
+        uint256[] memory words,
+        uint256 liquidity,
+        uint256 feeGrowthBefore,
+        uint256 pool
     ) internal {
-        ReplayIn memory w;
-        w.stateSlot = Transient.load(T_SS);
-        w.packed = packed;
-        w.slot0Post = v[0];
-        w.liquidityPre = lq;
+        ReplayIn memory input;
+        input.stateSlot = Transient.load(TS_STATE_SLOT);
+        input.preSwap = preSwap;
+        input.slot0Post = words[0];
+        input.liquidityBefore = liquidity;
         unchecked {
-            w.feeGrowthDelta = v[1] - g0;
+            input.feeGrowthDelta = words[1] - feeGrowthBefore;
         }
-        w.amountSpecified = p.amountSpecified;
-        w.sqrtPriceLimit = p.sqrtPriceLimitX96;
-        w.tickSpacing = uint24(key.tickSpacing);
-        w.zeroForOne = p.zeroForOne;
-        w.feeGrowthGlobal = v[1];
-        uint256 credit = uint8(packed >> L.PRE_RACING);
-        for (uint256 i; i < L.K; i++) {
-            if ((credit >> i) & 1 == 0) continue;
-            uint256 sb = L.seat(base, i);
-            uint256 live = Transient.load(T_SEAT + i);
-            w.seats[i].ticks = L.load(sb + L.S_SNAP);
-            w.seats[i].positions = uint8(L.load(sb) >> L.S0_POSITIONS);
-            w.seats[i].live = live;
-            w.seats[i].hot = L.load(L.race(base, i) + L.R_HOT);
-            if ((packed >> (L.PRE_SCALED + i)) & 1 != 0) w.seats[i].scaleDen = M.sum(L.load(sb + L.S_LIVE));
-            w.seats[i].insidePre = [Transient.load(T_IN + 2 * i), Transient.load(T_IN + 2 * i + 1)];
+        input.amountSpecified = params.amountSpecified;
+        input.sqrtPriceLimit = params.sqrtPriceLimitX96;
+        input.tickSpacing = uint24(key.tickSpacing);
+        input.zeroForOne = params.zeroForOne;
+        input.feeGrowthAfter = words[1];
+        uint256 racing = uint8(preSwap >> Layout.PRESWAP_RACING_SHIFT);
+        for (uint256 i; i < Layout.SEATS; i++) {
+            if ((racing >> i) & 1 == 0) continue;
+            uint256 seat = Layout.seatSlot(pool, i);
+            uint256 seatLiquidity = Transient.load(TS_SEAT_LIQUIDITY + i);
+            input.seats[i].ticks = Layout.load(seat + Layout.SEAT_POSITIONS_WORD);
+            input.seats[i].count = uint8(Layout.load(seat) >> Layout.SEAT_POSITION_COUNT_SHIFT);
+            input.seats[i].liquidity = seatLiquidity;
+            input.seats[i].twinWord = Layout.load(Layout.raceSlot(pool, i) + Layout.RACE_TWIN_WORD);
+            if ((preSwap >> (Layout.PRESWAP_RESCALED_SHIFT + i)) & 1 != 0) {
+                input.seats[i].liquidityAtMove = RangeMath.total(Layout.load(seat + Layout.SEAT_LIQUIDITY_WORD));
+            }
+            input.seats[i].growthInsideBefore =
+                [Transient.load(TS_GROWTH_INSIDE + 2 * i), Transient.load(TS_GROWTH_INSIDE + 2 * i + 1)];
         }
-        _apply(w, base, p.zeroForOne ? 0 : 1);
+        _applyReplay(input, pool, params.zeroForOne ? 0 : 1);
     }
 
-    function _apply(ReplayIn memory w, uint256 base, uint256 j) internal {
-        uint256 packed = w.packed;
-        try replay.replayCredit(w) returns (ReplayOut memory out) {
-            for (uint256 i; i < L.K; i++) {
-                if ((packed >> (L.PRE_RACING + i)) & 1 != 0) {
-                    _writeSeat(L.race(base, i), out, i, j, (packed >> (L.PRE_TWIN_OFF + i)) & 1 == 0);
+    function _applyReplay(ReplayIn memory input, uint256 pool, uint256 token) internal {
+        uint256 preSwap = input.preSwap;
+        try replay.replayCredit(input) returns (ReplayOut memory output) {
+            for (uint256 i; i < Layout.SEATS; i++) {
+                if ((preSwap >> (Layout.PRESWAP_RACING_SHIFT + i)) & 1 != 0) {
+                    _writeReplayCredit(
+                        Layout.raceSlot(pool, i),
+                        output,
+                        i,
+                        token,
+                        (preSwap >> (Layout.PRESWAP_TWIN_OFF_SHIFT + i)) & 1 == 0
+                    );
                 }
             }
         } catch {
-            for (uint256 i; i < L.K; i++) {
-                if ((packed >> (L.PRE_RACING + i)) & 1 != 0) L.flag(L.race(base, i), L.F_APPROX);
+            for (uint256 i; i < Layout.SEATS; i++) {
+                if ((preSwap >> (Layout.PRESWAP_RACING_SHIFT + i)) & 1 != 0) {
+                    Layout.setRaceFlag(Layout.raceSlot(pool, i), Layout.F_APPROX);
+                }
             }
         }
     }
 
-    function _writeSeat(uint256 rb, ReplayOut memory o, uint256 i, uint256 j, bool twinOn) internal {
-        SeatCredit memory s = o.seats[i];
+    function _writeReplayCredit(uint256 race, ReplayOut memory output, uint256 i, uint256 token, bool twinOn)
+        internal
+    {
+        SeatCredit memory credit = output.seats[i];
         unchecked {
-            if (s.growth[0] != 0) _addCr(rb + L.R_TG + 2 * j, s.growth[0]);
-            if (s.growth[1] != 0) _addCr(rb + L.R_TG + 2 * j + 1, s.growth[1]);
+            if (credit.growth[0] != 0) _addGrowth(race + Layout.RACE_TWIN_GROWTH_WORD + 2 * token, credit.growth[0]);
+            if (credit.growth[1] != 0) {
+                _addGrowth(race + Layout.RACE_TWIN_GROWTH_WORD + 2 * token + 1, credit.growth[1]);
+            }
         }
-        _addStep(rb, j, s.cons, s.real + s.excluded);
-        uint256 f = ((o.thinSeats >> i) & 1 != 0 && twinOn ? L.F_THIN : 0)
-            | ((o.clippedSeats >> i) & 1 != 0 ? L.F_CLIPPED : 0) | (o.exact ? 0 : L.F_APPROX);
-        if (s.leftOutTrade != 0 || s.excluded != 0 || f != 0) _leftOut(rb, j, s.leftOutTrade, s.excluded, f);
+        _addCredits(race, token, credit.cons, credit.real + credit.excluded);
+        uint256 flags = ((output.thinSeats >> i) & 1 != 0 && twinOn ? Layout.F_THIN : 0)
+            | ((output.clippedSeats >> i) & 1 != 0 ? Layout.F_CLIPPED : 0) | (output.exact ? 0 : Layout.F_APPROX);
+        if (credit.leftOutTrade != 0 || credit.excluded != 0 || flags != 0) {
+            _recordLeftOut(race, token, credit.leftOutTrade, credit.excluded, flags);
+        }
     }
 
-    function _add120(uint256 w, uint256 j, uint256 v) internal pure returns (uint256) {
-        uint256 m = type(uint120).max;
-        uint256 x = uint120(w >> (120 * j));
-        x = v > m - x ? m : x + v;
-        return (w & ~(m << (120 * j))) | (x << (120 * j));
+    function _addCapped120(uint256 word, uint256 half, uint256 amount) internal pure returns (uint256) {
+        uint256 max = type(uint120).max;
+        uint256 sum = uint120(word >> (120 * half));
+        sum = amount > max - sum ? max : sum + amount;
+        return (word & ~(max << (120 * half))) | (sum << (120 * half));
     }
 
-    function _leftOut(uint256 rb, uint256 j, uint256 tw, uint256 xf, uint256 f) internal {
-        uint256 r0 = L.load(rb);
-        uint256 fl = uint24(r0 >> L.R_FLAGS);
-        bool had = fl & L.F_LEFT_OUT != 0;
-        uint256 r6 = had ? L.load(rb + L.R_LEFT_CREDIT) : L.ALLOC;
-        uint256 r1 = had ? L.load(rb + L.R_EXCLUDED) : L.ALLOC;
-        if (tw != 0 || !had) L.store(rb + L.R_LEFT_CREDIT, _add120(r6, j, tw));
-        if (xf != 0 || !had) L.store(rb + L.R_EXCLUDED, _add120(r1, j, xf));
-        fl |= f | L.F_LEFT_OUT;
-        if (xf > type(uint120).max - uint120(r1 >> (120 * j))) fl |= L.F_VOID;
-        if (fl != uint24(r0 >> L.R_FLAGS)) L.store(rb, (r0 & ~(uint256(0xffffff) << L.R_FLAGS)) | (fl << L.R_FLAGS));
+    function _recordLeftOut(uint256 race, uint256 token, uint256 leftOutTrade, uint256 excluded, uint256 newFlags)
+        internal
+    {
+        uint256 raceWord = Layout.load(race);
+        uint256 flags = uint24(raceWord >> Layout.RACE_FLAGS_SHIFT);
+        bool hadLeftOut = flags & Layout.F_LEFT_OUT != 0;
+        uint256 leftOutWord = hadLeftOut ? Layout.load(race + Layout.RACE_LEFT_OUT_WORD) : Layout.KEEP_WARM;
+        uint256 excludedWord = hadLeftOut ? Layout.load(race + Layout.RACE_EXCLUDED_WORD) : Layout.KEEP_WARM;
+        if (leftOutTrade != 0 || !hadLeftOut) {
+            Layout.store(race + Layout.RACE_LEFT_OUT_WORD, _addCapped120(leftOutWord, token, leftOutTrade));
+        }
+        if (excluded != 0 || !hadLeftOut) {
+            Layout.store(race + Layout.RACE_EXCLUDED_WORD, _addCapped120(excludedWord, token, excluded));
+        }
+        flags |= newFlags | Layout.F_LEFT_OUT;
+        if (excluded > type(uint120).max - uint120(excludedWord >> (120 * token))) flags |= Layout.F_VOID;
+        if (flags != uint24(raceWord >> Layout.RACE_FLAGS_SHIFT)) {
+            Layout.store(
+                race, (raceWord & ~(uint256(0xffffff) << Layout.RACE_FLAGS_SHIFT)) | (flags << Layout.RACE_FLAGS_SHIFT)
+            );
+        }
     }
 
-    function _index(address owner, PoolId id) internal {
-        uint256 s = L.index(owner);
-        if (L.load(s) != 0) revert AlreadySeated();
-        L.store(s, uint256(PoolId.unwrap(id)));
+    function _indexOwner(address owner, PoolId id) internal {
+        uint256 slot = Layout.indexSlot(owner);
+        if (Layout.load(slot) != 0) revert AlreadySeated();
+        Layout.store(slot, uint256(PoolId.unwrap(id)));
     }
 
     /// @notice Watches the Arrakis module `owner` in slot 1 or 2 through the adapter, which must accept it, displacing
@@ -714,64 +842,73 @@ contract RefereeHook is BaseHook, Extsload {
         return _enrol(key, owner, positionAdapter, true);
     }
 
-    function _enrol(PoolKey calldata key, address owner, address source, bool viaPm) internal returns (uint256 seat) {
-        _noLock();
+    function _enrol(PoolKey calldata key, address owner, address source, bool viaPositionManager)
+        internal
+        returns (uint256 seat)
+    {
+        _requireLocked();
         if (source == address(0)) revert BadAdapter();
         PoolId id = key.toId();
-        address out;
-        uint256[] memory kv;
-        (seat, out, kv) = reader.planEnrol(address(this), id, source, owner, positionManager, viaPm);
-        for (uint256 k; k < kv.length; k += 2) {
-            L.store(kv[k], kv[k + 1]);
+        address displaced;
+        uint256[] memory writes;
+        (seat, displaced, writes) =
+            reader.planEnrol(address(this), id, source, owner, positionManager, viaPositionManager);
+        for (uint256 k; k < writes.length; k += 2) {
+            Layout.store(writes[k], writes[k + 1]);
         }
-        if (out != address(0)) emit Unseated(id, seat, out, 1);
+        if (displaced != address(0)) emit Unseated(id, seat, displaced, 1);
         emit Seated(id, seat, owner, block.number);
     }
 
-    function _unseat(uint256 base, PoolId id, uint256 i, uint256 reason) internal {
-        uint256 sb = L.seat(base, i);
-        address o = address(uint160(L.load(sb)));
-        L.store(L.index(o), 0);
-        L.store(sb, 0);
-        emit Unseated(id, i, o, reason);
+    function _unseat(uint256 pool, PoolId id, uint256 seat, uint256 reason) internal {
+        uint256 seatBlock = Layout.seatSlot(pool, seat);
+        address owner = address(uint160(Layout.load(seatBlock)));
+        Layout.store(Layout.indexSlot(owner), 0);
+        Layout.store(seatBlock, 0);
+        emit Unseated(id, seat, owner, reason);
     }
 
     /// @notice Removes an outside owner whose watched liquidity is zero, closing its race first if that race has ended.
     function evict(address owner) external {
-        _noLock();
-        (PoolId id, uint256 base, uint256 i, uint256 s0) = L.locate(owner);
+        _requireLocked();
+        (PoolId id, uint256 pool, uint256 i, uint256 seatWord) = Layout.seatOf(owner);
         if (i == 0) revert Refused();
-        uint256 r0 = L.load(L.race(base, i));
-        if ((r0 >> L.R_FLAGS) & L.F_OPEN != 0) {
-            if (block.timestamp < uint40(r0 >> L.R_END)) revert RaceOpen();
-            RaceLib.close(_ctx(), base, id, i, s0, r0);
+        uint256 raceWord = Layout.load(Layout.raceSlot(pool, i));
+        if ((raceWord >> Layout.RACE_FLAGS_SHIFT) & Layout.F_OPEN != 0) {
+            if (block.timestamp < uint40(raceWord >> Layout.RACE_END_SHIFT)) revert RaceOpen();
+            RaceLib.close(_raceContext(), pool, id, i, seatWord, raceWord);
         }
-        bool viaPm = (s0 >> L.S0_POSM) & 1 != 0;
+        bool viaPositionManager = (seatWord >> Layout.SEAT_VIA_POSITION_MANAGER_SHIFT) & 1 != 0;
         if (
             reader.watched(
-                id, viaPm ? positionAdapter : adapter, owner, _heldBy(s0), s0, L.load(L.seat(base, i) + L.S_SNAP)
+                id,
+                viaPositionManager ? positionAdapter : adapter,
+                owner,
+                _positionOwner(seatWord),
+                seatWord,
+                Layout.load(Layout.seatSlot(pool, i) + Layout.SEAT_POSITIONS_WORD)
             ) != 0
         ) revert NotSmall();
-        _unseat(base, id, i, 2);
+        _unseat(pool, id, i, 2);
     }
 
-    function _ctx() internal view returns (RaceLib.Ctx memory) {
-        return RaceLib.Ctx(poolManager, reader, adapter, positionAdapter, positionManager);
+    function _raceContext() internal view returns (RaceLib.Context memory) {
+        return RaceLib.Context(poolManager, reader, adapter, positionAdapter, positionManager);
     }
 
     /// @notice The vault's call after a drawn move, valued at `sqrtRef`: opens a race matched to `valueBefore` (the value
     ///         before the move at that price); its first call only records the holding. Reverts while a race runs.
     function recordMove(uint160 sqrtRef, uint256 valueBefore) external {
         if (sqrtRef == 0) revert Refused();
-        _noLock();
-        RaceLib.touch(_ctx(), msg.sender, sqrtRef, valueBefore);
+        _requireLocked();
+        RaceLib.syncOwner(_raceContext(), msg.sender, sqrtRef, valueBefore);
     }
 
     /// @notice Anyone's call after an outside owner moved: closes a race past its horizon and opens a race on the move, or
     ///         blinds the running one. For the vault it only closes: its moves are its own `recordMove`.
     function sync(address owner) external {
-        _noLock();
-        RaceLib.touch(_ctx(), owner, 0, 0);
+        _requireLocked();
+        RaceLib.syncOwner(_raceContext(), owner, 0, 0);
     }
 
     /// @notice The vault's commit, refused while its race runs, while the older checkpoint is under 15 minutes old, or with
@@ -779,35 +916,38 @@ contract RefereeHook is BaseHook, Extsload {
     ///         or after `lapseBlock` opens against the committed offsets, centred on that mean.
     function arm(int24 lowerOffset, int24 upperOffset, bool full, uint256 lapseBlock) external {
         if (lapseBlock <= block.number) revert Refused();
-        _noLock();
-        RaceLib.arm(_ctx(), msg.sender, lowerOffset, upperOffset, full, lapseBlock);
+        _requireLocked();
+        RaceLib.arm(_raceContext(), msg.sender, lowerOffset, upperOffset, full, lapseBlock);
     }
 
     /// @notice The vault's call from its lapse block: opens the armed lapse race now if no swap opened it first.
     function lapse() external {
-        _noLock();
-        RaceLib.lapse(_ctx(), msg.sender);
+        _requireLocked();
+        RaceLib.lapse(_raceContext(), msg.sender);
     }
 
     /// @notice The vault's re-draw: moves its armed lapse block later, to `lapseBlock`, before the armed one is due.
     function rearm(uint256 lapseBlock) external {
-        _noLock();
+        _requireLocked();
         RaceLib.rearm(msg.sender, lapseBlock);
     }
 
     /// @notice Closes an owner's race after its horizon and writes its scorecard entry.
     function settle(address owner) external {
-        _noLock();
-        (PoolId id, uint256 base, uint256 i, uint256 s0) = L.locate(owner);
-        uint256 r0 = L.load(L.race(base, i));
-        if ((r0 >> L.R_FLAGS) & L.F_OPEN == 0 || block.timestamp < uint40(r0 >> L.R_END)) revert NotDue();
-        RaceLib.close(_ctx(), base, id, i, s0, r0);
+        _requireLocked();
+        (PoolId id, uint256 pool, uint256 i, uint256 seatWord) = Layout.seatOf(owner);
+        uint256 raceWord = Layout.load(Layout.raceSlot(pool, i));
+        if (
+            (raceWord >> Layout.RACE_FLAGS_SHIFT) & Layout.F_OPEN == 0
+                || block.timestamp < uint40(raceWord >> Layout.RACE_END_SHIFT)
+        ) revert NotDue();
+        RaceLib.close(_raceContext(), pool, id, i, seatWord, raceWord);
     }
 
-    function _prime(address who) internal {
-        uint256 s = L.series(who);
-        if (L.load(s) == 0) L.store(s, L.ALLOC);
-        s = L.card(who);
-        if (L.load(s) == 0) L.store(s, L.ALLOC);
+    function _initRecords(address owner) internal {
+        uint256 slot = Layout.seriesSlot(owner);
+        if (Layout.load(slot) == 0) Layout.store(slot, Layout.KEEP_WARM);
+        slot = Layout.cardSlot(owner);
+        if (Layout.load(slot) == 0) Layout.store(slot, Layout.KEEP_WARM);
     }
 }

@@ -8,10 +8,10 @@ import {TickBitmap} from "@uniswap/v4-core/src/libraries/TickBitmap.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {IRefereeSource} from "./interfaces/IRefereeSource.sol";
 import {IRefereeAdapter} from "./interfaces/IRefereeAdapter.sol";
-import {RangeMath as M} from "./libraries/RangeMath.sol";
+import {RangeMath} from "./libraries/RangeMath.sol";
 import {IRefereeHook} from "./interfaces/IRefereeHook.sol";
-import {Layout as L} from "./libraries/Layout.sol";
-import {Snap} from "./types/RefereeTypes.sol";
+import {Layout} from "./libraries/Layout.sol";
+import {Snapshot} from "./types/RefereeTypes.sol";
 
 contract RefereeReader {
     using StateLibrary for IPoolManager;
@@ -32,57 +32,68 @@ contract RefereeReader {
     function snapshot(PoolId id, address source, address owner, address pmOwner)
         external
         view
-        returns (Snap memory sn)
+        returns (Snapshot memory sn)
     {
         return _snapshot(id, source, owner, pmOwner);
     }
 
     /// @notice A holding's liquidity, wherever its ranges sit, in pips of the active liquidity at the block's opening tick
     ///         (the current tick when no swap has opened the block), rebuilt across at most eight initialized ticks.
-    function sizeAt(PoolId id, uint256 header, uint256 ring, int24 spacing, uint256 live)
+    function sizeAt(PoolId id, uint256 header, uint256 ring, int24 spacing, uint256 liquidity)
         external
         view
         returns (uint256)
     {
-        (, uint256 active) = _openActive(id, header, ring, spacing);
-        return active == 0 ? 0 : M.sum(live) * 1e6 / active;
+        (, uint256 active) = _openTickAndActive(id, header, ring, spacing);
+        return active == 0 ? 0 : RangeMath.total(liquidity) * 1e6 / active;
     }
 
     /// @notice The writes that watch `owner` through `source` in slot 1 or 2 of the referee's
     ///         pool, displacing the smallest race-free outside owner if `owner` holds over twice its share, both
     ///         measured at the block's opening tick (active liquidity there rebuilt across at most eight initialized
-    ///         ticks); reverts on any refusal. With `viaPm` the owner's positions are held by `posm`, the PositionManager.
-    function planEnrol(address hook, PoolId id, address source, address owner, address posm, bool viaPm)
-        external
-        view
-        returns (uint256 seat, address out, uint256[] memory kv)
-    {
-        Plan memory p = Plan(L.base(PoolId.unwrap(id)), id, 0, address(0), owner, posm, viaPm);
-        EnrolRead memory e = _read(hook, p.base, owner);
-        if (e.header == 0) revert NoPool();
-        if (e.seatIndex != 0) revert AlreadySeated();
+    ///         ticks); reverts on any refusal. With `viaPositionManager` the owner's positions are held by `positionManager`.
+    function planEnrol(
+        address hook,
+        PoolId id,
+        address source,
+        address owner,
+        address positionManager,
+        bool viaPositionManager
+    ) external view returns (uint256 seat, address displaced, uint256[] memory writes) {
+        EnrolPlan memory plan =
+            EnrolPlan(Layout.poolSlot(PoolId.unwrap(id)), id, 0, address(0), owner, positionManager, viaPositionManager);
+        EnrolState memory state = _readSeats(hook, plan.pool, owner);
+        if (state.header == 0) revert NoPool();
+        if (state.seatIndex != 0) revert AlreadySeated();
         if (!IRefereeAdapter(source).accepts(owner)) revert Refused();
-        Snap memory sn = _snapshot(id, source, owner, viaPm ? posm : owner);
-        if (sn.n == 0 || uint128(sn.live) == 0 || (sn.n > 1 && sn.live >> 128 == 0)) revert Refused();
-        _pick(p, e, _share(id, e, sn));
-        return (p.seat, p.out, _enrolWrites(p, sn, e));
+        Snapshot memory sn = _snapshot(id, source, owner, viaPositionManager ? positionManager : owner);
+        if (sn.count == 0 || uint128(sn.liquidity) == 0 || (sn.count > 1 && sn.liquidity >> 128 == 0)) revert Refused();
+        _chooseSeat(plan, state, _shareAtOpen(id, state, sn));
+        return (plan.seat, plan.displaced, _enrolWrites(plan, sn, state));
     }
 
-    function _share(PoolId id, EnrolRead memory e, Snap memory sn) private view returns (uint256 share) {
-        (e.openTick, e.active) = _openActive(id, e.header, e.ring, int24(uint24(e.config >> L.CFG_SPACING)));
-        share = e.active == 0 ? 0 : M.inRange(sn.ticks, sn.live, sn.n, e.openTick) * 1e6 / e.active;
-        if (share < L.MIN_SHARE) revert Refused();
+    function _shareAtOpen(PoolId id, EnrolState memory state, Snapshot memory sn)
+        private
+        view
+        returns (uint256 share)
+    {
+        (state.openTick, state.active) =
+            _openTickAndActive(id, state.header, state.ring, int24(uint24(state.config >> Layout.CONFIG_SPACING_SHIFT)));
+        share = state.active == 0
+            ? 0
+            : RangeMath.liquidityInRange(sn.ticks, sn.liquidity, sn.count, state.openTick) * 1e6 / state.active;
+        if (share < Layout.MIN_SHARE_PIPS) revert Refused();
     }
 
-    function _openActive(PoolId id, uint256 header, uint256 ring, int24 sp)
+    function _openTickAndActive(PoolId id, uint256 header, uint256 ring, int24 spacing)
         private
         view
         returns (int24 openTick, uint256 active)
     {
         (, int24 tick,,) = poolManager.getSlot0(id);
         active = poolManager.getLiquidity(id);
-        openTick = uint40(ring) == block.number ? int24(uint24(header >> L.H_OBSTICK)) : tick;
-        if (openTick != tick) active = _liqAt(id, tick, openTick, active, sp);
+        openTick = uint40(ring) == block.number ? int24(uint24(header >> Layout.HEADER_BLOCK_OPEN_TICK_SHIFT)) : tick;
+        if (openTick != tick) active = _activeLiquidityAt(id, tick, openTick, active, spacing);
     }
 
     struct TickWalk {
@@ -92,96 +103,123 @@ contract RefereeReader {
         uint256 seen;
     }
 
-    function _liqAt(PoolId id, int24 from, int24 to, uint256 liq, int24 sp) private view returns (uint256) {
+    function _activeLiquidityAt(PoolId id, int24 from, int24 to, uint256 liquidity, int24 spacing)
+        private
+        view
+        returns (uint256)
+    {
         bool up = to > from;
-        TickWalk memory w = TickWalk(
-            int256(TickBitmap.compress(up ? from : to, sp)) + 1, TickBitmap.compress(up ? to : from, sp), int256(liq), 0
+        TickWalk memory walk = TickWalk(
+            int256(TickBitmap.compress(up ? from : to, spacing)) + 1,
+            TickBitmap.compress(up ? to : from, spacing),
+            int256(liquidity),
+            0
         );
-        if ((w.last >> 8) - (w.first >> 8) >= 4) revert Refused();
-        for (int256 wp = w.first >> 8; wp <= w.last >> 8; wp++) {
-            _scan(id, wp, w, sp, up);
+        if ((walk.last >> 8) - (walk.first >> 8) >= 4) revert Refused();
+        for (int256 wordPos = walk.first >> 8; wordPos <= walk.last >> 8; wordPos++) {
+            _scanBitmapWord(id, wordPos, walk, spacing, up);
         }
-        return w.liquidity < 0 ? 0 : uint256(w.liquidity);
+        return walk.liquidity < 0 ? 0 : uint256(walk.liquidity);
     }
 
-    function _scan(PoolId id, int256 wp, TickWalk memory w, int24 sp, bool up) private view {
-        uint256 word = poolManager.getTickBitmap(id, int16(wp));
-        for (uint256 b; b < 256 && word != 0; b++) {
-            int256 c = wp * 256 + int256(b);
-            if ((word >> b) & 1 == 0 || c < w.first || c > w.last) continue;
-            if (++w.seen > 8) revert Refused();
-            (, int128 net) = poolManager.getTickLiquidity(id, int24(c * sp));
-            w.liquidity += up ? int256(net) : -int256(net);
+    function _scanBitmapWord(PoolId id, int256 wordPos, TickWalk memory walk, int24 spacing, bool up) private view {
+        uint256 word = poolManager.getTickBitmap(id, int16(wordPos));
+        for (uint256 bit; bit < 256 && word != 0; bit++) {
+            int256 compressed = wordPos * 256 + int256(bit);
+            if ((word >> bit) & 1 == 0 || compressed < walk.first || compressed > walk.last) continue;
+            if (++walk.seen > 8) revert Refused();
+            (, int128 net) = poolManager.getTickLiquidity(id, int24(compressed * spacing));
+            walk.liquidity += up ? int256(net) : -int256(net);
         }
     }
 
     /// @notice Liquidity of an owner's positions as its source reports them, else of its watched positions.
-    function watched(PoolId id, address source, address owner, address pmOwner, uint256 s0, uint256 s1)
+    function watched(PoolId id, address source, address owner, address pmOwner, uint256 seatWord, uint256 positionsWord)
         external
         view
-        returns (uint256 live)
+        returns (uint256 liquidity)
     {
-        try this.snapshot(id, source, owner, pmOwner) returns (Snap memory sn) {
-            return sn.live;
+        try this.snapshot(id, source, owner, pmOwner) returns (Snapshot memory sn) {
+            return sn.liquidity;
         } catch {}
-        return _liveOf(id, pmOwner, s0, s1);
+        return _watchedLiquidity(id, pmOwner, seatWord, positionsWord);
     }
 
-    function _liveOf(PoolId id, address pmOwner, uint256 s0, uint256 s1) private view returns (uint256 live) {
-        for (uint256 k; k < uint8(s0 >> L.S0_POSITIONS); k++) {
-            (uint128 l,,) = poolManager.getPositionInfo(
-                id, pmOwner, M.lo(s1, k), M.hi(s1, k), bytes32(uint256(uint48(s1 >> (96 + 48 * k))))
+    function _watchedLiquidity(PoolId id, address pmOwner, uint256 seatWord, uint256 positionsWord)
+        private
+        view
+        returns (uint256 liquidity)
+    {
+        for (uint256 k; k < uint8(seatWord >> Layout.SEAT_POSITION_COUNT_SHIFT); k++) {
+            (uint128 positionLiquidity,,) = poolManager.getPositionInfo(
+                id,
+                pmOwner,
+                RangeMath.lowerTick(positionsWord, k),
+                RangeMath.upperTick(positionsWord, k),
+                bytes32(uint256(uint48(positionsWord >> (96 + 48 * k))))
             );
-            live |= uint256(l) << (128 * k);
+            liquidity |= uint256(positionLiquidity) << (128 * k);
         }
     }
 
-    function _read(address hook, uint256 base, address owner) private view returns (EnrolRead memory e) {
-        bytes32[] memory s = new bytes32[](9);
-        s[0] = bytes32(base);
-        s[1] = bytes32(L.index(owner));
-        s[2] = bytes32(L.series(owner));
-        s[3] = bytes32(L.card(owner));
-        s[4] = bytes32(L.seat(base, 1));
-        s[5] = bytes32(L.seat(base, 1) + L.S_SNAP);
-        s[6] = bytes32(L.seat(base, 2));
-        s[7] = bytes32(L.seat(base, 2) + L.S_SNAP);
-        s[8] = bytes32(L.race(base, 1));
-        bytes32[] memory v = IRefereeHook(hook).extsload(s);
-        s = new bytes32[](3);
-        s[0] = bytes32(base + L.O_RING + uint8(uint256(v[0]) >> L.H_RING));
-        s[1] = bytes32(L.race(base, 2));
-        s[2] = bytes32(base + L.O_CFG);
-        bytes32[] memory u = IRefereeHook(hook).extsload(s);
-        (e.header, e.seatIndex, e.series, e.card) = (uint256(v[0]), uint256(v[1]), uint256(v[2]), uint256(v[3]));
-        e.seats = [uint256(v[4]), uint256(v[6])];
-        e.snaps = [uint256(v[5]), uint256(v[7])];
-        e.races = [uint256(v[8]), uint256(u[1])];
-        (e.ring, e.config) = (uint256(u[0]), uint256(u[2]));
+    function _readSeats(address hook, uint256 pool, address owner) private view returns (EnrolState memory state) {
+        bytes32[] memory slots = new bytes32[](9);
+        slots[0] = bytes32(pool);
+        slots[1] = bytes32(Layout.indexSlot(owner));
+        slots[2] = bytes32(Layout.seriesSlot(owner));
+        slots[3] = bytes32(Layout.cardSlot(owner));
+        slots[4] = bytes32(Layout.seatSlot(pool, 1));
+        slots[5] = bytes32(Layout.seatSlot(pool, 1) + Layout.SEAT_POSITIONS_WORD);
+        slots[6] = bytes32(Layout.seatSlot(pool, 2));
+        slots[7] = bytes32(Layout.seatSlot(pool, 2) + Layout.SEAT_POSITIONS_WORD);
+        slots[8] = bytes32(Layout.raceSlot(pool, 1));
+        bytes32[] memory words = IRefereeHook(hook).extsload(slots);
+        slots = new bytes32[](3);
+        slots[0] = bytes32(pool + Layout.RING_WORD + uint8(uint256(words[0]) >> Layout.HEADER_RING_INDEX_SHIFT));
+        slots[1] = bytes32(Layout.raceSlot(pool, 2));
+        slots[2] = bytes32(pool + Layout.CONFIG_WORD);
+        bytes32[] memory more = IRefereeHook(hook).extsload(slots);
+        (state.header, state.seatIndex, state.series, state.card) =
+            (uint256(words[0]), uint256(words[1]), uint256(words[2]), uint256(words[3]));
+        state.seats = [uint256(words[4]), uint256(words[6])];
+        state.snaps = [uint256(words[5]), uint256(words[7])];
+        state.races = [uint256(words[8]), uint256(more[1])];
+        (state.ring, state.config) = (uint256(more[0]), uint256(more[2]));
     }
 
-    function _pick(Plan memory p, EnrolRead memory e, uint256 share) private view {
-        uint256 low = type(uint256).max;
-        for (uint256 i = 1; i < L.K; i++) {
-            uint256 s0 = e.seats[i - 1];
-            if (s0 == 0) {
-                p.seat = i;
+    function _chooseSeat(EnrolPlan memory plan, EnrolState memory state, uint256 share) private view {
+        uint256 smallest = type(uint256).max;
+        for (uint256 i = 1; i < Layout.SEATS; i++) {
+            uint256 seatWord = state.seats[i - 1];
+            if (seatWord == 0) {
+                plan.seat = i;
                 return;
             }
-            if ((e.races[i - 1] >> L.R_FLAGS) & L.F_OPEN != 0) continue;
-            uint256 sh = _held(p, s0, e.snaps[i - 1], e.openTick) * 1e6 / e.active;
-            if (sh < low) (p.seat, low) = (i, sh);
+            if ((state.races[i - 1] >> Layout.RACE_FLAGS_SHIFT) & Layout.F_OPEN != 0) continue;
+            uint256 heldShare = _heldInRange(plan, seatWord, state.snaps[i - 1], state.openTick) * 1e6 / state.active;
+            if (heldShare < smallest) (plan.seat, smallest) = (i, heldShare);
         }
-        if (p.seat == 0 || share <= 2 * low) revert SeatsFull();
-        p.out = address(uint160(e.seats[p.seat - 1]));
+        if (plan.seat == 0 || share <= 2 * smallest) revert SeatsFull();
+        plan.displaced = address(uint160(state.seats[plan.seat - 1]));
     }
 
-    function _held(Plan memory p, uint256 s0, uint256 s1, int24 tick) private view returns (uint256) {
-        address pmOwner = (s0 >> L.S0_POSM) & 1 != 0 ? p.posm : address(uint160(s0));
-        return M.inRange(s1, _liveOf(p.id, pmOwner, s0, s1), uint8(s0 >> L.S0_POSITIONS), tick);
+    function _heldInRange(EnrolPlan memory plan, uint256 seatWord, uint256 positionsWord, int24 tick)
+        private
+        view
+        returns (uint256)
+    {
+        address pmOwner = (seatWord >> Layout.SEAT_VIA_POSITION_MANAGER_SHIFT) & 1 != 0
+            ? plan.positionManager
+            : address(uint160(seatWord));
+        return RangeMath.liquidityInRange(
+            positionsWord,
+            _watchedLiquidity(plan.id, pmOwner, seatWord, positionsWord),
+            uint8(seatWord >> Layout.SEAT_POSITION_COUNT_SHIFT),
+            tick
+        );
     }
 
-    struct EnrolRead {
+    struct EnrolState {
         uint256 header;
         uint256 ring;
         uint256 seatIndex;
@@ -195,88 +233,107 @@ contract RefereeReader {
         uint256 active;
     }
 
-    struct Plan {
-        uint256 base;
+    struct EnrolPlan {
+        uint256 pool;
         PoolId id;
         uint256 seat;
-        address out;
+        address displaced;
         address owner;
-        address posm;
-        bool viaPm;
+        address positionManager;
+        bool viaPositionManager;
     }
 
-    function _enrolWrites(Plan memory p, Snap memory sn, EnrolRead memory e)
+    function _enrolWrites(EnrolPlan memory plan, Snapshot memory sn, EnrolState memory state)
         private
         view
-        returns (uint256[] memory kv)
+        returns (uint256[] memory writes)
     {
-        uint256 writes = 6 + (p.out != address(0) ? 1 : 0) + (e.series == 0 ? 1 : 0) + (e.card == 0 ? 1 : 0);
-        kv = new uint256[](2 * writes);
-        uint256 n;
-        uint256 sb = L.seat(p.base, p.seat);
-        if (p.out != address(0)) n = _put(kv, n, L.index(p.out), 0);
-        n = _put(kv, n, L.index(p.owner), uint256(PoolId.unwrap(p.id)));
-        uint256 s0 = uint256(uint160(p.owner)) | ((p.viaPm ? uint256(1) : 0) << L.S0_POSM) | (sn.n << L.S0_POSITIONS)
-            | (sn.kept << L.S0_KEPT) | (uint256(uint40(block.number)) << L.S0_ENROL);
-        n = _put(kv, n, sb, s0);
-        n = _put(
-            kv,
-            n,
-            sb + L.S_SEASON,
-            L.ALLOC | (L.M40 << L.SEASON_SINCE) | (uint256(uint40(block.number)) << L.SEASON_TOUCH)
+        uint256 count =
+            6 + (plan.displaced != address(0) ? 1 : 0) + (state.series == 0 ? 1 : 0) + (state.card == 0 ? 1 : 0);
+        writes = new uint256[](2 * count);
+        uint256 at;
+        uint256 seatBlock = Layout.seatSlot(plan.pool, plan.seat);
+        if (plan.displaced != address(0)) at = _pushWrite(writes, at, Layout.indexSlot(plan.displaced), 0);
+        at = _pushWrite(writes, at, Layout.indexSlot(plan.owner), uint256(PoolId.unwrap(plan.id)));
+        uint256 seatWord = uint256(uint160(plan.owner))
+            | ((plan.viaPositionManager ? uint256(1) : 0) << Layout.SEAT_VIA_POSITION_MANAGER_SHIFT)
+            | (sn.count << Layout.SEAT_POSITION_COUNT_SHIFT) | (sn.keptPips << Layout.SEAT_KEPT_PIPS_SHIFT)
+            | (uint256(uint40(block.number)) << Layout.SEAT_ENROL_BLOCK_SHIFT);
+        at = _pushWrite(writes, at, seatBlock, seatWord);
+        at = _pushWrite(
+            writes,
+            at,
+            seatBlock + Layout.SEAT_SEASON_WORD,
+            Layout.KEEP_WARM | (Layout.MASK40 << Layout.SEASON_HELD_SINCE_SHIFT)
+                | (uint256(uint40(block.number)) << Layout.SEASON_LAST_SYNC_SHIFT)
         );
-        n = _put(kv, n, sb + L.S_SNAP, L.positionsWord(sn.ticks, sn.salts, sn.live));
-        n = _put(kv, n, sb + L.S_IDLE, M.packIdle(sn.i0 + sn.f0 * sn.kept / 1e6, sn.i1 + sn.f1 * sn.kept / 1e6));
-        n = _put(kv, n, sb + L.S_LIVE, sn.live);
-        if (e.series == 0) n = _put(kv, n, L.series(p.owner), L.ALLOC);
-        if (e.card == 0) _put(kv, n, L.card(p.owner), L.ALLOC);
+        at = _pushWrite(
+            writes, at, seatBlock + Layout.SEAT_POSITIONS_WORD, Layout.positionsWord(sn.ticks, sn.salts, sn.liquidity)
+        );
+        at = _pushWrite(
+            writes,
+            at,
+            seatBlock + Layout.SEAT_IDLE_WORD,
+            RangeMath.packIdle(sn.idle0 + sn.fees0 * sn.keptPips / 1e6, sn.idle1 + sn.fees1 * sn.keptPips / 1e6)
+        );
+        at = _pushWrite(writes, at, seatBlock + Layout.SEAT_LIQUIDITY_WORD, sn.liquidity);
+        if (state.series == 0) at = _pushWrite(writes, at, Layout.seriesSlot(plan.owner), Layout.KEEP_WARM);
+        if (state.card == 0) _pushWrite(writes, at, Layout.cardSlot(plan.owner), Layout.KEEP_WARM);
     }
 
-    function _put(uint256[] memory kv, uint256 n, uint256 k, uint256 v) private pure returns (uint256) {
-        kv[n] = k;
-        kv[n + 1] = v;
-        return n + 2;
+    function _pushWrite(uint256[] memory writes, uint256 at, uint256 slot, uint256 value)
+        private
+        pure
+        returns (uint256)
+    {
+        writes[at] = slot;
+        writes[at + 1] = value;
+        return at + 2;
     }
 
     function _snapshot(PoolId id, address source, address owner, address pmOwner)
         private
         view
-        returns (Snap memory sn)
+        returns (Snapshot memory sn)
     {
-        IRefereeSource src = IRefereeSource(source);
-        (address heldBy, IRefereeSource.PositionRef[] memory refs) = src.positions(owner);
-        uint256 n = refs.length;
-        if (heldBy != pmOwner || n > 2) revert Refused();
+        IRefereeSource adapter = IRefereeSource(source);
+        (address heldBy, IRefereeSource.PositionRef[] memory refs) = adapter.positions(owner);
+        uint256 count = refs.length;
+        if (heldBy != pmOwner || count > 2) revert Refused();
         if (
-            n == 2 && refs[0].tickLower == refs[1].tickLower && refs[0].tickUpper == refs[1].tickUpper
+            count == 2 && refs[0].tickLower == refs[1].tickLower && refs[0].tickUpper == refs[1].tickUpper
                 && refs[0].salt == refs[1].salt
         ) revert Refused();
-        (sn.i0, sn.i1) = src.idle(owner);
-        if (sn.i0 > type(uint128).max || sn.i1 > type(uint128).max) revert Refused();
-        sn.kept = src.keptPips(owner);
-        if (sn.kept > 1e6) revert Refused();
-        sn.n = n;
-        for (uint256 k; k < n; k++) {
+        (sn.idle0, sn.idle1) = adapter.idle(owner);
+        if (sn.idle0 > type(uint128).max || sn.idle1 > type(uint128).max) revert Refused();
+        sn.keptPips = adapter.keptPips(owner);
+        if (sn.keptPips > 1e6) revert Refused();
+        sn.count = count;
+        for (uint256 k; k < count; k++) {
             _addPosition(id, pmOwner, refs[k], k, sn);
         }
-        if (sn.f0 > type(uint128).max || sn.f1 > type(uint128).max) revert Refused();
+        if (sn.fees0 > type(uint128).max || sn.fees1 > type(uint128).max) revert Refused();
     }
 
-    function _addPosition(PoolId id, address pmOwner, IRefereeSource.PositionRef memory r, uint256 k, Snap memory sn)
-        private
-        view
-    {
-        if (uint256(r.salt) > type(uint48).max || r.tickLower >= r.tickUpper) revert Refused();
-        sn.ticks |= (uint256(uint24(r.tickLower)) | (uint256(uint24(r.tickUpper)) << 24)) << (48 * k);
-        sn.salts |= uint256(r.salt) << (48 * k);
-        (uint128 lk, uint256 fg0, uint256 fg1) =
-            poolManager.getPositionInfo(id, pmOwner, r.tickLower, r.tickUpper, r.salt);
-        sn.live |= uint256(lk) << (128 * k);
-        if (lk == 0) return;
-        (uint256 g0, uint256 g1) = poolManager.getFeeGrowthInside(id, r.tickLower, r.tickUpper);
+    function _addPosition(
+        PoolId id,
+        address pmOwner,
+        IRefereeSource.PositionRef memory ref,
+        uint256 k,
+        Snapshot memory sn
+    ) private view {
+        if (uint256(ref.salt) > type(uint48).max || ref.tickLower >= ref.tickUpper) revert Refused();
+        sn.ticks |= (uint256(uint24(ref.tickLower)) | (uint256(uint24(ref.tickUpper)) << 24)) << (48 * k);
+        sn.salts |= uint256(ref.salt) << (48 * k);
+        (uint128 liquidity, uint256 feeGrowth0Last, uint256 feeGrowth1Last) =
+            poolManager.getPositionInfo(id, pmOwner, ref.tickLower, ref.tickUpper, ref.salt);
+        sn.liquidity |= uint256(liquidity) << (128 * k);
+        if (liquidity == 0) return;
+        (uint256 feeGrowth0Inside, uint256 feeGrowth1Inside) =
+            poolManager.getFeeGrowthInside(id, ref.tickLower, ref.tickUpper);
         unchecked {
-            sn.f0 += FullMath.mulDiv(g0 - fg0, lk, L.Q128);
-            sn.f1 += FullMath.mulDiv(g1 - fg1, lk, L.Q128);
+            sn.fees0 += FullMath.mulDiv(feeGrowth0Inside - feeGrowth0Last, liquidity, Layout.Q128);
+            sn.fees1 += FullMath.mulDiv(feeGrowth1Inside - feeGrowth1Last, liquidity, Layout.Q128);
         }
     }
 }

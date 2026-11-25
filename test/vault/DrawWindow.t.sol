@@ -71,13 +71,13 @@ contract DrawWindowTest is VaultBase {
         assertEq(DrawLib.WINDOW, 30);
         assertEq(DrawLib.LAPSE, 231);
         assertLt(DrawLib.LAPSE, 256, "every hash a window reads exists");
-        assertEq(DrawLib.P_DUE, type(uint256).max / 24);
+        assertEq(DrawLib.DUE_BELOW, type(uint256).max / 24);
         uint256 oldest = (DrawLib.MAX_WAIT + DrawLib.WINDOW) - (DrawLib.MIN_WAIT - 1);
         assertEq(oldest, 221, "oldest parent hash read in the last window block");
     }
 
     function test_theRingHoldsTheWholeWindow() public pure {
-        assertLe(DrawLib.WINDOW + 2, Layout.RING, "the planner's deepest read stays inside the ring");
+        assertLe(DrawLib.WINDOW + 2, Layout.RING_SIZE, "the planner's deepest read stays inside the ring");
     }
 
     function test_drawDependsOnlyOnParentHashAndCommitId() public {

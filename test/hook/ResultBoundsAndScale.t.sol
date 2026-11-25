@@ -74,18 +74,20 @@ contract ResultBoundsTest is RefereeBase {
         uint256 start = 1000;
         uint256 end = start + 1 days;
         uint256 ms = end - 1800;
-        uint256 fl = Layout.F_OPEN | Layout.F_FROZEN | Layout.F_LS | Layout.F_LL | Layout.F_LH;
-        c.r0 = start | (end << 40) | (ms << 80) | (fl << Layout.R_FLAGS);
-        c.s0 = uint256(1e6) << 176;
-        c.mw = 1800;
+        uint256 fl = Layout.F_OPEN | Layout.F_FROZEN | Layout.F_MARK_START_LATCHED | Layout.F_LONG_START_LATCHED
+            | Layout.F_SHORT_START_LATCHED;
+        c.raceWord = start | (end << 40) | (ms << 80) | (fl << Layout.RACE_FLAGS_SHIFT);
+        c.seatWord = uint256(1e6) << 176;
+        c.markWindow = 1800;
         int256 d = int256(markTick) * 1800;
         c.latch = uint256(uint56(int56(d))) << 56;
-        c.latch |= uint256(uint56(int56(d - int256(markTick) * int256(Layout.shortWindow(1800))))) << Layout.LATCH_H;
-        c.ropen = uint256(uint24(markTick)) << 128;
-        c.ropen |= uint256(uint56(int56(d - int256(markTick) * int256(4 hours)))) << 176;
-        c.cr0 = 1;
-        c.cr1 = (cons + 1) | (realLane << 128);
-        c.s2 = RangeMath.packIdle(0, uint256(idle));
+        c.latch |=
+            uint256(uint56(int56(d - int256(markTick) * int256(Layout.shortWindow(1800))))) << Layout.LATCH_SHORT_SHIFT;
+        c.openWord = uint256(uint24(markTick)) << 128;
+        c.openWord |= uint256(uint56(int56(d - int256(markTick) * int256(4 hours)))) << 176;
+        c.credit0 = 1;
+        c.credit1 = (cons + 1) | (realLane << 128);
+        c.idleWord = RangeMath.packIdle(0, uint256(idle));
     }
 
     function test_bounds_extremeTicks_neverRevertAndStayInBounds() public pure {
@@ -131,7 +133,9 @@ contract ResultBoundsTest is RefereeBase {
         _seatAll(false, 1);
         _openRace(0, false);
         _noise(2, 1 hours, -1e16);
-        vm.store(address(hook), bytes32(Layout.seat(_baseSlot(), 0) + Layout.S_LIVE), bytes32(uint256(1)));
+        vm.store(
+            address(hook), bytes32(Layout.seatSlot(_baseSlot(), 0) + Layout.SEAT_LIQUIDITY_WORD), bytes32(uint256(1))
+        );
         _next(12);
         _sw(hkey, true, -1e12);
         _swTo(hkey, hid, _sq(-1000));
@@ -140,18 +144,18 @@ contract ResultBoundsTest is RefereeBase {
 
     function test_theStepAtTheOpeningSize_isTheStepWhenNothingFlowed_andRoundsItsFeeUp() public pure {
         Step memory st = Step(1, 2, 3, 4, 40e18, 7e15, 99);
-        Step memory a = CreditMath.atOpening(st, 10e18, 10e18);
-        assertEq(a.liq, st.liq, "no flow: the same pool");
+        Step memory a = CreditMath.atMoveSize(st, 10e18, 10e18);
+        assertEq(a.liquidity, st.liquidity, "no flow: the same pool");
         assertEq(a.fee, st.fee, "and the same fee");
-        assertEq(a.g, st.g);
-        assertEq(a.sA, st.sA);
-        assertEq(a.sB, st.sB);
-        assertEq(a.tA, st.tA);
-        assertEq(a.tB, st.tB);
-        Step memory b = CreditMath.atOpening(Step(0, 0, 0, 0, 3, 1, 0), 2, 1);
-        assertEq(b.liq, 2, "the owner's live liquidity replaced by its opening liquidity");
+        assertEq(a.feeGrowth, st.feeGrowth);
+        assertEq(a.sqrtPriceStart, st.sqrtPriceStart);
+        assertEq(a.sqrtPriceEnd, st.sqrtPriceEnd);
+        assertEq(a.tickStart, st.tickStart);
+        assertEq(a.tickEnd, st.tickEnd);
+        Step memory b = CreditMath.atMoveSize(Step(0, 0, 0, 0, 3, 1, 0), 2, 1);
+        assertEq(b.liquidity, 2, "the owner's live liquidity replaced by its opening liquidity");
         assertEq(b.fee, 1, "rounded up");
-        assertEq(CreditMath.atOpening(Step(0, 0, 0, 0, 3, 3, 0), 1, 3).fee, 5, "a larger pool, a larger fee");
+        assertEq(CreditMath.atMoveSize(Step(0, 0, 0, 0, 3, 3, 0), 1, 3).fee, 5, "a larger pool, a larger fee");
     }
 
     function _growth() internal view returns (uint256 g0, uint256 g1) {
@@ -252,12 +256,16 @@ contract ResultBoundsTest is RefereeBase {
     function test_anOutsideOwnersMoveAtASync_isBlindAndKeepsTheSnapshot() public {
         _seatAll(false, 2);
         _openRace(1, false);
-        uint256 s1 = _sl(Layout.seat(_baseSlot(), 1) + Layout.S_SNAP);
+        uint256 s1 = _sl(Layout.seatSlot(_baseSlot(), 1) + Layout.SEAT_POSITIONS_WORD);
         _noise(2, 1 hours, -1e16);
         _move(1, _one(-1200, 1200, 9e18), 1, false);
         hook.sync(address(own[1]));
         assertEq(_flags(1) & F_BLIND, F_BLIND);
-        assertEq(_sl(Layout.seat(_baseSlot(), 1) + Layout.S_SNAP), s1, "the race keeps its snapshot to the close");
+        assertEq(
+            _sl(Layout.seatSlot(_baseSlot(), 1) + Layout.SEAT_POSITIONS_WORD),
+            s1,
+            "the race keeps its snapshot to the close"
+        );
         _next(HZN + 1);
         hook.sync(address(own[1]));
         assertEq(_flags(1) & F_OPEN, F_OPEN, "past H the sync closes it and the move opens the next");
@@ -498,24 +506,24 @@ contract ScaleEquivarianceTest is RefereeBase {
     }
 
     function _prep() internal view returns (ReplayIn memory w) {
-        uint256 sb = Layout.seat(_baseSlot(), 0);
+        uint256 sb = Layout.seatSlot(_baseSlot(), 0);
         (uint160 sp, int24 t,,) = manager.getSlot0(hid);
         (uint256 g0,) = manager.getFeeGrowthGlobals(hid);
         (uint128 live,,) = manager.getPositionInfo(hid, address(own[0]), 180, 420, 0);
         w.stateSlot = uint256(keccak256(abi.encodePacked(PoolId.unwrap(hid), uint256(6))));
-        w.packed = uint256(sp) | (uint256(uint24(t)) << 160) | (uint256(3000) << 184) | (uint256(1) << 224);
-        w.liquidityPre = manager.getLiquidity(hid);
+        w.preSwap = uint256(sp) | (uint256(uint24(t)) << 160) | (uint256(3000) << 184) | (uint256(1) << 224);
+        w.liquidityBefore = manager.getLiquidity(hid);
         w.feeGrowthDelta = g0;
         w.amountSpecified = -1e15;
         w.sqrtPriceLimit = TickMath.MIN_SQRT_PRICE + 1;
         w.tickSpacing = uint24(SP);
         w.zeroForOne = true;
-        w.seats[0].ticks = _sl(sb + Layout.S_SNAP);
-        w.seats[0].positions = uint8(_sl(sb) >> 168);
-        w.seats[0].live = live;
-        w.seats[0].hot = _sl(Layout.race(_baseSlot(), 0) + Layout.R_HOT);
-        w.seats[0].scaleDen = RangeMath.sum(_sl(sb + Layout.S_LIVE));
-        (w.seats[0].insidePre[0],) = manager.getFeeGrowthInside(hid, 180, 420);
+        w.seats[0].ticks = _sl(sb + Layout.SEAT_POSITIONS_WORD);
+        w.seats[0].count = uint8(_sl(sb) >> 168);
+        w.seats[0].liquidity = live;
+        w.seats[0].twinWord = _sl(Layout.raceSlot(_baseSlot(), 0) + Layout.RACE_TWIN_WORD);
+        w.seats[0].liquidityAtMove = RangeMath.total(_sl(sb + Layout.SEAT_LIQUIDITY_WORD));
+        (w.seats[0].growthInsideBefore[0],) = manager.getFeeGrowthInside(hid, 180, 420);
     }
 
     function _post(ReplayIn memory w) internal view {
@@ -523,7 +531,7 @@ contract ScaleEquivarianceTest is RefereeBase {
         (uint256 g1,) = manager.getFeeGrowthGlobals(hid);
         w.slot0Post = uint256(sa) | (uint256(uint24(ta)) << 160);
         w.feeGrowthDelta = g1 - w.feeGrowthDelta;
-        w.feeGrowthGlobal = g1;
+        w.feeGrowthAfter = g1;
     }
 
     function testFuzz_replay_matchesTheFastPathAtAnyScale(uint256 ratio) public {

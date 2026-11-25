@@ -303,9 +303,9 @@ contract VaultTest is VaultBase {
         for (uint256 k; k < 460; k++) {
             vm.store(address(hook), bytes32(b + k), keccak256(abi.encode("garbage", k)));
         }
-        vm.store(address(hook), bytes32(Layout.series(address(vault))), keccak256("g1"));
-        vm.store(address(hook), bytes32(Layout.card(address(vault))), keccak256("g3"));
-        vm.store(address(hook), bytes32(Layout.index(address(vault))), keccak256("g4"));
+        vm.store(address(hook), bytes32(Layout.seriesSlot(address(vault))), keccak256("g1"));
+        vm.store(address(hook), bytes32(Layout.cardSlot(address(vault))), keccak256("g3"));
+        vm.store(address(hook), bytes32(Layout.indexSlot(address(vault))), keccak256("g4"));
         (uint256 c0, uint256 c1) = _withdraw(ALICE, 3e18);
         assertGt(c0 + c1, 0, "the exit completes");
         assertLe(c0, a0, "whatever the referee reports, pay can only dilute, never add");

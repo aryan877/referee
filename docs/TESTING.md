@@ -66,7 +66,7 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 | Invariants | 10 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass |
 | Halmos | 6 of 6 proofs pass, bounded widths (see the specs) |
-| Planted mutants | 283 of 283 killed. The cons floor in the fast path and the replay (`c.cons < real - c.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
+| Planted mutants | 283 of 283 killed. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
 | Bot unit tests | 58 pass |
 | End-to-end, 14 days | 7 of 7 pass on the final code (seeds 0 to 5, seed 0 twice with the same digest), each with one window refused, re-drawn and then moved, and the outside NFT owner scored (`outside_scored`); `evidence/e2e/RESULTS.md` |
 

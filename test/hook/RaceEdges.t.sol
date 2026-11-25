@@ -254,7 +254,7 @@ contract RaceEdgesTest is RefereeBase {
         RefereeLens.Card memory c = _settle(1);
         assertEq(c.verdict, Layout.WIN);
         assertEq(c.flags & Layout.F_UNPAID, Layout.F_UNPAID, "scored, never paid");
-        assertEq(c.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(c.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         (int256 cum1,) = lens.series(address(own[1]));
         assertGt(cum1, cum0, "the capped gain is on the owner's own record");
         assertLe(cum1 - cum0, c.cons);
@@ -267,10 +267,10 @@ contract RaceEdgesTest is RefereeBase {
         _sw(hkey, true, -1e16);
         assertEq(
             lens.header(hid).ringIdx,
-            (idx + 1) & (Layout.RING - 1),
+            (idx + 1) & (Layout.RING_SIZE - 1),
             "a block sharing its parent's timestamp is observed"
         );
-        (uint256 bn,,,) = lens.ringAt(hid, (idx + 1) & (Layout.RING - 1));
+        (uint256 bn,,,) = lens.ringAt(hid, (idx + 1) & (Layout.RING_SIZE - 1));
         assertEq(bn, _bn());
     }
 

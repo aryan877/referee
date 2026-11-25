@@ -217,10 +217,12 @@ contract RaceOrderingHookTest is RefereeBase {
         live = bound(live, 0, liq);
         open = bound(open, 0, type(uint128).max);
         fee = bound(fee, 0, type(uint128).max);
-        Step memory s = CreditMath.atOpening(Step(0, 0, 0, 0, uint128(liq), fee, 0), live, open);
+        Step memory s = CreditMath.atMoveSize(Step(0, 0, 0, 0, uint128(liq), fee, 0), live, open);
         uint256 l = liq - live + open;
-        assertEq(s.liq, l > type(uint128).max ? type(uint128).max : l, "the pool with the owner at the opening size");
-        assertEq(s.fee, CreditMath.scaleUp(fee, s.liq, liq), "the fee scaled to that pool, rounded up");
-        if (s.liq != 0) CreditMath.excess(s.fee, 0, open, liq - live, s.liq);
+        assertEq(
+            s.liquidity, l > type(uint128).max ? type(uint128).max : l, "the pool with the owner at the opening size"
+        );
+        assertEq(s.fee, CreditMath.scaleUp(fee, s.liquidity, liq), "the fee scaled to that pool, rounded up");
+        if (s.liquidity != 0) CreditMath.realExcess(s.fee, 0, open, liq - live, s.liquidity);
     }
 }

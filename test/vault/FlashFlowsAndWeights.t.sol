@@ -19,17 +19,17 @@ abstract contract FlashFlowsBase is MarkWindowFlowsBase {
     }
 
     function _vEdge(int24 tick) internal view returns (int256) {
-        uint256 rb = Layout.race(_baseSlot(), 0);
+        uint256 rb = Layout.raceSlot(_baseSlot(), 0);
         uint256 fl = _flags(0);
-        uint256 x = fl & F_LEFT_OUT != 0 ? _sl(rb + Layout.R_EXCLUDED) : 0;
+        uint256 x = fl & F_LEFT_OUT != 0 ? _sl(rb + Layout.RACE_EXCLUDED_WORD) : 0;
         int256[2] memory e;
         for (uint256 j; j < 2; j++) {
-            uint256 w = _sl(rb + Layout.R_CR + j);
+            uint256 w = _sl(rb + Layout.RACE_CREDIT_WORD + j);
             e[j] = int256(w >> 128) - int256(uint256(uint120(x >> (120 * j)))) - int256(uint256(uint128(w) - 1));
         }
         uint160 p = _sq(tick);
-        return int256(RangeMath.value1(e[0] > 0 ? uint256(e[0]) : 0, e[1] > 0 ? uint256(e[1]) : 0, p))
-            - int256(RangeMath.value1(e[0] < 0 ? uint256(-e[0]) : 0, e[1] < 0 ? uint256(-e[1]) : 0, p));
+        return int256(RangeMath.valueInToken1(e[0] > 0 ? uint256(e[0]) : 0, e[1] > 0 ? uint256(e[1]) : 0, p))
+            - int256(RangeMath.valueInToken1(e[0] < 0 ? uint256(-e[0]) : 0, e[1] < 0 ? uint256(-e[1]) : 0, p));
     }
 
     function _winRace() internal {
@@ -107,7 +107,7 @@ contract FlashFlowsTest is FlashFlowsBase {
         uint256 snap = vm.snapshotState();
         (RefereeLens.Card memory a, int256 ca, int256 ea,) = _heldPush(0);
         assertEq(a.verdict, Layout.WIN);
-        assertEq(a.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(a.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         assertGt(ca, 0);
         assertLe(ca, ea);
         for (int24 dir = -150; dir <= 150; dir += 300) {
@@ -391,7 +391,7 @@ contract RaceWeightTest is FlashFlowsBase {
         assertEq(_flags(0) & Layout.F_HELD, 0, "an ordinary flow is never a held change");
         assertEq(_flags(0) & F_BLIND, 0);
         RefereeLens.Card memory k = _settleVault();
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0, "and it blocks no gain");
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0, "and it blocks no gain");
     }
 
     function test_aLateDeposit_cannotLiftAGainAboveTheRealFees() public {
@@ -597,13 +597,13 @@ contract PremiumDepositTest is FlashFlowsBase {
         (, int24 t0) = _spot();
         _swTo(hkey, hid, _sq(t0 + 130));
         ScoredVault.Position memory p = vault.position(0);
-        uint256 arm = _sl(Layout.seat(_baseSlot(), 0) + Layout.S_ARM);
+        uint256 arm = _sl(Layout.seatSlot(_baseSlot(), 0) + Layout.SEAT_COMMIT_WORD);
         vm.prank(CURATOR);
         vm.expectRevert(bytes4(keccak256("Refused()")));
         vault.execute();
         assertEq(vault.position(0).liquidity, p.liquidity);
         assertEq(_state(), 1);
-        assertEq(_sl(Layout.seat(_baseSlot(), 0) + Layout.S_ARM), arm, "not even a count");
+        assertEq(_sl(Layout.seatSlot(_baseSlot(), 0) + Layout.SEAT_COMMIT_WORD), arm, "not even a count");
     }
 }
 

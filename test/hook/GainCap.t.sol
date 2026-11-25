@@ -20,10 +20,10 @@ abstract contract GainCapBase is RefereeBase {
     }
 
     function _lanes(uint256 i, uint256 j) internal view returns (uint256 real, uint256 xf, uint256 cons) {
-        uint256 rb = Layout.race(_baseSlot(), i);
-        uint256 w = _sl(rb + Layout.R_CR + j);
+        uint256 rb = Layout.raceSlot(_baseSlot(), i);
+        uint256 w = _sl(rb + Layout.RACE_CREDIT_WORD + j);
         real = w >> 128;
-        if (_flags(i) & F_LEFT_OUT != 0) xf = uint120(_sl(rb + Layout.R_EXCLUDED) >> (120 * j));
+        if (_flags(i) & F_LEFT_OUT != 0) xf = uint120(_sl(rb + Layout.RACE_EXCLUDED_WORD) >> (120 * j));
         cons = uint128(w) - 1;
     }
 
@@ -44,7 +44,7 @@ abstract contract GainCapBase is RefereeBase {
         uint256 a1 = e1 > 0 ? uint256(e1) : 0;
         uint256 b0 = e0 < 0 ? uint256(-e0) : 0;
         uint256 b1 = e1 < 0 ? uint256(-e1) : 0;
-        return int256(RangeMath.value1(a0, a1, p)) - int256(RangeMath.value1(b0, b1, p));
+        return int256(RangeMath.valueInToken1(a0, a1, p)) - int256(RangeMath.valueInToken1(b0, b1, p));
     }
 
     function _capAtCentre(int256 e0, int256 e1) internal view returns (int256) {
@@ -90,7 +90,7 @@ contract GainCapTest is GainCapBase {
     function test_aRaceWonOnPriceAlone_showsAWinAndCountsZero() public {
         _priceRace(900);
         RefereeLens.Card memory k = _settle(0);
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0, "nothing else blocks this gain");
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0, "nothing else blocks this gain");
         assertEq(k.verdict, Layout.WIN);
         assertGt(k.cons, 1e15, "the race beat its twin on price");
         assertEq(_cum(0), 0, "pay comes from fees only");
@@ -100,7 +100,7 @@ contract GainCapTest is GainCapBase {
         _winningRace();
         RefereeLens.Card memory k = _settle(0);
         assertEq(k.verdict, Layout.WIN);
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         int256 cap = _capAtCentre(_cap(0, 0), _cap(0, 1));
         assertGt(cap, 0);
         assertApproxEqAbs(_cum(0), k.cons < cap ? k.cons : cap, 2, "the smaller of the result and the cap");
@@ -113,7 +113,7 @@ contract GainCapTest is GainCapBase {
         _swTo(hkey, hid, _sq(2000));
         RefereeLens.Card memory k = _settle(0);
         assertEq(k.verdict, Layout.WIN);
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         int256 cap = _capAtCentre(_cap(0, 0), _cap(0, 1));
         assertGt(k.cons, cap, "the price gain is past the cap");
         assertApproxEqAbs(_cum(0), cap, 2, "and only five times the fees count");
@@ -129,7 +129,7 @@ contract GainCapTest is GainCapBase {
         _swTo(hkey, hid, _sq(2000));
         RefereeLens.Card memory k = _settle(0);
         assertEq(k.flags & F_THIN, F_THIN, "the dip below the range was thin");
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         (uint256 l0, uint256 l1) = lens.leftOutCredit(hid, 0);
         assertGt(l0 + l1, 0);
         (uint256 a0, uint256 x0,) = _lanes(0, 0);
@@ -177,7 +177,7 @@ contract GainCapTest is GainCapBase {
         _noise(6, 1 hours, -1e16);
         _swTo(hkey, hid, _sq(700));
         RefereeLens.Card memory k = _settle(0);
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         (uint256 x0, uint256 x1) = _xf();
         assertGt(x0 + x1, 0, "the cap took most of the real fees");
         int256 cap = _capAtCentre(_cap(0, 0), _cap(0, 1));
@@ -187,7 +187,7 @@ contract GainCapTest is GainCapBase {
     }
 
     function _xf() internal view returns (uint256 x0, uint256 x1) {
-        uint256 w = _flags(0) & F_LEFT_OUT != 0 ? _sl(Layout.race(_baseSlot(), 0) + Layout.R_EXCLUDED) : 0;
+        uint256 w = _flags(0) & F_LEFT_OUT != 0 ? _sl(Layout.raceSlot(_baseSlot(), 0) + Layout.RACE_EXCLUDED_WORD) : 0;
         return (uint120(w), uint120(w >> 120));
     }
 
@@ -246,7 +246,7 @@ contract GainCapTest is GainCapBase {
         own[0].modify(-600, 1200, 20_000e18, 0);
         _sw(hkey, true, -1);
         RefereeLens.Card memory k = _settle(0);
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         assertGt(_cum(0), 0);
         assertLe(_cum(0), 5 * int256(_value1(f0, f1, _sq(k.markTick))) + 1e6, "the cap is in the wei really earned");
     }
@@ -261,7 +261,7 @@ contract GainCapTest is GainCapBase {
         RefereeLens.Card memory b = _thinInAWin(true);
         assertEq(b.flags & F_THIN, F_THIN);
         assertGt(_leftCredit(0), 0);
-        assertEq(b.flags & Layout.GAIN_BLOCK, 0, "a thin step no longer blocks the gain outright");
+        assertEq(b.flags & Layout.GAIN_BLOCKING_FLAGS, 0, "a thin step no longer blocks the gain outright");
         assertLe(_cum(0), _capAtCentre(_cap(0, 0), _cap(0, 1)) + 2, "five times the fees less twenty times its credit");
     }
 
@@ -314,9 +314,9 @@ contract GainCapTest is GainCapBase {
         _move(0, _one(1200, 2400, 50e18), 1, false);
         own[0].notifyHook();
         _noise(2, 1 hours, -1e16);
-        uint256 s = Layout.race(_baseSlot(), 0) + Layout.R_LEFT_CREDIT;
+        uint256 s = Layout.raceSlot(_baseSlot(), 0) + Layout.RACE_LEFT_OUT_WORD;
         uint256 top = type(uint120).max - 5;
-        vm.store(address(hook), bytes32(s), bytes32(Layout.ALLOC | top));
+        vm.store(address(hook), bytes32(s), bytes32(Layout.KEEP_WARM | top));
         _next(12);
         _sw(hkey, true, -1e16);
         (uint256 t0, uint256 t1) = lens.leftOutCredit(hid, 0);
@@ -402,7 +402,7 @@ contract GainCapTest is GainCapBase {
         own[0].notifyHook();
         _swTo(hkey, hid, _sq(2000));
         RefereeLens.Card memory k = _settle(0);
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0);
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0);
         int256 cap = _capAtCentre(_cap(0, 0) / 2, _cap(0, 1) / 2);
         assertGt(k.cons, cap);
         assertApproxEqAbs(_cum(0), cap, 2, "the owner's fee share never counts");

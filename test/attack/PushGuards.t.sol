@@ -170,14 +170,15 @@ contract CommitAnchorTest is PushGuardBase {
         int24 t0 = _tick(hid);
         uint256 B = _baseSlot();
         uint256 h = _sl(B);
-        uint256 a = _sl(B + Layout.O_ANCHOR);
+        uint256 a = _sl(B + Layout.CHECKPOINT_WORD);
         uint256 top = uint256(type(uint56).max) - 1000;
-        h = (h & ~(uint256(type(uint56).max) << Layout.H_CUM)) | (top << Layout.H_CUM);
+        h = (h & ~(uint256(type(uint56).max) << Layout.HEADER_CUMULATIVE_SHIFT))
+            | (top << Layout.HEADER_CUMULATIVE_SHIFT);
         uint256 older = (uint256(uint40(_now())) << 56) | top;
         uint256 newer = (uint256(uint40(_now())) << 56) | top;
         a = (older << 96) | newer;
         vm.store(address(hook), bytes32(B), bytes32(h));
-        vm.store(address(hook), bytes32(B + Layout.O_ANCHOR), bytes32(a));
+        vm.store(address(hook), bytes32(B + Layout.CHECKPOINT_WORD), bytes32(a));
         _next(1 hours);
         _sw(hkey, true, -1e12);
         (uint256 oc,, uint256 nc,) = lens.anchor(hid);
@@ -226,7 +227,7 @@ contract ReferenceBandTest is PushGuardBase {
         _rollTo(c + 10);
         _sw(hkey, true, -1);
         (uint160 so,) = _spot();
-        assertEq(planner.plan(address(vault)).sRef, sm, "the reference is the window's raw opening price");
+        assertEq(planner.plan(address(vault)).sqrtRef, sm, "the reference is the window's raw opening price");
         assertEq(planner.openPrice(address(hook), hid, c + 10), sm);
         assertGt(so, 0);
     }

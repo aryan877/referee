@@ -24,8 +24,8 @@ contract ClawVestingTest is VaultBase {
     }
 
     function _card(uint256 n, uint256 end, uint256 flags) internal {
-        uint256 cb = Layout.card(address(vault));
-        vm.store(address(hook), bytes32(cb), bytes32(Layout.ALLOC | (n + 1)));
+        uint256 cb = Layout.cardSlot(address(vault));
+        vm.store(address(hook), bytes32(cb), bytes32(Layout.KEEP_WARM | (n + 1)));
         vm.store(
             address(hook),
             bytes32(cb + 1 + 3 * n),

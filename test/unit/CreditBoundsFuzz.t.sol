@@ -31,10 +31,10 @@ contract CreditBoundsFuzzTest is Test {
 
     function _step(uint256 f, uint256 lk, uint256 lr, uint256 lo) internal pure returns (int256 s, bool thin) {
         uint256 liq = lr + lo;
-        (, uint256 cons, uint256 capd, bool t) = CreditMath.bound(f, lk, lo + lk, liq);
+        (, uint256 cons, uint256 capd, bool t) = CreditMath.twinCredits(f, lk, lo + lk, liq);
         uint256 real = f * lr / liq;
         if (t) return (int256(real) - int256(capd > real ? capd : real), true);
-        uint256 ex = CreditMath.excess(f, lk, lr, lo, liq);
+        uint256 ex = CreditMath.realExcess(f, lk, lr, lo, liq);
         if (ex > real) ex = real;
         return (int256(real - ex) - int256(cons), false);
     }
@@ -44,7 +44,7 @@ contract CreditBoundsFuzzTest is Test {
         pure
     {
         (f, lk, lr, lo) = _inputs(f, lk, lr, lo);
-        (uint256 tw,,, bool thin) = CreditMath.bound(f, lk, lo + lk, lr + lo);
+        (uint256 tw,,, bool thin) = CreditMath.twinCredits(f, lk, lo + lk, lr + lo);
         vm.assume(thin);
         (int256 s,) = _step(f, lk, lr, lo);
         uint256 real = f * lr / (lr + lo);
@@ -69,7 +69,7 @@ contract CreditBoundsFuzzTest is Test {
     }
 
     function test_theConservativeCreditRoundsUp() public pure {
-        (uint256 tw, uint256 cons,, bool thin) = CreditMath.bound(1, 1, 3, 3);
+        (uint256 tw, uint256 cons,, bool thin) = CreditMath.twinCredits(1, 1, 3, 3);
         assertEq(tw, 0);
         assertEq(cons, 1, "a third of a wei of credit counts as a whole one");
         assertFalse(thin, "and rounding alone never makes a step thin");
@@ -80,7 +80,7 @@ contract CreditBoundsFuzzTest is Test {
         pure
     {
         (f, lk, lr, lo) = _inputs(f, lk, lr, lo);
-        (uint256 tw, uint256 cons, uint256 capd, bool thin) = CreditMath.bound(f, lk, lo + lk, lr + lo);
+        (uint256 tw, uint256 cons, uint256 capd, bool thin) = CreditMath.twinCredits(f, lk, lo + lk, lr + lo);
         assertGe(cons, FullMath.mulDivRoundingUp(f, lk, lo + lk), "at least the trade share, rounded up");
         assertGe(cons, FullMath.mulDivRoundingUp(f, lk, lr + lo), "at least the path bound, rounded up");
         assertLe(capd, cons, "the left-out credit never exceeds the conservative credit");

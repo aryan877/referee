@@ -24,7 +24,7 @@ import {IVaultFactory} from "../../src/interfaces/IVaultFactory.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
 import {RangeMath} from "../../src/libraries/RangeMath.sol";
-import {Snap} from "../../src/types/RefereeTypes.sol";
+import {Snapshot} from "../../src/types/RefereeTypes.sol";
 import {Tape, LpRouter} from "./ForkHelpers.sol";
 import {LskTape} from "./LskTape.sol";
 
@@ -501,10 +501,10 @@ contract ArrakisForkTest is Test {
     }
 
     function _realArm(uint160 sp) internal view returns (uint256 r0, uint256 r1) {
-        Snap memory sn = reader.snapshot(rid, address(adapter), MODULE, MODULE);
-        (r0, r1) = RangeMath.holding(sp, sn.ticks, sn.live, sn.n);
-        r0 += sn.i0 + sn.f0 * sn.kept / 1e6;
-        r1 += sn.i1 + sn.f1 * sn.kept / 1e6;
+        Snapshot memory sn = reader.snapshot(rid, address(adapter), MODULE, MODULE);
+        (r0, r1) = RangeMath.amountsOf(sp, sn.ticks, sn.liquidity, sn.count);
+        r0 += sn.idle0 + sn.fees0 * sn.keptPips / 1e6;
+        r1 += sn.idle1 + sn.fees1 * sn.keptPips / 1e6;
     }
 
     function _underlyingPoolOrder() internal view returns (uint256 u0, uint256 u1) {
@@ -546,7 +546,7 @@ contract ArrakisForkTest is Test {
             assertEq(s.ticks[2 * k + 1], aHi[k]);
             assertEq(s.liquidity[k], aL[k], "the hook watches the module's live liquidity");
         }
-        Snap memory sn = reader.snapshot(rid, address(adapter), MODULE, MODULE);
+        Snapshot memory sn = reader.snapshot(rid, address(adapter), MODULE, MODULE);
         (uint256 a0, uint256 a1) =
             (IArrakisModuleV2(MODULE).accumulatedFee0(), IArrakisModuleV2(MODULE).accumulatedFee1());
         if (IArrakisModuleV2(MODULE).isInversed()) (a0, a1) = (a1, a0);
@@ -554,9 +554,9 @@ contract ArrakisForkTest is Test {
             "leftovers (ETH / LSK) and fees held for claimFees", MODULE.balance, IERC20Minimal(LSK).balanceOf(MODULE)
         );
         console2.log("fees held for claimFees (ETH / LSK)", a0, a1);
-        assertEq(sn.i0 + a0, MODULE.balance, "leftover native ETH counted whole");
-        assertEq(sn.i1 + a1, IERC20Minimal(LSK).balanceOf(MODULE), "leftover LSK counted whole");
-        assertGt(sn.i0 + sn.i1, 0);
+        assertEq(sn.idle0 + a0, MODULE.balance, "leftover native ETH counted whole");
+        assertEq(sn.idle1 + a1, IERC20Minimal(LSK).balanceOf(MODULE), "leftover LSK counted whole");
+        assertGt(sn.idle0 + sn.idle1, 0);
         (uint160 sp,,,) = PM.getSlot0(rid);
         (uint256 r0, uint256 r1) = _realArm(sp);
         (uint256 u0, uint256 u1) = _underlyingPoolOrder();

@@ -323,14 +323,16 @@ abstract contract VaultBase is RefereeBase {
 
     function _setCum(int256 cum) internal {
         vm.store(
-            address(hook), bytes32(Layout.series(address(vault))), bytes32(Layout.ALLOC | uint256(uint120(int120(cum))))
+            address(hook),
+            bytes32(Layout.seriesSlot(address(vault))),
+            bytes32(Layout.KEEP_WARM | uint256(uint120(int120(cum))))
         );
     }
 
     function _cardNow(uint256 flags) internal {
-        uint256 cb = Layout.card(address(vault));
+        uint256 cb = Layout.cardSlot(address(vault));
         uint256 end = _now();
-        vm.store(address(hook), bytes32(cb), bytes32(Layout.ALLOC | (cardsSet + 1)));
+        vm.store(address(hook), bytes32(cb), bytes32(Layout.KEEP_WARM | (cardsSet + 1)));
         vm.store(
             address(hook),
             bytes32(cb + 1 + 3 * cardsSet),

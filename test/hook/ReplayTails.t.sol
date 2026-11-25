@@ -48,7 +48,7 @@ contract ReplayTailsTest is RefereeBase {
         (uint256 f0, uint256 f1) = lens.realFees(hid, 0);
         fees = f0 + f1;
         RefereeLens.Card memory k = _settle(0);
-        assertEq(k.flags & Layout.GAIN_BLOCK, 0, "a clean race");
+        assertEq(k.flags & Layout.GAIN_BLOCKING_FLAGS, 0, "a clean race");
         cons = k.cons;
         e = FullMath.mulDiv(e, 1e18, k.realValue);
     }
@@ -385,16 +385,19 @@ contract ReplayTailsTest is RefereeBase {
 
     function test_anExclusionLargerThanTheToken1Extras_isRemovedInFull() public {
         CloseIn memory c;
-        uint256 fl = Layout.F_OPEN | Layout.F_FROZEN | Layout.F_LS | Layout.F_LL | Layout.F_LEFT_OUT;
-        c.r0 = uint256(1 days) << 40 | (uint256(1 days - 30 minutes) << 80) | (fl << Layout.R_FLAGS);
-        c.cr0 = 1;
-        c.cr1 = 1;
-        c.s0 = uint256(1e6) << 176;
-        c.s2 = 1e18;
-        c.xf = uint256(5e17) << 120;
-        c.mw = 30 minutes;
+        uint256 fl = Layout.F_OPEN | Layout.F_FROZEN | Layout.F_MARK_START_LATCHED | Layout.F_LONG_START_LATCHED
+            | Layout.F_LEFT_OUT;
+        c.raceWord = uint256(1 days) << 40 | (uint256(1 days - 30 minutes) << 80) | (fl << Layout.RACE_FLAGS_SHIFT);
+        c.credit0 = 1;
+        c.credit1 = 1;
+        c.seatWord = uint256(1e6) << 176;
+        c.idleWord = 1e18;
+        c.excludedWord = uint256(5e17) << 120;
+        c.markWindow = 30 minutes;
         CloseOut memory o = ScoreLib.close(c);
-        assertEq(o.realV, 5e17, "1e18 of token0 at price 1, less a 5e17 exclusion, whatever token it was written in");
+        assertEq(
+            o.realValue, 5e17, "1e18 of token0 at price 1, less a 5e17 exclusion, whatever token it was written in"
+        );
     }
 
     function test_aOneTickPushAheadOfEnrol_doesNotRefuseIt() public {
@@ -430,7 +433,7 @@ contract ReplayTailsTest is RefereeBase {
         int24 t = _tick(hid);
         int24 c = (t / SP) * SP;
         own[0].armHook(-600 - c, 600 - c, false, _bn() + 1);
-        uint256 w = _sl(Layout.seat(_baseSlot(), 0) + Layout.S_IDLE);
+        uint256 w = _sl(Layout.seatSlot(_baseSlot(), 0) + Layout.SEAT_IDLE_WORD);
         own[0].modify(-600, 600, 2e18, 0);
         vm.roll(_bn() + 1);
         _sw(hkey, true, -1e9);

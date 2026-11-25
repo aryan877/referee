@@ -21,8 +21,8 @@ contract PositionAdapter is IPositionAdapter, ISubscriber {
     error OtherPool();
     error IdTooLarge();
 
-    uint256 internal constant M48 = type(uint48).max;
-    uint256 internal constant TOUCHED = 96;
+    uint256 internal constant MASK48 = type(uint48).max;
+    uint256 internal constant CHANGED_BLOCK_SHIFT = 96;
 
     address public immutable positionManager;
 
@@ -42,18 +42,18 @@ contract PositionAdapter is IPositionAdapter, ISubscriber {
 
     /// @notice Adds a token its owner (or an address approved for it) subscribed: at most two per owner, one pool.
     function notifySubscribe(uint256 tokenId, bytes memory) external onlyPositionManager {
-        if (tokenId > M48) revert IdTooLarge();
-        address o = IPositionManagerViews(positionManager).ownerOf(tokenId);
-        (uint256 a, uint256 b) = _live(o, books[o]);
-        if (a != tokenId && b != tokenId) {
-            if (a != 0 && b != 0) revert BookFull();
-            uint256 other = a != 0 ? a : b;
+        if (tokenId > MASK48) revert IdTooLarge();
+        address owner = IPositionManagerViews(positionManager).ownerOf(tokenId);
+        (uint256 first, uint256 second) = _live(owner, books[owner]);
+        if (first != tokenId && second != tokenId) {
+            if (first != 0 && second != 0) revert BookFull();
+            uint256 other = first != 0 ? first : second;
             if (other != 0 && _pool(other) != _pool(tokenId)) revert OtherPool();
-            if (a == 0) a = tokenId;
-            else b = tokenId;
+            if (first == 0) first = tokenId;
+            else second = tokenId;
         }
-        books[o] = _pack(a, b);
-        holderOf[tokenId] = o;
+        books[owner] = _pack(first, second);
+        holderOf[tokenId] = owner;
     }
 
     /// @notice Drops a token on unsubscribe, which a transfer also triggers.
@@ -68,23 +68,26 @@ contract PositionAdapter is IPositionAdapter, ISubscriber {
 
     /// @notice Marks the holder's book as changed in this block.
     function notifyModifyLiquidity(uint256 tokenId, int256, BalanceDelta) external onlyPositionManager {
-        address o = holderOf[tokenId];
-        if (o != address(0)) books[o] = (books[o] & ((uint256(1) << TOUCHED) - 1)) | (block.number << TOUCHED);
+        address owner = holderOf[tokenId];
+        if (owner != address(0)) {
+            books[owner] =
+                (books[owner] & ((uint256(1) << CHANGED_BLOCK_SHIFT) - 1)) | (block.number << CHANGED_BLOCK_SHIFT);
+        }
     }
 
     /// @notice An owner with a book none of whose tokens changed in this block.
     function accepts(address owner) external view returns (bool) {
         uint256 k = books[owner];
-        return uint96(k) != 0 && uint64(k >> TOUCHED) < block.number;
+        return uint96(k) != 0 && uint64(k >> CHANGED_BLOCK_SHIFT) < block.number;
     }
 
     /// @notice The owner's subscribed tokens it still owns: PoolManager owner the PositionManager, salt the token id.
     function positions(address owner) external view returns (address, PositionRef[] memory r) {
-        (uint256 a, uint256 b) = _live(owner, books[owner]);
-        r = new PositionRef[]((a != 0 ? 1 : 0) + (b != 0 ? 1 : 0));
-        uint256 n;
-        if (a != 0) r[n++] = _ref(a);
-        if (b != 0) r[n] = _ref(b);
+        (uint256 first, uint256 second) = _live(owner, books[owner]);
+        r = new PositionRef[]((first != 0 ? 1 : 0) + (second != 0 ? 1 : 0));
+        uint256 at;
+        if (first != 0) r[at++] = _ref(first);
+        if (second != 0) r[at] = _ref(second);
         return (positionManager, r);
     }
 
@@ -112,36 +115,36 @@ contract PositionAdapter is IPositionAdapter, ISubscriber {
         return IPositionManagerViews(positionManager).positionInfo(id).poolId();
     }
 
-    function _live(address owner, uint256 k) internal view returns (uint256 a, uint256 b) {
-        a = _keep(owner, uint48(k));
-        b = _keep(owner, uint48(k >> 48));
-        if (a == 0) (a, b) = (b, 0);
+    function _live(address owner, uint256 book_) internal view returns (uint256 first, uint256 second) {
+        first = _keep(owner, uint48(book_));
+        second = _keep(owner, uint48(book_ >> 48));
+        if (first == 0) (first, second) = (second, 0);
     }
 
     function _keep(address owner, uint256 id) internal view returns (uint256) {
         if (id == 0) return 0;
-        IPositionManagerViews pm = IPositionManagerViews(positionManager);
-        if (pm.subscriber(id) != address(this)) return 0;
-        try pm.ownerOf(id) returns (address o) {
-            return o == owner ? id : 0;
+        IPositionManagerViews manager = IPositionManagerViews(positionManager);
+        if (manager.subscriber(id) != address(this)) return 0;
+        try manager.ownerOf(id) returns (address holder) {
+            return holder == owner ? id : 0;
         } catch {
             return 0;
         }
     }
 
     function _drop(uint256 tokenId) internal {
-        address o = holderOf[tokenId];
-        if (o == address(0)) return;
+        address owner = holderOf[tokenId];
+        if (owner == address(0)) return;
         delete holderOf[tokenId];
-        uint256 k = books[o];
-        uint256 a = uint48(k);
-        uint256 b = uint48(k >> 48);
-        if (a == tokenId) a = 0;
-        if (b == tokenId) b = 0;
-        books[o] = _pack(a, b);
+        uint256 packed = books[owner];
+        uint256 first = uint48(packed);
+        uint256 second = uint48(packed >> 48);
+        if (first == tokenId) first = 0;
+        if (second == tokenId) second = 0;
+        books[owner] = _pack(first, second);
     }
 
-    function _pack(uint256 a, uint256 b) internal view returns (uint256) {
-        return a | (b << 48) | (block.number << TOUCHED);
+    function _pack(uint256 first, uint256 second) internal view returns (uint256) {
+        return first | (second << 48) | (block.number << CHANGED_BLOCK_SHIFT);
     }
 }

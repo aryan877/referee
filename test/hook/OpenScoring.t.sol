@@ -100,7 +100,7 @@ contract OpenScoringTest is PositionBase {
         assertEq(first.flags & Layout.F_UNSEASONED, Layout.F_UNSEASONED, "first race after enrolment counts no gain");
         assertEq(second.verdict, Layout.WIN, "the narrow range beat the range it left");
         assertEq(second.flags & Layout.F_UNPAID, Layout.F_UNPAID, "and every reader sees it is unpaid");
-        assertEq(second.flags & Layout.GAIN_BLOCK, 0, "nothing blocks the gain");
+        assertEq(second.flags & Layout.GAIN_BLOCKING_FLAGS, 0, "nothing blocks the gain");
         assertGt(second.cons, 0);
         assertGe(second.trade, second.cons, "both bounds are on the card");
         assertEq(second.seat, 1);

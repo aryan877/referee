@@ -9,10 +9,10 @@ contract AffiliatePaysFuzzTest is Test {
 
     function _score(uint256 f, uint256 lk, uint256 lr, uint256 lo) internal pure returns (int256) {
         uint256 liq = lr + lo;
-        (, uint256 cons, uint256 capd, bool thin) = CreditMath.bound(f, lk, lo + lk, liq);
+        (, uint256 cons, uint256 capd, bool thin) = CreditMath.twinCredits(f, lk, lo + lk, liq);
         uint256 real = f * lr / liq;
         if (thin) return int256(real) - int256(capd > real ? capd : real);
-        uint256 ex = CreditMath.excess(f, lk, lr, lo, liq);
+        uint256 ex = CreditMath.realExcess(f, lk, lr, lo, liq);
         if (ex > real) ex = real;
         return int256(real - ex) - int256(cons);
     }
@@ -38,7 +38,7 @@ contract AffiliatePaysFuzzTest is Test {
     ) public pure {
         (f, lk, lr, lo) = _inputs(f, lk, lr, lo);
         d = bound(d, 1, MAX);
-        (,,, bool thin) = CreditMath.bound(f, lk, lo + lk, lr + lo);
+        (,,, bool thin) = CreditMath.twinCredits(f, lk, lo + lk, lr + lo);
         vm.assume(!thin);
         int256 gain = _score(f, lk, lr, lo + d) - _score(f, lk, lr, lo);
         uint256 e = f * d / (lr + lo + d);
@@ -54,8 +54,8 @@ contract AffiliatePaysFuzzTest is Test {
     function testFuzz_theClipOnlyRemovesAGain(uint256 f, uint256 lk, uint256 lr, uint256 lo) public pure {
         (f, lk, lr, lo) = _inputs(f, lk, lr, lo);
         uint256 liq = lr + lo;
-        (, uint256 cons,,) = CreditMath.bound(f, lk, lo + lk, liq);
-        uint256 ex = CreditMath.excess(f, lk, lr, lo, liq);
+        (, uint256 cons,,) = CreditMath.twinCredits(f, lk, lo + lk, liq);
+        uint256 ex = CreditMath.realExcess(f, lk, lr, lo, liq);
         if (ex != 0) assertGe(f * lr / liq + 3, cons + ex, "a clipped step stays at least even for the twin");
     }
 }

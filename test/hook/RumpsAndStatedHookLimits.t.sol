@@ -99,11 +99,15 @@ contract RumpsTest is RefereeBase {
     function test_aSaturatedExcludedWord_voids() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        uint256 rb = Layout.race(_baseSlot(), 0);
+        uint256 rb = Layout.raceSlot(_baseSlot(), 0);
         uint256 m = type(uint120).max;
-        vm.store(address(hook), bytes32(rb), bytes32(_sl(rb) | (F_LEFT_OUT << Layout.R_FLAGS)));
-        vm.store(address(hook), bytes32(rb + Layout.R_LEFT_CREDIT), bytes32(Layout.ALLOC));
-        vm.store(address(hook), bytes32(rb + Layout.R_EXCLUDED), bytes32(Layout.ALLOC | (m - 1) | ((m - 1) << 120)));
+        vm.store(address(hook), bytes32(rb), bytes32(_sl(rb) | (F_LEFT_OUT << Layout.RACE_FLAGS_SHIFT)));
+        vm.store(address(hook), bytes32(rb + Layout.RACE_LEFT_OUT_WORD), bytes32(Layout.KEEP_WARM));
+        vm.store(
+            address(hook),
+            bytes32(rb + Layout.RACE_EXCLUDED_WORD),
+            bytes32(Layout.KEEP_WARM | (m - 1) | ((m - 1) << 120))
+        );
         own[0].swapSelf(true, -1e15);
         assertEq(_flags(0) & VOID, VOID, "before: clipped fees past 2^120 counted as real");
         _at(lens.race(hid, 0).end + 1);
@@ -173,11 +177,11 @@ contract RumpsTest is RefereeBase {
         vm.assume(b0 != 0 && b1 != 0);
         uint256 a = a0 | (a1 << 128);
         assertTrue(
-            RangeMath.proportional(a, b0 | (b1 << 128), 2), "any pro rata change passes, down to a rounding unit"
+            RangeMath.isProportional(a, b0 | (b1 << 128), 2), "any pro rata change passes, down to a rounding unit"
         );
         if (b0 < 1e6 || b1 < 1e6) return;
         uint256 skew = b1 + (b1 >> 8) + 3;
-        assertFalse(RangeMath.proportional(a, b0 | (skew << 128), 2), "a skew of 1/256 of the live amount does not");
+        assertFalse(RangeMath.isProportional(a, b0 | (skew << 128), 2), "a skew of 1/256 of the live amount does not");
     }
 
     function _washOn(uint128 g, uint256 passes) internal returns (int256 cost) {

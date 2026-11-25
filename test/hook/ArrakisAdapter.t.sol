@@ -14,7 +14,7 @@ import {PoolSwapTest} from "@uniswap/v4-core/src/test/PoolSwapTest.sol";
 import {RefereeHook} from "../../src/RefereeHook.sol";
 import {IRefereeSource} from "../../src/interfaces/IRefereeSource.sol";
 import {RangeMath} from "../../src/libraries/RangeMath.sol";
-import {Snap} from "../../src/types/RefereeTypes.sol";
+import {Snapshot} from "../../src/types/RefereeTypes.sol";
 import {MockArrakisModule} from "../mocks/MockArrakisModule.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
@@ -68,11 +68,11 @@ contract AdapterTest is VaultBase {
     }
 
     function _real(PoolId id, MockArrakisModule m) internal view returns (uint256 r0, uint256 r1) {
-        Snap memory sn = reader.snapshot(id, address(arrakis), address(m), address(m));
+        Snapshot memory sn = reader.snapshot(id, address(arrakis), address(m), address(m));
         (uint160 sp,,,) = manager.getSlot0(id);
-        (r0, r1) = RangeMath.holding(sp, sn.ticks, sn.live, sn.n);
-        r0 += sn.i0 + sn.f0 * sn.kept / 1e6;
-        r1 += sn.i1 + sn.f1 * sn.kept / 1e6;
+        (r0, r1) = RangeMath.amountsOf(sp, sn.ticks, sn.liquidity, sn.count);
+        r0 += sn.idle0 + sn.fees0 * sn.keptPips / 1e6;
+        r1 += sn.idle1 + sn.fees1 * sn.keptPips / 1e6;
     }
 
     function _poolOrder(MockArrakisModule m) internal view returns (uint256 t0, uint256 t1) {

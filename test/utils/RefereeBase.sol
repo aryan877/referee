@@ -48,7 +48,7 @@ abstract contract RefereeBase is Test, Deployers {
 
     uint256 constant F_OPEN = Layout.F_OPEN;
     uint256 constant F_FROZEN = Layout.F_FROZEN;
-    uint256 constant F_LS = Layout.F_LS;
+    uint256 constant F_MARK_START_LATCHED = Layout.F_MARK_START_LATCHED;
     uint256 constant F_CLOSED = Layout.F_CLOSED;
     uint256 constant F_THIN = Layout.F_THIN;
     uint256 constant F_APPROX = Layout.F_APPROX;
@@ -58,7 +58,7 @@ abstract contract RefereeBase is Test, Deployers {
     uint256 constant F_UNSEASONED = Layout.F_UNSEASONED;
     uint256 constant F_LEFT_OUT = Layout.F_LEFT_OUT;
     uint256 constant F_LAPSE = Layout.F_LAPSE;
-    uint256 constant F_LL = Layout.F_LL;
+    uint256 constant F_LONG_START_LATCHED = Layout.F_LONG_START_LATCHED;
 
     RefereeHook hook;
     RefereeLens lens;
@@ -386,7 +386,7 @@ abstract contract RefereeBase is Test, Deployers {
     }
 
     function _baseSlot() internal view returns (uint256) {
-        return Layout.base(PoolId.unwrap(hid));
+        return Layout.poolSlot(PoolId.unwrap(hid));
     }
 
     function _sl(uint256 slot) internal view returns (uint256) {
@@ -394,26 +394,26 @@ abstract contract RefereeBase is Test, Deployers {
     }
 
     function _extraAt(uint256 sb, uint256 rb, uint256 j, uint256 kept) internal view returns (uint256) {
-        int256 e = int128(uint128(_sl(sb + Layout.S_IDLE) >> (128 * j)))
-            + int256((_sl(rb + Layout.R_CR + j) >> 128) * kept / 1e6);
+        int256 e = int128(uint128(_sl(sb + Layout.SEAT_IDLE_WORD) >> (128 * j)))
+            + int256((_sl(rb + Layout.RACE_CREDIT_WORD + j) >> 128) * kept / 1e6);
         return e > 0 ? uint256(e) : 0;
     }
 
     function _xfAt(uint256 rb, uint256 kept, uint160 p) internal view returns (uint256) {
-        uint256 xf = _sl(rb + Layout.R_EXCLUDED);
-        return RangeMath.value1(uint120(xf) * kept / 1e6, uint120(xf >> 120) * kept / 1e6, p);
+        uint256 xf = _sl(rb + Layout.RACE_EXCLUDED_WORD);
+        return RangeMath.valueInToken1(uint120(xf) * kept / 1e6, uint120(xf >> 120) * kept / 1e6, p);
     }
 
     function _realAt(uint256 i, uint160 p) internal view returns (uint256 v) {
-        uint256 sb = Layout.seat(_baseSlot(), i);
-        uint256 rb = Layout.race(_baseSlot(), i);
+        uint256 sb = Layout.seatSlot(_baseSlot(), i);
+        uint256 rb = Layout.raceSlot(_baseSlot(), i);
         uint256 s0 = _sl(sb);
         uint256 kept = uint24(s0 >> 176);
-        uint256 fl = uint24(_sl(rb) >> Layout.R_FLAGS);
+        uint256 fl = uint24(_sl(rb) >> Layout.RACE_FLAGS_SHIFT);
         v = RangeMath.valueAt(
             p,
-            uint96(_sl(sb + Layout.S_SNAP)),
-            _sl(sb + Layout.S_LIVE),
+            uint96(_sl(sb + Layout.SEAT_POSITIONS_WORD)),
+            _sl(sb + Layout.SEAT_LIQUIDITY_WORD),
             uint8(s0 >> 168),
             _extraAt(sb, rb, 0, kept),
             _extraAt(sb, rb, 1, kept)
@@ -424,15 +424,15 @@ abstract contract RefereeBase is Test, Deployers {
     }
 
     function _twinAt(uint256 i, uint160 p) internal view returns (uint256) {
-        uint256 rb = Layout.race(_baseSlot(), i);
-        uint256 kept = uint24(_sl(Layout.seat(_baseSlot(), i)) >> 176);
-        uint256 rh = _sl(rb + Layout.R_HOT);
-        uint256 c0 = uint128(_sl(rb + Layout.R_CR)) - 1;
-        uint256 c1 = uint128(_sl(rb + Layout.R_CR + 1)) - 1;
+        uint256 rb = Layout.raceSlot(_baseSlot(), i);
+        uint256 kept = uint24(_sl(Layout.seatSlot(_baseSlot(), i)) >> 176);
+        uint256 rh = _sl(rb + Layout.RACE_TWIN_WORD);
+        uint256 c0 = uint128(_sl(rb + Layout.RACE_CREDIT_WORD)) - 1;
+        uint256 c1 = uint128(_sl(rb + Layout.RACE_CREDIT_WORD + 1)) - 1;
         return RangeMath.valueAt(
             p,
             uint96(rh),
-            RangeMath.dec(rh >> 96) | (RangeMath.dec(rh >> 176) << 128),
+            RangeMath.unpackLiquidity(rh >> 96) | (RangeMath.unpackLiquidity(rh >> 176) << 128),
             uint8(_sl(rb) >> 144),
             c0 * kept / 1e6,
             c1 * kept / 1e6
