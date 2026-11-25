@@ -73,6 +73,12 @@ contract PositiveControl is VaultBase {
     uint256 gross1;
     uint256 feeGrowth0Start;
     uint256 feeGrowth1Start;
+    uint256 depositorFees0;
+    uint256 depositorFees1;
+    uint256 pending0;
+    uint256 pending1;
+    uint256 pendingDepositor0;
+    uint256 pendingDepositor1;
     uint256 aliceIn0;
     uint256 aliceIn1;
     uint256 attackSpend0;
@@ -314,14 +320,23 @@ contract PositiveControl is VaultBase {
         }
     }
 
-    function _collect(uint256 f0, uint256 f1) internal {
-        gross0 += f0;
-        gross1 += f1;
+    function _snapshotFees() internal {
+        (pending0, pending1) = _uncollected();
+        uint256 supply = vault.totalSupply();
+        pendingDepositor0 = pending0 * aliceShares / supply;
+        pendingDepositor1 = pending1 * aliceShares / supply;
+    }
+
+    function _bookFees() internal {
+        gross0 += pending0;
+        gross1 += pending1;
+        depositorFees0 += pendingDepositor0;
+        depositorFees1 += pendingDepositor1;
     }
 
     function _collectAll() internal {
-        (uint256 f0, uint256 f1) = _uncollected();
-        _collect(f0, f1);
+        _snapshotFees();
+        _bookFees();
     }
 
     function _tryWindow() internal {
@@ -344,10 +359,10 @@ contract PositiveControl is VaultBase {
             return;
         }
         if (m.bidOnly) nBid++;
-        (uint256 f0, uint256 f1) = _uncollected();
+        _snapshotFees();
         vm.prank(CURATOR);
         try vault.execute() returns (ScoredVault.ExecOut memory) {
-            _collect(f0, f1);
+            _bookFees();
             nExec++;
             phase = 0;
             _onExecuted();
@@ -430,9 +445,9 @@ contract PositiveControl is VaultBase {
         (uint160 sNow,,,) = manager.getSlot0(hid);
         (uint256 b0, uint256 b1) = _snapWallet();
         uint256 shares = vault.totalSupply() * flashLambda;
-        (uint256 f0, uint256 f1) = _uncollected();
+        _snapshotFees();
         try vault.deposit(shares, type(uint256).max, type(uint256).max) {
-            _collect(f0, f1);
+            _bookFees();
         } catch {
             nFlashRefused++;
             return;
@@ -658,6 +673,8 @@ contract PositiveControl is VaultBase {
         _sumKV("vaultOut1", u1);
         _sumKV("gross0", gross0);
         _sumKV("gross1", gross1);
+        _sumKV("depositorFees0", depositorFees0);
+        _sumKV("depositorFees1", depositorFees1);
         _sumFeeGrowth();
         _sumKVi("payMark", mark);
         _sumKVi("payLastCum", lastCum);
