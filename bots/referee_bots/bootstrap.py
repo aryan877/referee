@@ -66,6 +66,18 @@ def parse_deploy(log_text: str) -> dict:
     return out
 
 
+def deploy_block(chain: Chain, address: str) -> int:
+    target = Web3.to_checksum_address(address)
+    low, high = 0, int(chain.w3.eth.block_number)
+    while low < high:
+        mid = (low + high) // 2
+        if chain.w3.eth.get_code(target, block_identifier=mid):
+            high = mid
+        else:
+            low = mid + 1
+    return low
+
+
 def _with_tolerance(amount: int) -> int:
     return amount + amount * DEPOSIT_TOLERANCE_BPS // 10_000 + 1
 
@@ -252,6 +264,7 @@ def bootstrap(
     config = {
         "rpc": chain.url,
         "warp": warp,
+        "deploy_block": deploy_block(chain, addresses["hook"]),
         "tape": str(tape_path),
         "addresses": {k: v for k, v in addresses.items() if k != "vaults"},
         "pools": pools,
@@ -271,6 +284,7 @@ def bootstrap(
     web_config = {
         "rpc": config["rpc"],
         "warp": warp,
+        "deploy_block": config["deploy_block"],
         "addresses": config["addresses"],
         "keys": config["keys"],
         "pools": [
@@ -289,4 +303,4 @@ def bootstrap(
     return config
 
 
-__all__ = ["bootstrap", "parse_deploy", "pool_id", "LV", "SEED"]
+__all__ = ["bootstrap", "deploy_block", "parse_deploy", "pool_id", "LV", "SEED"]

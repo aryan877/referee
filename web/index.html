@@ -130,6 +130,9 @@ const WHY = [
   [FLAGS.SELF, "The curator's own trade touched the race."],
 ];
 const Q96 = 2 ** 96;
+const LOG_PAGE = 5000;
+const LOG_PAGE_MIN = 50;
+const BATCH_MAX = 50;
 const SECONDS_DAY = 86400;
 const SCALED_VAULT_USD = 1000000;
 
@@ -164,6 +167,36 @@ async function batch(calls) {
   });
 }
 const ethCall = (to, data, tag = "latest") => ["eth_call", [{ to, data: "0x" + data }, tag]];
+const hex = (n) => "0x" + n.toString(16);
+
+const payLogs = { next: null, page: LOG_PAGE, byVault: new Map() };
+const blockTimeCache = new Map();
+
+function addPayLog(log) {
+  const kind = log.topics[0] === TOPICS.payAccrued ? "paid" : "clawed";
+  const [fraction, shares] = words(log.data).map(toBig);
+  const vault = log.address.toLowerCase();
+  if (!payLogs.byVault.has(vault)) payLogs.byVault.set(vault, []);
+  payLogs.byVault.get(vault).push({ kind, fraction: Number(fraction) / 1e18, shares, block: parseInt(log.blockNumber, 16) });
+}
+
+async function syncPayLogs(latest) {
+  if (payLogs.next === null) payLogs.next = Number(cfg.deploy_block || 0);
+  const filter = { address: cfg.pools.map((p) => p.vault), topics: [[TOPICS.payAccrued, TOPICS.payClawedBack]] };
+  while (payLogs.next <= latest) {
+    const to = Math.min(payLogs.next + payLogs.page - 1, latest);
+    let logs;
+    try {
+      [logs] = await batch([["eth_getLogs", [{ ...filter, fromBlock: hex(payLogs.next), toBlock: hex(to) }]]]);
+    } catch (e) {
+      if (payLogs.page <= LOG_PAGE_MIN) throw e;
+      payLogs.page = Math.max(LOG_PAGE_MIN, Math.floor(payLogs.page / 2));
+      continue;
+    }
+    for (const log of logs) addPayLog(log);
+    payLogs.next = to + 1;
+  }
+}
 
 function shortDate(ts) {
   return new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
@@ -311,17 +344,7 @@ async function readVault(p) {
     const price = (sqrtPrice / Q96) ** 2;
     washCost = { spent: (Number(funded - toBig(bal0)) * price + Number(funded - toBig(bal1))) / 1e18 };
   }
-  const payLogs = await batch([
-    ["eth_getLogs", [{ address: p.vault, topics: [TOPICS.payAccrued], fromBlock: "0x0", toBlock: "latest" }]],
-    ["eth_getLogs", [{ address: p.vault, topics: [TOPICS.payClawedBack], fromBlock: "0x0", toBlock: "latest" }]],
-  ]);
-  const events = [];
-  for (const [kind, logs] of [["paid", payLogs[0]], ["clawed", payLogs[1]]]) {
-    for (const log of logs) {
-      const [fraction, shares] = words(log.data).map(toBig);
-      events.push({ kind, fraction: Number(fraction) / 1e18, shares, block: parseInt(log.blockNumber, 16) });
-    }
-  }
+  const events = payLogs.byVault.get(p.vault.toLowerCase()) || [];
   return { p, totalSupply, curatorShares, depositorShares, escrow, commitment, position, windowInfo, sqrtPrice, spotTick, race, seat, count, cumulative, realFees, twinCredit, cards, events, washCost, vaultValue };
 }
 
@@ -373,11 +396,13 @@ function renderOutside(x) {
 
 async function blockTimes(blocks) {
   const unique = [...new Set(blocks)];
-  if (!unique.length) return {};
-  const res = await batch(unique.map((b) => ["eth_getBlockByNumber", ["0x" + b.toString(16), false]]));
-  const map = {};
-  unique.forEach((b, i) => { map[b] = parseInt(res[i].timestamp, 16); });
-  return map;
+  const missing = unique.filter((b) => !blockTimeCache.has(b));
+  for (let i = 0; i < missing.length; i += BATCH_MAX) {
+    const part = missing.slice(i, i + BATCH_MAX);
+    const res = await batch(part.map((b) => ["eth_getBlockByNumber", [hex(b), false]]));
+    part.forEach((b, j) => blockTimeCache.set(b, parseInt(res[j].timestamp, 16)));
+  }
+  return Object.fromEntries(unique.map((b) => [b, blockTimeCache.get(b)]));
 }
 
 function statusText(now, block) {
@@ -459,6 +484,7 @@ async function refresh() {
     const block = parseInt(await batch([["eth_blockNumber", []]]).then((r) => r[0]), 16);
     const latest = await batch([["eth_getBlockByNumber", ["latest", false]]]);
     const now = parseInt(latest[0].timestamp, 16);
+    await syncPayLogs(block);
     const vaults = await Promise.all(cfg.pools.map(readVault));
     const outside = await Promise.all((cfg.outside || []).map(readOutside));
     const blocks = vaults.flatMap((v) => v.events.map((e) => e.block));

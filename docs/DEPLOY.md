@@ -126,3 +126,11 @@ POOL_MANAGER=0x00B036B58a818B1BC34d502D3fE730Db729e62AC TOKEN0=<token> TOKEN1=<t
 Adding `--broadcast --account <keystore> --sender <address>` (a funded deployer) sends the transactions. Each pool
 launch pre-writes the hook's 32-entry ring and race slots once, so the deployer needs enough ETH for three launches plus
 the contracts.
+
+## The read-only page
+
+`web/index.html` reads `web/config.json`: the RPC, the deployed addresses, the pools and `deploy_block`, the block the
+hook was deployed in. The page reads pay logs from `deploy_block` to the latest block in pages of at most 5,000 blocks,
+halves the page down to 50 blocks when an RPC refuses a range, and then reads only new blocks on each refresh. The
+local demo and `scripts/e2e.sh` write `deploy_block` themselves; for a public deployment set it to the hook's
+deployment block, since a config without it reads from block 0.
