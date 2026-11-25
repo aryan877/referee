@@ -6,6 +6,7 @@ import {SqrtPriceMath} from "@uniswap/v4-core/src/libraries/SqrtPriceMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {FixedPoint96} from "@uniswap/v4-core/src/libraries/FixedPoint96.sol";
 import {BitMath} from "@uniswap/v4-core/src/libraries/BitMath.sol";
+import {TickBitmap} from "@uniswap/v4-core/src/libraries/TickBitmap.sol";
 
 library RangeMath {
     uint256 internal constant M72 = (1 << 72) - 1;
@@ -78,14 +79,33 @@ library RangeMath {
     }
 
     function floorTick(int24 t, int24 sp) internal pure returns (int24) {
-        int24 c = t / sp;
-        if (t < 0 && t % sp != 0) c--;
-        return c * sp;
+        return TickBitmap.compress(t, sp) * sp;
     }
 
-    function compress(int24 t, int24 sp) internal pure returns (int256 c) {
-        c = int256(t) / sp;
-        if (t < 0 && t % sp != 0) c--;
+    /// @dev [lower, upper) clamped to the usable ticks; an empty result becomes the spacing at the nearer end.
+    function clampToUsable(int256 lower, int256 upper, int24 sp) internal pure returns (int24, int24) {
+        int24 minU = TickMath.minUsableTick(sp);
+        int24 maxU = TickMath.maxUsableTick(sp);
+        if (lower < minU) lower = minU;
+        if (upper > maxU) upper = maxU;
+        if (lower >= upper) (lower, upper) = upper <= minU + sp ? (minU, minU + sp) : (maxU - sp, maxU);
+        return (int24(lower), int24(upper));
+    }
+
+    /// @dev The range at offsets [lower, upper) from `tick` rounded down to the spacing, clamped; or the full range.
+    function rangeAround(int24 tick, int24 lower, int24 upper, bool full, int24 sp)
+        internal
+        pure
+        returns (int24, int24)
+    {
+        if (full) return (TickMath.minUsableTick(sp), TickMath.maxUsableTick(sp));
+        int256 c = floorTick(tick, sp);
+        return clampToUsable(c + lower, c + upper, sp);
+    }
+
+    /// @dev Whether ticks `a` and `b` are more than `band` apart.
+    function beyond(int256 a, int256 b, int256 band) internal pure returns (bool) {
+        return a - b > band || b - a > band;
     }
 
     function inRange(uint256 ticks, uint256 ls, uint256 n, int24 tick) internal pure returns (uint256 s) {

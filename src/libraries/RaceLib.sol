@@ -155,7 +155,7 @@ library RaceLib {
 
     function _writeSnap(uint256 sb, Snap memory sn, uint256 kind) internal {
         (uint256 e0, uint256 e1) = _extras(sn);
-        L.store(sb + L.S_SNAP, sn.ticks | (sn.salts << L.SNAP_SALTS) | (L.hashLive(sn.live) << L.SNAP_HASH));
+        L.store(sb + L.S_SNAP, L.positionsWord(sn.ticks, sn.salts, sn.live));
         L.store(sb + L.S_IDLE, M.packIdle(e0, e1));
         L.store(sb + L.S_LIVE, sn.live);
         uint256 s4 = L.load(sb + L.S_SEASON);
@@ -184,16 +184,19 @@ library RaceLib {
         if (t.i != 0) o.fl |= L.F_UNPAID;
         (uint256 e0, uint256 e1) = _extras(sn);
         if (t.vPre == 0) {
-            _match(o, [sn.ticks, sn.live, sn.n, e0, e1]);
+            _match(o, sn.ticks, sn.live, sn.n, e0, e1);
         } else {
             uint256 v = M.valueAt(o.price, sn.ticks, sn.live, sn.n, e0, e1);
-            _match(o, [0, 0, 0, 0, v > t.vPre ? v : t.vPre]);
+            _match(o, 0, 0, 0, 0, v > t.vPre ? v : t.vPre);
         }
         _write(t, o, sn.ticks, sn.live, sn.n);
     }
 
-    function _match(OpenRace memory o, uint256[5] memory h) internal pure {
-        o.realV = M.valueAt(o.price, h[0], h[1], h[2], h[3], h[4]);
+    function _match(OpenRace memory o, uint256 ticks, uint256 live, uint256 n, uint256 extra0, uint256 extra1)
+        internal
+        pure
+    {
+        o.realV = M.valueAt(o.price, ticks, live, n, extra0, extra1);
         uint256 unitV = M.valueAt(o.price, o.ticks, o.ls, o.nT, 0, 0);
         bool capped = unitV == 0;
         if (!capped) {
@@ -241,18 +244,7 @@ library RaceLib {
         ro = L.ALLOC | (o.realV > type(uint128).max ? type(uint128).max : o.realV)
             | ((tot == 0 ? 0 : tIn * 1e6 / tot) << L.OPEN_SHARE) | ((o.gap > 0x7fffff ? 0x7fffff : o.gap) << L.OPEN_GAP);
         if (o.fl & L.F_LL == 0) return ro;
-        ro |= _cumNow(t.h, t.tickNow) << L.OPEN_LONG_CUM;
-    }
-
-    function _cumNow(uint256 h, int24 tick) internal view returns (uint256) {
-        unchecked {
-            return uint56(
-                uint256(
-                    int256(int56(uint56(h >> L.H_CUM)))
-                        + int256(tick) * (int256(block.timestamp) - int256(uint256(uint40(h))))
-                )
-            );
-        }
+        ro |= L.cumulativeAt(t.h, t.tickNow, block.timestamp) << L.OPEN_LONG_CUM;
     }
 
     function _race(Touch memory t) internal view {
@@ -293,14 +285,13 @@ library RaceLib {
     function _anchor(uint256 base, uint256 h, int24 ct) internal view {
         (int24 mean, uint256 age) = _mean(base, h, ct);
         if (age < L.ANCHOR_STEP) revert AnchorYoung();
-        int256 d = int256(ct) - mean;
-        if (d > L.COMMIT_BAND_TICKS || d < -L.COMMIT_BAND_TICKS) revert AnchorFar();
+        if (M.beyond(ct, mean, L.COMMIT_BAND_TICKS)) revert AnchorFar();
     }
 
     function _mean(uint256 base, uint256 h, int24 tick) internal view returns (int24 mean, uint256 age) {
         uint256 older = uint96(L.load(base + L.O_ANCHOR) >> L.ANCHOR_OLDER);
         age = block.timestamp - uint40(older >> L.ANCHOR_TIME);
-        mean = ScoreLib.meanTick(uint56(older), _cumNow(h, tick), age);
+        mean = ScoreLib.meanTick(uint56(older), L.cumulativeAt(h, tick, block.timestamp), age);
     }
 
     /// @notice The vault's call: opens its armed lapse race now when it is due and no swap came first.
@@ -348,26 +339,16 @@ library RaceLib {
         }
         uint256 e = L.load(t.sb + L.S_IDLE);
         uint256 n = uint8(t.s0 >> L.S0_POSITIONS);
-        _match(o, [uint256(uint96(t.s1)), live, n, uint128(e), e >> 128]);
+        _match(o, uint96(t.s1), live, n, uint128(e), e >> 128);
         t.h &= ~(uint256(1) << L.H_ARM);
         _write(t, o, uint96(t.s1), live, n);
         L.store(base, t.h);
     }
 
     function _lapseRange(int24 tick, uint256 a, int24 sp) internal pure returns (uint256) {
-        int256 minU = TickMath.minUsableTick(sp);
-        int256 maxU = TickMath.maxUsableTick(sp);
-        int256 x = minU;
-        int256 y = maxU;
-        if ((a >> L.ARM_FULL) & 1 == 0) {
-            int256 c = M.floorTick(tick, sp);
-            x = c + int24(uint24(a));
-            y = c + int24(uint24(a >> L.ARM_UPPER));
-            if (x < minU) x = minU;
-            if (y > maxU) y = maxU;
-            if (x >= y) (x, y) = y <= minU + sp ? (minU, minU + sp) : (maxU - sp, maxU);
-        }
-        return uint256(uint24(int24(x))) | (uint256(uint24(int24(y))) << L.ARM_UPPER);
+        (int24 x, int24 y) =
+            M.rangeAround(tick, int24(uint24(a)), int24(uint24(a >> L.ARM_UPPER)), (a >> L.ARM_FULL) & 1 != 0, sp);
+        return uint256(uint24(x)) | (uint256(uint24(y)) << L.ARM_UPPER);
     }
 
     function _openPrice(Touch memory t) internal view returns (uint160) {

@@ -4,6 +4,7 @@ pragma solidity ^0.8.26;
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {TickBitmap} from "@uniswap/v4-core/src/libraries/TickBitmap.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {IRefereeSource} from "./interfaces/IRefereeSource.sol";
 import {IRefereeAdapter} from "./interfaces/IRefereeAdapter.sol";
@@ -84,31 +85,34 @@ contract RefereeReader {
         if (openTick != tick) active = _liqAt(id, tick, openTick, active, sp);
     }
 
-    function _liqAt(PoolId id, int24 from, int24 to, uint256 liq, int24 sp) private view returns (uint256) {
-        bool up = to > from;
-        int256[3] memory r = [M.compress(up ? from : to, sp) + 1, M.compress(up ? to : from, sp), int256(liq)];
-        if ((r[1] >> 8) - (r[0] >> 8) >= 4) revert Refused();
+    struct TickWalk {
+        int256 first;
+        int256 last;
+        int256 liquidity;
         uint256 seen;
-        for (int256 wp = r[0] >> 8; wp <= r[1] >> 8; wp++) {
-            seen = _scan(id, wp, r, sp, up, seen);
-        }
-        return r[2] < 0 ? 0 : uint256(r[2]);
     }
 
-    function _scan(PoolId id, int256 wp, int256[3] memory r, int24 sp, bool up, uint256 seen)
-        private
-        view
-        returns (uint256)
-    {
+    function _liqAt(PoolId id, int24 from, int24 to, uint256 liq, int24 sp) private view returns (uint256) {
+        bool up = to > from;
+        TickWalk memory w = TickWalk(
+            int256(TickBitmap.compress(up ? from : to, sp)) + 1, TickBitmap.compress(up ? to : from, sp), int256(liq), 0
+        );
+        if ((w.last >> 8) - (w.first >> 8) >= 4) revert Refused();
+        for (int256 wp = w.first >> 8; wp <= w.last >> 8; wp++) {
+            _scan(id, wp, w, sp, up);
+        }
+        return w.liquidity < 0 ? 0 : uint256(w.liquidity);
+    }
+
+    function _scan(PoolId id, int256 wp, TickWalk memory w, int24 sp, bool up) private view {
         uint256 word = poolManager.getTickBitmap(id, int16(wp));
         for (uint256 b; b < 256 && word != 0; b++) {
             int256 c = wp * 256 + int256(b);
-            if ((word >> b) & 1 == 0 || c < r[0] || c > r[1]) continue;
-            if (++seen > 8) revert Refused();
+            if ((word >> b) & 1 == 0 || c < w.first || c > w.last) continue;
+            if (++w.seen > 8) revert Refused();
             (, int128 net) = poolManager.getTickLiquidity(id, int24(c * sp));
-            r[2] += up ? int256(net) : -int256(net);
+            w.liquidity += up ? int256(net) : -int256(net);
         }
-        return seen;
     }
 
     /// @notice Liquidity of an owner's positions as its source reports them, else of its watched positions.
@@ -120,6 +124,10 @@ contract RefereeReader {
         try this.snapshot(id, source, owner, pmOwner) returns (Snap memory sn) {
             return sn.live;
         } catch {}
+        return _liveOf(id, pmOwner, s0, s1);
+    }
+
+    function _liveOf(PoolId id, address pmOwner, uint256 s0, uint256 s1) private view returns (uint256 live) {
         for (uint256 k; k < uint8(s0 >> L.S0_POSITIONS); k++) {
             (uint128 l,,) = poolManager.getPositionInfo(
                 id, pmOwner, M.lo(s1, k), M.hi(s1, k), bytes32(uint256(uint48(s1 >> (96 + 48 * k))))
@@ -169,15 +177,8 @@ contract RefereeReader {
     }
 
     function _held(Plan memory p, uint256 s0, uint256 s1, int24 tick) private view returns (uint256) {
-        uint256 live;
         address pmOwner = (s0 >> L.S0_POSM) & 1 != 0 ? p.posm : address(uint160(s0));
-        for (uint256 k; k < uint8(s0 >> L.S0_POSITIONS); k++) {
-            (uint128 l,,) = poolManager.getPositionInfo(
-                p.id, pmOwner, M.lo(s1, k), M.hi(s1, k), bytes32(uint256(uint48(s1 >> (96 + 48 * k))))
-            );
-            live |= uint256(l) << (128 * k);
-        }
-        return M.inRange(s1, live, uint8(s0 >> L.S0_POSITIONS), tick);
+        return M.inRange(s1, _liveOf(p.id, pmOwner, s0, s1), uint8(s0 >> L.S0_POSITIONS), tick);
     }
 
     struct EnrolRead {
@@ -224,7 +225,7 @@ contract RefereeReader {
             sb + L.S_SEASON,
             L.ALLOC | (L.M40 << L.SEASON_SINCE) | (uint256(uint40(block.number)) << L.SEASON_TOUCH)
         );
-        n = _put(kv, n, sb + L.S_SNAP, sn.ticks | (sn.salts << L.SNAP_SALTS) | (L.hashLive(sn.live) << L.SNAP_HASH));
+        n = _put(kv, n, sb + L.S_SNAP, L.positionsWord(sn.ticks, sn.salts, sn.live));
         n = _put(kv, n, sb + L.S_IDLE, M.packIdle(sn.i0 + sn.f0 * sn.kept / 1e6, sn.i1 + sn.f1 * sn.kept / 1e6));
         n = _put(kv, n, sb + L.S_LIVE, sn.live);
         if (e.series == 0) n = _put(kv, n, L.series(p.owner), L.ALLOC);

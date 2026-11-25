@@ -165,13 +165,35 @@ library Layout {
 
     function pending(uint256 r0) internal pure returns (uint256 e) {
         uint256 fl = uint24(r0 >> R_FLAGS);
-        uint256 start = uint40(r0);
         e = uint40(r0 >> R_END);
         uint256 ms = uint40(r0 >> R_MARK_START);
-        uint256 lt = e - start > LONG_WINDOW ? e - LONG_WINDOW : start;
+        uint256 lt = longStart(uint40(r0), e);
         if (fl & F_LH == 0) e -= shortWindow(e - ms);
         if (fl & F_LS == 0 && ms < e) e = ms;
         if (fl & F_LL == 0 && lt < e) e = lt;
+    }
+
+    /// @dev Start of the 4-hour window that ends a race, or the race's start when it is shorter.
+    function longStart(uint256 start, uint256 end) internal pure returns (uint256) {
+        return end - start > LONG_WINDOW ? end - LONG_WINDOW : start;
+    }
+
+    /// @dev The header's tick cumulative (mod 2^56) carried at `tick` from the header's observation time to `t`.
+    function cumulativeAt(uint256 h, int256 tick, uint256 t) internal pure returns (uint256) {
+        unchecked {
+            return uint56(uint256(int256(int56(uint56(h >> H_CUM))) + tick * (int256(t) - int256(uint256(uint40(h))))));
+        }
+    }
+
+    /// @dev Whether a horizon and mark window are ones a pool may race on.
+    function validWindows(uint256 horizon, uint256 markWindow) internal pure returns (bool) {
+        return horizon >= MIN_HORIZON && horizon <= MAX_HORIZON && markWindow <= horizon / 4
+            && (markWindow >= MIN_MARK_WINDOW || markWindow >= horizon / 4);
+    }
+
+    /// @dev Positions word of a snapshot: packed ticks and salts, and a hash of the liquidity.
+    function positionsWord(uint256 ticks, uint256 salts, uint256 live) internal pure returns (uint256) {
+        return ticks | (salts << SNAP_SALTS) | (hashLive(live) << SNAP_HASH);
     }
 
     function shortWindow(uint256 mw) internal pure returns (uint256 sw) {

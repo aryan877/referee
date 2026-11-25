@@ -17,6 +17,7 @@ import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {LPFeeLibrary} from "@uniswap/v4-core/src/libraries/LPFeeLibrary.sol";
 import {IRefereeSource} from "./interfaces/IRefereeSource.sol";
 import {IRefereeVault} from "./interfaces/IRefereeVault.sol";
+import {IScoredVault} from "./interfaces/IScoredVault.sol";
 import {IRefereeHook} from "./interfaces/IRefereeHook.sol";
 import {IVaultFactory} from "./interfaces/IVaultFactory.sol";
 import {Layout as L} from "./libraries/Layout.sol";
@@ -26,7 +27,7 @@ import {PayMath} from "./libraries/PayMath.sol";
 import {Transient} from "./libraries/Transient.sol";
 import {VaultPlanner} from "./VaultPlanner.sol";
 
-contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
+contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredVault {
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
     using TransientStateLibrary for IPoolManager;
@@ -64,21 +65,6 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
         uint32 horizon;
         uint32 markWindow;
         int24 maxWidth;
-    }
-
-    struct Position {
-        int24 tickLower;
-        int24 tickUpper;
-        uint128 liquidity;
-    }
-
-    struct Commit {
-        uint40 at;
-        uint32 nonce;
-        int24 lowerOffset;
-        int24 upperOffset;
-        uint8 state;
-        bool full;
     }
 
     struct PayState {
@@ -161,8 +147,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
             c.curator == address(0) || c.hook == address(0) || address(c.poolManager) == address(0)
                 || address(c.planner) == address(0) || Currency.unwrap(c.currency0) >= Currency.unwrap(c.currency1)
                 || c.fee < MIN_FEE || c.fee > LPFeeLibrary.MAX_LP_FEE || c.tickSpacing < TickMath.MIN_TICK_SPACING
-                || c.tickSpacing > TickMath.MAX_TICK_SPACING || c.horizon < L.MIN_HORIZON || c.horizon > L.MAX_HORIZON
-                || c.markWindow > c.horizon / 4 || (c.markWindow < L.MIN_MARK_WINDOW && c.markWindow < c.horizon / 4)
+                || c.tickSpacing > TickMath.MAX_TICK_SPACING || !L.validWindows(c.horizon, c.markWindow)
                 || c.maxWidth < 2 * c.tickSpacing || c.maxWidth % c.tickSpacing != 0
         ) revert BadConfig();
         poolManager = c.poolManager;
@@ -462,41 +447,41 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
 
     function _cbWithdraw(bytes memory data) internal returns (address, uint256, uint256) {
         (address to, uint256 shares, uint256 s) = abi.decode(data, (address, uint256, uint256));
-        uint256[4] memory a;
+        (uint256 principal0, uint256 principal1, uint256 fees0, uint256 fees1) = (0, 0, 0, 0);
         for (uint256 k; k < 2; k++) {
             Position memory p = pos[k];
             if (p.liquidity == 0) continue;
             uint128 d = uint128(FullMath.mulDiv(p.liquidity, shares, s));
             (BalanceDelta cd, BalanceDelta fd) = _modify(k, -int256(uint256(d)));
-            a[0] += uint256(int256(cd.amount0()) - int256(fd.amount0()));
-            a[1] += uint256(int256(cd.amount1()) - int256(fd.amount1()));
-            a[2] += uint256(int256(fd.amount0()));
-            a[3] += uint256(int256(fd.amount1()));
+            principal0 += uint256(int256(cd.amount0()) - int256(fd.amount0()));
+            principal1 += uint256(int256(cd.amount1()) - int256(fd.amount1()));
+            fees0 += uint256(int256(fd.amount0()));
+            fees1 += uint256(int256(fd.amount1()));
             pos[k].liquidity = p.liquidity - d;
         }
-        uint256 o0 = a[0] + FullMath.mulDiv(uint256(idle0) + a[2], shares, s);
-        uint256 o1 = a[1] + FullMath.mulDiv(uint256(idle1) + a[3], shares, s);
+        uint256 o0 = principal0 + FullMath.mulDiv(uint256(idle0) + fees0, shares, s);
+        uint256 o1 = principal1 + FullMath.mulDiv(uint256(idle1) + fees1, shares, s);
         return (to, o0, o1);
     }
 
     function _cbDeposit(bytes memory data) internal returns (bytes memory) {
         (address payer, uint256 shares, uint256 s, uint256 max0, uint256 max1) =
             abi.decode(data, (address, uint256, uint256, uint256, uint256));
-        uint256[4] memory a;
+        (uint256 principal0, uint256 principal1, uint256 fees0, uint256 fees1) = (0, 0, 0, 0);
         for (uint256 k; k < 2; k++) {
             Position memory p = pos[k];
             if (p.liquidity == 0) continue;
             uint256 d = FullMath.mulDivRoundingUp(p.liquidity, shares, s);
             if (d + p.liquidity > type(uint128).max) revert BadShares();
             (BalanceDelta cd, BalanceDelta fd) = _modify(k, int256(d));
-            a[0] += uint256(int256(fd.amount0()) - int256(cd.amount0()));
-            a[1] += uint256(int256(fd.amount1()) - int256(cd.amount1()));
-            a[2] += uint256(int256(fd.amount0()));
-            a[3] += uint256(int256(fd.amount1()));
+            principal0 += uint256(int256(fd.amount0()) - int256(cd.amount0()));
+            principal1 += uint256(int256(fd.amount1()) - int256(cd.amount1()));
+            fees0 += uint256(int256(fd.amount0()));
+            fees1 += uint256(int256(fd.amount1()));
             pos[k].liquidity = uint128(p.liquidity + d);
         }
-        uint256 i0 = a[0] + FullMath.mulDivRoundingUp(uint256(idle0) + a[2], shares, s);
-        uint256 i1 = a[1] + FullMath.mulDivRoundingUp(uint256(idle1) + a[3], shares, s);
+        uint256 i0 = principal0 + FullMath.mulDivRoundingUp(uint256(idle0) + fees0, shares, s);
+        uint256 i1 = principal1 + FullMath.mulDivRoundingUp(uint256(idle1) + fees1, shares, s);
         if (i0 > max0 || i1 > max1) revert Slippage();
         _payIn(payer, currency0, i0);
         _payIn(payer, currency1, i1);
@@ -510,10 +495,12 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
         (uint160 s, int24 t,,) = poolManager.getSlot0(poolId);
         (uint256 x0, uint256 x1) = _burnAll();
         pos[0] = Position(o.tickLower, o.tickUpper, 0);
-        _mint(o, s, [t, ref], bid, x0, x1);
+        _mint(o, s, t, ref, bid, x0, x1);
     }
 
-    function _mint(ExecOut memory o, uint160 s, int24[2] memory ticks, bool bid, uint256 x0, uint256 x1) internal {
+    function _mint(ExecOut memory o, uint160 s, int24 spotTick, int24 refTick, bool bid, uint256 x0, uint256 x1)
+        internal
+    {
         uint256 total = M.value1(x0, x1, s);
         o.liquidity = planner.liquidityAt(s, o.tickLower, o.tickUpper, x0, x1);
         if (o.liquidity != 0) {
@@ -523,16 +510,16 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
             x1 = uint256(int256(x1) + md.amount1());
         }
         uint256 rest = M.value1(x0, x1, s);
-        uint256 left = bid ? rest : _placeSide(o, ticks, x0, x1, s);
+        uint256 left = bid ? rest : _placeSide(o, spotTick, refTick, x0, x1, s);
         _setSpan(o, (total - rest) * SPAN_SHARE >= total, (rest - left) * SPAN_SHARE >= total);
     }
 
-    function _placeSide(ExecOut memory o, int24[2] memory ticks, uint256 x0, uint256 x1, uint160 s)
+    function _placeSide(ExecOut memory o, int24 spotTick, int24 refTick, uint256 x0, uint256 x1, uint160 s)
         internal
         returns (uint256)
     {
         (o.sideLower, o.sideUpper, o.sideLiquidity) =
-            planner.side(tickSpacing, ticks[0], ticks[1], o.tickLower, o.tickUpper, x0, x1, o.liquidity);
+            planner.side(tickSpacing, spotTick, refTick, o.tickLower, o.tickUpper, x0, x1, o.liquidity);
         if (o.sideLiquidity != 0) {
             pos[1] = Position(o.sideLower, o.sideUpper, o.sideLiquidity);
             (BalanceDelta d,) = _modify(1, int256(uint256(o.sideLiquidity)));

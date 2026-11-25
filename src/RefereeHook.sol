@@ -159,12 +159,7 @@ contract RefereeHook is BaseHook, Extsload {
         if (key.fee.isDynamicFee()) revert InvalidConfig();
         if (!factory.isVault(sender)) revert NotVault();
         (address curator, uint32 hz, uint32 mw) = IRefereeVault(sender).refereeConfig();
-        if (
-            curator == address(0) || hz < L.MIN_HORIZON || hz > L.MAX_HORIZON || mw > hz / 4
-                || (mw < L.MIN_MARK_WINDOW && mw < hz / 4)
-        ) {
-            revert InvalidConfig();
-        }
+        if (curator == address(0) || !L.validWindows(hz, mw)) revert InvalidConfig();
         PoolId id = key.toId();
         uint256 base = L.base(PoolId.unwrap(id));
         _index(sender, id);
@@ -264,14 +259,15 @@ contract RefereeHook is BaseHook, Extsload {
         uint256 scaled;
         address sender;
         uint256 orig;
+        uint256[3] seatWord;
+        uint256[3] positionsWord;
     }
 
     function _pre(uint256 base, uint256 h, PoolId id, address sender, bool zfo, bool nb) internal {
         PreSwap memory g;
         (g.base, g.h, g.racing, g.sender) = (base, h, uint8(h >> L.H_RACING), sender);
         uint256 ss = uint256(StateLibrary._getPoolStateSlot(id));
-        uint256[] memory sd = new uint256[](2 * L.K);
-        uint256[] memory v = _gather(g, sd, ss, zfo);
+        uint256[] memory v = _gather(g, ss, zfo);
         _extsloadBatch(v);
         uint256 s0w = v[0];
         g.orig = g.racing;
@@ -282,26 +278,27 @@ contract RefereeHook is BaseHook, Extsload {
             }
             g.h = _observe(base, g.h, s0w);
         }
-        _seats(g, sd, v);
+        _seats(g, v);
         if (g.racing != 0) _save(g, s0w, zfo, v[1], v[2], ss);
         if (nb || g.h != h) L.store(base, g.h);
     }
 
-    function _seats(PreSwap memory g, uint256[] memory sd, uint256[] memory v) internal {
+    function _seats(PreSwap memory g, uint256[] memory v) internal {
         uint256 idx = 3;
         uint256 out = v.length;
         for (uint256 i; i < L.K; i++) {
-            if ((g.orig >> i) & 1 != 0) out -= 2 * uint8(sd[2 * i] >> L.S0_POSITIONS);
+            if ((g.orig >> i) & 1 != 0) out -= 2 * uint8(g.seatWord[i] >> L.S0_POSITIONS);
         }
         int24 tick = Slot0.wrap(bytes32(v[0])).tick();
         for (uint256 i; i < L.K; i++) {
             if ((g.orig >> i) & 1 == 0) continue;
-            uint256 np = uint8(sd[2 * i] >> L.S0_POSITIONS);
+            uint256 np = uint8(g.seatWord[i] >> L.S0_POSITIONS);
             if ((g.racing >> i) & 1 != 0) {
-                _seatPre(g, i, sd, _livePacked(v, idx, np), np);
+                _seatPre(g, i, _livePacked(v, idx, np), np);
+                uint256 s1 = g.positionsWord[i];
                 for (uint256 k; k < np; k++) {
                     uint256 gi = CreditMath.growthInside(
-                        tick, M.lo(sd[2 * i + 1], k), M.hi(sd[2 * i + 1], k), v[out + 2 * k], v[out + 2 * k + 1], v[1]
+                        tick, M.lo(s1, k), M.hi(s1, k), v[out + 2 * k], v[out + 2 * k + 1], v[1]
                     );
                     Transient.store(T_IN + 2 * i + k, gi);
                 }
@@ -316,19 +313,15 @@ contract RefereeHook is BaseHook, Extsload {
         if (np > 1) live |= uint256(uint128(v[at + 1])) << 128;
     }
 
-    function _gather(PreSwap memory g, uint256[] memory sd, uint256 ss, bool zfo)
-        internal
-        view
-        returns (uint256[] memory v)
-    {
+    function _gather(PreSwap memory g, uint256 ss, bool zfo) internal view returns (uint256[] memory v) {
         uint256 n = 3;
         unchecked {
             for (uint256 i; i < L.K; i++) {
                 if ((g.racing >> i) & 1 == 0) continue;
                 uint256 sb = L.seat(g.base, i);
                 uint256 a = L.load(sb);
-                sd[2 * i] = a;
-                sd[2 * i + 1] = L.load(sb + L.S_SNAP);
+                g.seatWord[i] = a;
+                g.positionsWord[i] = L.load(sb + L.S_SNAP);
                 n += 3 * uint8(a >> L.S0_POSITIONS);
             }
             v = new uint256[](n);
@@ -338,17 +331,17 @@ contract RefereeHook is BaseHook, Extsload {
             uint256 idx = 3;
             for (uint256 i; i < L.K; i++) {
                 if ((g.racing >> i) & 1 == 0) continue;
-                uint256 s0 = sd[2 * i];
+                uint256 s0 = g.seatWord[i];
                 uint256 np = uint8(s0 >> L.S0_POSITIONS);
                 for (uint256 k; k < np; k++) {
-                    v[idx++] = _posSlot(ss, _heldBy(s0), sd[2 * i + 1], k);
+                    v[idx++] = _posSlot(ss, _heldBy(s0), g.positionsWord[i], k);
                 }
             }
             uint256 side = zfo ? 1 : 2;
             for (uint256 i; i < L.K; i++) {
                 if ((g.racing >> i) & 1 == 0) continue;
-                uint256 s1 = sd[2 * i + 1];
-                for (uint256 k; k < uint8(sd[2 * i] >> L.S0_POSITIONS); k++) {
+                uint256 s1 = g.positionsWord[i];
+                for (uint256 k; k < uint8(g.seatWord[i] >> L.S0_POSITIONS); k++) {
                     v[idx++] = L.tickSlot(ss, M.lo(s1, k)) + side;
                     v[idx++] = L.tickSlot(ss, M.hi(s1, k)) + side;
                 }
@@ -360,9 +353,9 @@ contract RefereeHook is BaseHook, Extsload {
         return (s0 >> L.S0_POSM) & 1 != 0 ? positionManager : address(uint160(s0));
     }
 
-    function _seatPre(PreSwap memory g, uint256 i, uint256[] memory sd, uint256 live, uint256 np) internal {
-        uint256 s0 = sd[2 * i];
-        uint256 s1 = sd[2 * i + 1];
+    function _seatPre(PreSwap memory g, uint256 i, uint256 live, uint256 np) internal {
+        uint256 s0 = g.seatWord[i];
+        uint256 s1 = g.positionsWord[i];
         uint256 rb = L.race(g.base, i);
         uint256 bit = uint256(1) << i;
         if (L.hashLive(live) != s1 >> L.SNAP_HASH) {
@@ -400,15 +393,7 @@ contract RefereeHook is BaseHook, Extsload {
 
     function _observe(uint256 base, uint256 h, uint256 s0w) internal returns (uint256) {
         int256 tickPre = Slot0.wrap(bytes32(s0w)).tick();
-        uint256 c56;
-        unchecked {
-            c56 = uint56(
-                uint256(
-                    int256(int56(uint56(h >> L.H_CUM)))
-                        + tickPre * (int256(block.timestamp) - int256(uint256(uint40(h))))
-                )
-            );
-        }
+        uint256 c56 = L.cumulativeAt(h, tickPre, block.timestamp);
         _checkpoint(base, c56);
         uint256 idx = (uint256(uint8(h >> L.H_RING)) + 1) & (L.RING - 1);
         L.store(
@@ -429,24 +414,16 @@ contract RefereeHook is BaseHook, Extsload {
 
     struct EventScan {
         uint256 base;
+        uint256 h;
         int256 tickPre;
-        int256 obsT;
-        int256 cum;
         uint256 open;
         uint256 racing;
         uint256 next;
     }
 
     function _events(uint256 base, uint256 h, uint256 s0w) internal returns (uint256) {
-        EventScan memory ev = EventScan(
-            base,
-            Slot0.wrap(bytes32(s0w)).tick(),
-            int256(uint256(uint40(h))),
-            int56(uint56(h >> L.H_CUM)),
-            uint8(h >> L.H_OPEN),
-            uint8(h >> L.H_RACING),
-            L.M40
-        );
+        EventScan memory ev =
+            EventScan(base, h, Slot0.wrap(bytes32(s0w)).tick(), uint8(h >> L.H_OPEN), uint8(h >> L.H_RACING), L.M40);
         for (uint256 i; i < L.K; i++) {
             if ((ev.open >> i) & 1 != 0) _advanceDue(ev, i);
         }
@@ -454,39 +431,33 @@ contract RefereeHook is BaseHook, Extsload {
             | (ev.next << L.H_NEXT) | (ev.racing << L.H_RACING) | (ev.open << L.H_OPEN);
     }
 
-    function _cumAt(EventScan memory ev, uint256 t) internal pure returns (uint256) {
-        unchecked {
-            return uint56(uint256(ev.cum + ev.tickPre * (int256(t) - ev.obsT)));
-        }
-    }
-
     function _advanceDue(EventScan memory ev, uint256 i) internal {
         uint256 rb = L.race(ev.base, i);
         uint256 r0 = L.load(rb);
         uint256 fl = uint24(r0 >> L.R_FLAGS);
-        uint256 start = uint40(r0);
         uint256 end = uint40(r0 >> L.R_END);
         uint256 ms = uint40(r0 >> L.R_MARK_START);
-        uint256 lt = end - start > L.LONG_WINDOW ? end - L.LONG_WINDOW : start;
+        uint256 lt = L.longStart(uint40(r0), end);
         if (fl & L.F_LL == 0 && block.timestamp >= lt) {
             uint256 ro = L.load(rb + L.R_OPEN);
             L.store(
                 rb + L.R_OPEN,
-                (ro & ~(uint256(type(uint56).max) << L.OPEN_LONG_CUM)) | (_cumAt(ev, lt) << L.OPEN_LONG_CUM)
+                (ro & ~(uint256(type(uint56).max) << L.OPEN_LONG_CUM))
+                    | (L.cumulativeAt(ev.h, ev.tickPre, lt) << L.OPEN_LONG_CUM)
             );
             fl |= L.F_LL;
         }
         if (fl & L.F_LS == 0 && block.timestamp >= ms) {
-            _latch(rb, 0, _cumAt(ev, ms));
+            _latch(rb, 0, L.cumulativeAt(ev.h, ev.tickPre, ms));
             fl |= L.F_LS;
         }
         uint256 sh = end - L.shortWindow(end - ms);
         if (fl & L.F_LH == 0 && block.timestamp >= sh) {
-            _latch(rb, L.LATCH_H, _cumAt(ev, sh));
+            _latch(rb, L.LATCH_H, L.cumulativeAt(ev.h, ev.tickPre, sh));
             fl |= L.F_LH;
         }
         if (block.timestamp >= end) {
-            _latch(rb, L.LATCH_END, _cumAt(ev, end));
+            _latch(rb, L.LATCH_END, L.cumulativeAt(ev.h, ev.tickPre, end));
             _freeze(ev, rb);
             fl |= L.F_FROZEN;
             ev.open &= ~(uint256(1) << i);

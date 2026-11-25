@@ -73,27 +73,22 @@ library ScoreLib {
         return int24(t);
     }
 
-    function _cumAt(uint256 h, int256 tickNow, uint256 t) private pure returns (uint256) {
-        unchecked {
-            return uint56(
-                uint256(int256(int56(uint56(h >> L.H_CUM))) + tickNow * (int256(t) - int256(uint256(uint40(h)))))
-            );
-        }
-    }
-
     function _mark(CloseIn memory c, CloseOut memory o) private pure returns (uint160) {
         uint256 start = uint40(c.r0);
         uint256 end = uint40(c.r0 >> L.R_END);
         uint256 ms = uint40(c.r0 >> L.R_MARK_START);
         uint256 fl = o.flags;
-        uint256 cs = fl & L.F_LS != 0 ? uint56(c.latch) : _cumAt(c.h, c.tickNow, ms);
-        uint256 ce = fl & L.F_FROZEN != 0 ? uint56(c.latch >> L.LATCH_END) : _cumAt(c.h, c.tickNow, end);
-        uint256 lt = end - start > L.LONG_WINDOW ? end - L.LONG_WINDOW : start;
-        uint256 cl = fl & L.F_LL != 0 ? uint56(c.ropen >> L.OPEN_LONG_CUM) : _cumAt(c.h, c.tickNow, lt);
+        uint256 cs = fl & L.F_LS != 0 ? uint56(c.latch) : L.cumulativeAt(c.h, c.tickNow, ms);
+        uint256 ce = fl & L.F_FROZEN != 0 ? uint56(c.latch >> L.LATCH_END) : L.cumulativeAt(c.h, c.tickNow, end);
+        uint256 lt = L.longStart(start, end);
+        uint256 cl = fl & L.F_LL != 0 ? uint56(c.ropen >> L.OPEN_LONG_CUM) : L.cumulativeAt(c.h, c.tickNow, lt);
         o.markTick = meanTick(cs, ce, c.mw);
         int256 longTick = meanTick(cl, ce, end - lt);
         o.tickAtH = fl & L.F_FROZEN != 0 ? int256(int24(uint24(c.ropen >> L.OPEN_TICK_H))) : c.tickNow;
-        if (_far(_shortTick(c, fl, end, ms, ce), o.markTick) || _far(o.markTick, longTick)) o.flags |= L.F_MARK;
+        int256 shortTick = _shortTick(c, fl, end, ms, ce);
+        if (RangeMath.beyond(shortTick, o.markTick, MARK_TICKS) || RangeMath.beyond(o.markTick, longTick, MARK_TICKS)) {
+            o.flags |= L.F_MARK;
+        }
         return TickMath.getSqrtPriceAtTick(int24(o.markTick));
     }
 
@@ -103,13 +98,8 @@ library ScoreLib {
         returns (int256)
     {
         uint256 sw = L.shortWindow(end - ms);
-        uint256 ch = fl & L.F_LH != 0 ? uint56(c.latch >> L.LATCH_H) : _cumAt(c.h, c.tickNow, end - sw);
+        uint256 ch = fl & L.F_LH != 0 ? uint56(c.latch >> L.LATCH_H) : L.cumulativeAt(c.h, c.tickNow, end - sw);
         return meanTick(ch, ce, sw);
-    }
-
-    function _far(int256 a, int256 b) private pure returns (bool) {
-        int256 d = a - b;
-        return d > MARK_TICKS || d < -MARK_TICKS;
     }
 
     function _real(CloseIn memory c, uint160 sqrtP) private pure returns (uint256) {
@@ -171,29 +161,30 @@ library ScoreLib {
         uint256 kept = uint24(c.s0 >> L.S0_KEPT);
         uint256 ls = RangeMath.dec(c.rh >> L.HOT_L0) | (RangeMath.dec(c.rh >> L.HOT_L1) << 128);
         uint256 nT = uint8(c.r0 >> L.R_TWIN_COUNT);
-        uint256[4] memory x;
+        uint256 trade0;
+        uint256 trade1;
         for (uint256 k; k < nT && k < 2; k++) {
             uint256 lk = uint128(ls >> (128 * k));
             unchecked {
-                x[0] = _add(x[0], FullMath.mulDiv(c.tg[k] - 1, lk, L.Q128));
-                x[1] = _add(x[1], FullMath.mulDiv(c.tg[2 + k] - 1, lk, L.Q128));
+                trade0 = _add(trade0, FullMath.mulDiv(c.tg[k] - 1, lk, L.Q128));
+                trade1 = _add(trade1, FullMath.mulDiv(c.tg[2 + k] - 1, lk, L.Q128));
             }
         }
-        unchecked {
-            x[2] = uint128(c.cr0) - 1;
-            x[3] = uint128(c.cr1) - 1;
-        }
         if (flags & L.F_LEFT_OUT != 0) {
-            x[0] = _add(x[0], uint120(c.thin));
-            x[1] = _add(x[1], uint120(c.thin >> 120));
+            trade0 = _add(trade0, uint120(c.thin));
+            trade1 = _add(trade1, uint120(c.thin >> 120));
         }
-        for (uint256 k; k < 4; k++) {
-            x[k] = FullMath.mulDiv(x[k], kept, 1e6);
+        uint256 cons0;
+        uint256 cons1;
+        unchecked {
+            cons0 = FullMath.mulDiv(uint128(c.cr0) - 1, kept, 1e6);
+            cons1 = FullMath.mulDiv(uint128(c.cr1) - 1, kept, 1e6);
         }
-        uint256 ticks = uint96(c.rh);
-        (uint256 a0, uint256 a1) = RangeMath.holding(sqrtM, ticks, ls, nT);
-        tradeV = RangeMath.value1(_add(a0, x[0]), _add(a1, x[1]), sqrtM);
-        consV = RangeMath.value1(_add(a0, x[2]), _add(a1, x[3]), sqrtM);
+        (uint256 a0, uint256 a1) = RangeMath.holding(sqrtM, uint96(c.rh), ls, nT);
+        tradeV = RangeMath.value1(
+            _add(a0, FullMath.mulDiv(trade0, kept, 1e6)), _add(a1, FullMath.mulDiv(trade1, kept, 1e6)), sqrtM
+        );
+        consV = RangeMath.value1(_add(a0, cons0), _add(a1, cons1), sqrtM);
     }
 
     function _add(uint256 a, uint256 b) private pure returns (uint256) {
