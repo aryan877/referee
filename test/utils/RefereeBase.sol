@@ -390,9 +390,7 @@ abstract contract RefereeBase is Test, Deployers {
     }
 
     function _sl(uint256 slot) internal view returns (uint256) {
-        bytes32[] memory a = new bytes32[](1);
-        a[0] = bytes32(slot);
-        return uint256(hook.sloads(a)[0]);
+        return uint256(hook.extsload(bytes32(slot)));
     }
 
     function _extraAt(uint256 sb, uint256 rb, uint256 j, uint256 kept) internal view returns (uint256) {

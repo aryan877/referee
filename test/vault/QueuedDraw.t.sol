@@ -42,9 +42,7 @@ contract QueuedDrawTest is AttackBase {
     }
 
     function _armWord() internal view returns (uint256) {
-        bytes32[] memory s = new bytes32[](1);
-        s[0] = bytes32(Layout.seat(Layout.base(PoolId.unwrap(hid)), 0) + Layout.S_ARM);
-        return uint256(hook.sloads(s)[0]);
+        return _sl(Layout.seat(Layout.base(PoolId.unwrap(hid)), 0) + Layout.S_ARM);
     }
 
     function _pushedWindow(uint24 fee, int24 sp) internal returns (uint256 c, uint160 so) {

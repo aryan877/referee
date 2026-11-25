@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {Slot0, Slot0Library} from "@uniswap/v4-core/src/types/Slot0.sol";
 import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {SwapMath} from "@uniswap/v4-core/src/libraries/SwapMath.sol";
 import {UnsafeMath} from "@uniswap/v4-core/src/libraries/UnsafeMath.sol";
@@ -12,11 +12,14 @@ import {CreditMath} from "./libraries/CreditMath.sol";
 import {Step, StepCredit, TwinRanges, ReplayIn, ReplayOut} from "./types/RefereeTypes.sol";
 
 contract RefereeReplay {
+    using Slot0Library for Slot0;
+
     uint256 internal constant REPLAY_CROSSINGS = 4;
     uint256 internal constant REPLAY_STEPS = 8;
     uint256 internal constant PIPS = 1_000_000;
     uint256 internal constant SPREAD = 16;
     uint256 internal constant MAX_CUTS = 24;
+    bytes4 internal constant EXTSLOAD_SLOT = bytes4(keccak256("extsload(bytes32)"));
 
     address public immutable poolManager;
 
@@ -141,11 +144,11 @@ contract RefereeReplay {
         uint256 packed = w.packed;
         x.ss = w.stateSlot;
         x.sqrtP = uint160(packed);
-        x.tick = int24(uint24(packed >> L.SLOT0_TICK));
+        x.tick = Slot0.wrap(bytes32(packed)).tick();
         x.swapFee = uint24(packed >> L.PRE_FEE);
         x.pf = uint16(packed >> L.PRE_PROTOCOL);
         x.sqrtPost = uint160(w.slot0Post);
-        x.tickPost = int24(uint24(w.slot0Post >> L.SLOT0_TICK));
+        x.tickPost = Slot0.wrap(bytes32(w.slot0Post)).tick();
         x.liq = uint128(w.liquidityPre);
         x.dG = w.feeGrowthDelta;
         x.amountSpecified = w.amountSpecified;
@@ -214,7 +217,7 @@ contract RefereeReplay {
 
     function _cross(Rep memory r, uint256 ss, int24 tn, bool zfo) internal view {
         r.cross++;
-        int128 net = int128(int256(_extsloadOne(_mapSlot(int256(tn), ss + StateLibrary.TICKS_OFFSET))) >> 128);
+        int128 net = int128(int256(_read(L.tickSlot(ss, tn))) >> 128);
         unchecked {
             if (zfo) net = -net;
         }
@@ -227,8 +230,7 @@ contract RefereeReplay {
         view
         returns (int24 next, bool initialized)
     {
-        uint256 word =
-            _extsloadOne(_mapSlot(int256(CreditMath.wordOf(tick, lte, sp)), ss + StateLibrary.TICK_BITMAP_OFFSET));
+        uint256 word = _read(L.bitmapSlot(ss, CreditMath.wordOf(tick, lte, sp)));
         return CreditMath.nextInitialized(tick, lte, word, sp);
     }
 
@@ -439,14 +441,14 @@ contract RefereeReplay {
     function _nextInitCached(Walk memory k, SwapIn memory x) internal view returns (int24, bool) {
         int16 wp = CreditMath.wordOf(k.t, x.zfo, x.sp);
         if (!k.cached || wp != k.wordPos) {
-            k.word = _extsloadOne(_mapSlot(int256(wp), x.ss + StateLibrary.TICK_BITMAP_OFFSET));
+            k.word = _read(L.bitmapSlot(x.ss, wp));
             (k.wordPos, k.cached) = (wp, true);
         }
         return CreditMath.nextInitialized(k.t, x.zfo, k.word, x.sp);
     }
 
     function _netAt(uint256 ss, int24 tn, bool zfo, uint256 liq) internal view returns (uint256) {
-        int256 net = int128(int256(_extsloadOne(_mapSlot(int256(tn), ss + StateLibrary.TICKS_OFFSET))) >> 128);
+        int256 net = int128(int256(_read(L.tickSlot(ss, tn))) >> 128);
         int256 nl = zfo ? int256(liq) - net : int256(liq) + net;
         return nl < 0 ? 0 : uint256(nl);
     }
@@ -467,10 +469,9 @@ contract RefereeReplay {
     }
 
     function _inside(SwapIn memory x, int24 lo, int24 hi) internal view returns (uint256) {
-        uint256 base = x.ss + StateLibrary.TICKS_OFFSET;
         uint256 side = x.zfo ? 1 : 2;
-        uint256 outLo = _extsloadOne(_mapSlot(int256(lo), base) + side);
-        uint256 outHi = _extsloadOne(_mapSlot(int256(hi), base) + side);
+        uint256 outLo = _read(L.tickSlot(x.ss, lo) + side);
+        uint256 outHi = _read(L.tickSlot(x.ss, hi) + side);
         return CreditMath.growthInside(x.tickPost, lo, hi, outLo, outHi, x.gPost);
     }
 
@@ -483,22 +484,16 @@ contract RefereeReplay {
         (a.real, a.excluded) = (real, f - real);
     }
 
-    function _extsloadOne(uint256 slot) internal view returns (uint256 v) {
-        address pm = poolManager;
-        bytes4 sel = L.EXTSLOAD_ONE;
+    /// @dev `extsload(bytes32)` in scratch space: a replay reads a tick or a bitmap word on every step, and the
+    ///      ABI-encoded call costs about 270 gas more a read, enough to put the worst exact replay over its bound.
+    function _read(uint256 slot) internal view returns (uint256 word) {
+        address manager = poolManager;
+        bytes4 selector = EXTSLOAD_SLOT;
         assembly ("memory-safe") {
-            mstore(0, sel)
+            mstore(0, selector)
             mstore(4, slot)
-            if iszero(staticcall(gas(), pm, 0, 0x24, 0, 0x20)) { revert(0, 0) }
-            v := mload(0)
-        }
-    }
-
-    function _mapSlot(int256 key, uint256 base) internal pure returns (uint256 s) {
-        assembly ("memory-safe") {
-            mstore(0, key)
-            mstore(0x20, base)
-            s := keccak256(0, 0x40)
+            if iszero(staticcall(gas(), manager, 0, 0x24, 0, 0x20)) { revert(0, 0) }
+            word := mload(0)
         }
     }
 }

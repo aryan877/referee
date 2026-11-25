@@ -23,6 +23,7 @@ import {Layout as L} from "./libraries/Layout.sol";
 import {RangeMath as M} from "./libraries/RangeMath.sol";
 import {DrawLib as D} from "./libraries/DrawLib.sol";
 import {PayMath} from "./libraries/PayMath.sol";
+import {Transient} from "./libraries/Transient.sol";
 import {VaultPlanner} from "./VaultPlanner.sol";
 
 contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
@@ -189,21 +190,13 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
     modifier locked() {
         _enter();
         _;
-        assembly ("memory-safe") {
-            tstore(T_LOCK, 0)
-        }
+        Transient.store(T_LOCK, 0);
     }
 
     function _enter() internal {
-        bytes4 err = Reentered.selector;
-        assembly ("memory-safe") {
-            if tload(T_LOCK) {
-                mstore(0, err)
-                revert(0, 4)
-            }
-            tstore(T_LOCK, 1)
-            tstore(T_VAL, callvalue())
-        }
+        if (Transient.load(T_LOCK) != 0) revert Reentered();
+        Transient.store(T_LOCK, 1);
+        Transient.store(T_VAL, msg.value);
     }
 
     /// @notice The pool this vault launches and holds positions in.
@@ -632,14 +625,9 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
     function _payIn(address payer, Currency c, uint256 amt) internal {
         if (amt == 0) return;
         if (c.isAddressZero()) {
-            uint256 b;
-            assembly ("memory-safe") {
-                b := tload(T_VAL)
-            }
+            uint256 b = Transient.load(T_VAL);
             if (amt > b) revert TransferFailed();
-            assembly ("memory-safe") {
-                tstore(T_VAL, sub(b, amt))
-            }
+            Transient.store(T_VAL, b - amt);
             poolManager.settle{value: amt}();
             return;
         }
@@ -678,12 +666,12 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault {
 
     function _settleDue() internal returns (int256 cum, uint256 markStart) {
         bytes32[] memory s = _slots();
-        bytes32[] memory v = IRefereeHook(hook).sloads(s);
+        bytes32[] memory v = IRefereeHook(hook).extsload(s);
         uint256 r0 = uint256(v[0]);
         if ((r0 >> L.R_FLAGS) & L.F_OPEN != 0) {
             if (block.timestamp >= uint40(r0 >> L.R_END)) {
                 IRefereeHook(hook).settle(address(this));
-                v = IRefereeHook(hook).sloads(s);
+                v = IRefereeHook(hook).extsload(s);
             } else {
                 markStart = uint40(r0 >> L.R_MARK_START);
             }

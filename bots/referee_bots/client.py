@@ -189,7 +189,7 @@ class VaultClient:
 
     def commit_tick(self) -> int:
         slot = int.from_bytes(Web3.keccak(self.cfg.pool_id + POOL_NS.to_bytes(32, "big")), "big") + O_SEAT + S_ARM
-        word = self.chain.call(self.hook.functions.sloads([slot.to_bytes(32, "big")]))[0]
+        word = self.chain.call(self.hook.get_function_by_signature("extsload(bytes32)")(slot.to_bytes(32, "big")))
         tick = (int.from_bytes(word, "big") >> ARM_TICK) & 0xFFFFFF
         return tick - (1 << 24) if tick >= 1 << 23 else tick
 

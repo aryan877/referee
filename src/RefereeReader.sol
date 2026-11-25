@@ -139,12 +139,12 @@ contract RefereeReader {
         s[6] = bytes32(L.seat(base, 2));
         s[7] = bytes32(L.seat(base, 2) + L.S_SNAP);
         s[8] = bytes32(L.race(base, 1));
-        bytes32[] memory v = IRefereeHook(hook).sloads(s);
+        bytes32[] memory v = IRefereeHook(hook).extsload(s);
         s = new bytes32[](3);
         s[0] = bytes32(base + L.O_RING + uint8(uint256(v[0]) >> L.H_RING));
         s[1] = bytes32(L.race(base, 2));
         s[2] = bytes32(base + L.O_CFG);
-        bytes32[] memory u = IRefereeHook(hook).sloads(s);
+        bytes32[] memory u = IRefereeHook(hook).extsload(s);
         (e.header, e.seatIndex, e.series, e.card) = (uint256(v[0]), uint256(v[1]), uint256(v[2]), uint256(v[3]));
         e.seats = [uint256(v[4]), uint256(v[6])];
         e.snaps = [uint256(v[5]), uint256(v[7])];
@@ -209,7 +209,8 @@ contract RefereeReader {
         view
         returns (uint256[] memory kv)
     {
-        kv = new uint256[](20);
+        uint256 writes = 6 + (p.out != address(0) ? 1 : 0) + (e.series == 0 ? 1 : 0) + (e.card == 0 ? 1 : 0);
+        kv = new uint256[](2 * writes);
         uint256 n;
         uint256 sb = L.seat(p.base, p.seat);
         if (p.out != address(0)) n = _put(kv, n, L.index(p.out), 0);
@@ -227,10 +228,7 @@ contract RefereeReader {
         n = _put(kv, n, sb + L.S_IDLE, M.packIdle(sn.i0 + sn.f0 * sn.kept / 1e6, sn.i1 + sn.f1 * sn.kept / 1e6));
         n = _put(kv, n, sb + L.S_LIVE, sn.live);
         if (e.series == 0) n = _put(kv, n, L.series(p.owner), L.ALLOC);
-        if (e.card == 0) n = _put(kv, n, L.card(p.owner), L.ALLOC);
-        assembly ("memory-safe") {
-            mstore(kv, n)
-        }
+        if (e.card == 0) _put(kv, n, L.card(p.owner), L.ALLOC);
     }
 
     function _put(uint256[] memory kv, uint256 n, uint256 k, uint256 v) private pure returns (uint256) {

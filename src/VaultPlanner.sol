@@ -206,9 +206,11 @@ contract VaultPlanner {
     }
 
     function _commitTick(address hook, PoolId id) internal view returns (int24) {
-        bytes32[] memory s = new bytes32[](1);
-        s[0] = bytes32(L.seat(L.base(PoolId.unwrap(id)), 0) + L.S_ARM);
-        return int24(uint24(uint256(IRefereeHook(hook).sloads(s)[0]) >> L.ARM_TICK));
+        return int24(uint24(_hookWord(hook, L.seat(L.base(PoolId.unwrap(id)), 0) + L.S_ARM) >> L.ARM_TICK));
+    }
+
+    function _hookWord(address hook, uint256 slot) internal view returns (uint256) {
+        return uint256(IRefereeHook(hook).extsload(bytes32(slot)));
     }
 
     /// @notice A commit queues a fresh draw instead of lapsing only when, from the last block of its drawn window until
@@ -222,10 +224,10 @@ contract VaultPlanner {
         IVaultView v = IVaultView(vault);
         address hook = v.hook();
         PoolId id = v.poolId();
-        (bool covered, uint160 ref, uint160[] memory opens) = _windowOpens(hook, id, n);
+        (bool covered, uint160 ref, uint160[] memory opens, uint256 count) = _windowOpens(hook, id, n);
         if (!covered || _far(TickMath.getTickAtSqrtPrice(ref), _commitTick(hook, id))) return false;
         uint24 fee = v.poolKey().fee;
-        for (uint256 k; k < opens.length; k++) {
+        for (uint256 k; k < count; k++) {
             if (reachable(opens[k], ref, fee)) return false;
         }
         return true;
@@ -244,20 +246,17 @@ contract VaultPlanner {
     function _windowOpens(address hook, PoolId id, uint256 n)
         internal
         view
-        returns (bool covered, uint160 ref, uint160[] memory opens)
+        returns (bool covered, uint160 ref, uint160[] memory opens, uint256 m)
     {
         uint256 base = L.base(PoolId.unwrap(id));
-        bytes32[] memory s = new bytes32[](1);
-        s[0] = bytes32(base);
-        uint256 idx = uint8(uint256(IRefereeHook(hook).sloads(s)[0]) >> L.H_RING);
-        s = new bytes32[](L.RING);
+        uint256 idx = uint8(_hookWord(hook, base) >> L.H_RING);
+        bytes32[] memory s = new bytes32[](L.RING);
         for (uint256 k; k < L.RING; k++) {
             s[k] = bytes32(base + L.O_RING + ((idx + L.RING - k) & (L.RING - 1)));
         }
-        bytes32[] memory e = IRefereeHook(hook).sloads(s);
+        bytes32[] memory e = IRefereeHook(hook).extsload(s);
         (uint160 next,,,) = poolManager.getSlot0(id);
         opens = new uint160[](D.WINDOW + 1);
-        uint256 m;
         bool inside;
         for (uint256 k; k < L.RING; k++) {
             uint256 b = uint40(uint256(e[k]));
@@ -279,9 +278,6 @@ contract VaultPlanner {
             }
             break;
         }
-        assembly ("memory-safe") {
-            mstore(opens, m)
-        }
     }
 
     /// @notice The opening price of block `fromBlock` from the referee's ring: the first block-open price recorded at
@@ -292,16 +288,14 @@ contract VaultPlanner {
 
     function _openPrice(address hook, PoolId id, uint256 fromBlock) internal view returns (uint160 p) {
         uint256 base = L.base(PoolId.unwrap(id));
-        bytes32[] memory s = new bytes32[](1);
-        s[0] = bytes32(base);
-        uint256 idx = uint8(uint256(IRefereeHook(hook).sloads(s)[0]) >> L.H_RING);
+        uint256 idx = uint8(_hookWord(hook, base) >> L.H_RING);
         uint256 m = block.number - fromBlock + 2;
         if (m > L.RING) m = L.RING;
-        s = new bytes32[](m);
+        bytes32[] memory s = new bytes32[](m);
         for (uint256 k; k < m; k++) {
             s[k] = bytes32(base + L.O_RING + ((idx + L.RING - k) & (L.RING - 1)));
         }
-        bytes32[] memory v = IRefereeHook(hook).sloads(s);
+        bytes32[] memory v = IRefereeHook(hook).extsload(s);
         for (uint256 k; k < m; k++) {
             uint256 e = uint256(v[k]);
             if (uint40(e) < fromBlock) break;
@@ -314,12 +308,9 @@ contract VaultPlanner {
     ///         ended earlier: claw-back releases vesting only up to it. Also the number of cards.
     function clawUntil(address hook, address vault, uint256 seen) external view returns (uint256 until, uint256 n) {
         until = block.timestamp;
-        bytes32[] memory s = new bytes32[](1);
-        s[0] = bytes32(L.card(vault));
-        n = uint64(uint256(IRefereeHook(hook).sloads(s)[0]));
+        n = uint64(_hookWord(hook, L.card(vault)));
         if (n <= seen) return (until, n);
-        s[0] = bytes32(L.card(vault) + 3 * seen + 1);
-        uint256 end = uint40(uint256(IRefereeHook(hook).sloads(s)[0]) >> L.CARD_END);
+        uint256 end = uint40(_hookWord(hook, L.card(vault) + 3 * seen + 1) >> L.CARD_END);
         if (end < until) until = end;
     }
 

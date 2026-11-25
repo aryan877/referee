@@ -9,9 +9,11 @@ import {PoolId, PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from "@uniswap/v4-core/src/types/BeforeSwapDelta.sol";
 import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
+import {Slot0, Slot0Library} from "@uniswap/v4-core/src/types/Slot0.sol";
+import {Extsload} from "@uniswap/v4-core/src/Extsload.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {TransientStateLibrary} from "@uniswap/v4-core/src/libraries/TransientStateLibrary.sol";
 import {Position} from "@uniswap/v4-core/src/libraries/Position.sol";
-import {Lock} from "@uniswap/v4-core/src/libraries/Lock.sol";
 import {ProtocolFeeLibrary} from "@uniswap/v4-core/src/libraries/ProtocolFeeLibrary.sol";
 import {LPFeeLibrary} from "@uniswap/v4-core/src/libraries/LPFeeLibrary.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
@@ -19,6 +21,7 @@ import {IRefereeVault} from "./interfaces/IRefereeVault.sol";
 import {IVaultFactory} from "./interfaces/IVaultFactory.sol";
 import {IPositionAdapter, IOperatorApproval} from "./interfaces/IPositionAdapter.sol";
 import {Layout as L} from "./libraries/Layout.sol";
+import {Transient} from "./libraries/Transient.sol";
 import {RangeMath as M} from "./libraries/RangeMath.sol";
 import {CreditMath} from "./libraries/CreditMath.sol";
 import {RaceLib} from "./libraries/RaceLib.sol";
@@ -26,8 +29,10 @@ import {RefereeReplay} from "./RefereeReplay.sol";
 import {RefereeReader} from "./RefereeReader.sol";
 import {Step, StepCredit, ReplayIn, ReplayOut, SeatCredit} from "./types/RefereeTypes.sol";
 
-contract RefereeHook is BaseHook {
+contract RefereeHook is BaseHook, Extsload {
     using PoolIdLibrary for PoolKey;
+    using Slot0Library for Slot0;
+    using TransientStateLibrary for IPoolManager;
     using ProtocolFeeLibrary for uint24;
     using ProtocolFeeLibrary for uint16;
     using LPFeeLibrary for uint24;
@@ -79,6 +84,7 @@ contract RefereeHook is BaseHook {
     uint256 internal constant T_SS = 0x7e05;
     uint256 internal constant T_SEAT = 0x7e10;
     uint256 internal constant T_IN = 0x7e20;
+    bytes4 internal constant EXTSLOAD_SLOTS = bytes4(keccak256("extsload(bytes32[])"));
 
     RefereeReplay public immutable replay;
     RefereeReader public immutable reader;
@@ -121,17 +127,14 @@ contract RefereeHook is BaseHook {
     function _posSlot(uint256 ss, address o, uint256 s1, uint256 k) internal pure returns (uint256 s) {
         bytes32 key =
             Position.calculatePositionKey(o, M.lo(s1, k), M.hi(s1, k), bytes32(uint256(uint48(s1 >> (96 + 48 * k)))));
-        uint256 positions = ss + StateLibrary.POSITIONS_OFFSET;
-        assembly ("memory-safe") {
-            mstore(0, key)
-            mstore(0x20, positions)
-            s := keccak256(0, 0x40)
-        }
+        s = L.mapSlot(key, ss + StateLibrary.POSITIONS_OFFSET);
     }
 
+    /// @dev One `extsload(bytes32[])` that reads the slots in `v` and writes the words back into `v`: reusing its
+    ///      memory for the call and the result saves the ABI copies on the two reads of every racing swap.
     function _extsloadBatch(uint256[] memory v) internal view {
         address pm = address(poolManager);
-        bytes4 sel = L.EXTSLOAD_MANY;
+        bytes4 sel = EXTSLOAD_SLOTS;
         assembly ("memory-safe") {
             let n := mload(v)
             let ptr := mload(0x40)
@@ -144,31 +147,8 @@ contract RefereeHook is BaseHook {
         }
     }
 
-    function _extsloadOne(uint256 slot) internal view returns (uint256 v) {
-        address pm = address(poolManager);
-        bytes4 sel = L.EXTSLOAD_ONE;
-        assembly ("memory-safe") {
-            mstore(0, sel)
-            mstore(4, slot)
-            if iszero(staticcall(gas(), pm, 0, 0x24, 0, 0x20)) { revert(0, 0) }
-            v := mload(0)
-        }
-    }
-
     function _noLock() internal view {
-        address pm = address(poolManager);
-        bytes32 slot = Lock.IS_UNLOCKED_SLOT;
-        bytes4 sel = L.EXTTLOAD_ONE;
-        bytes4 err = Unlocked.selector;
-        assembly ("memory-safe") {
-            mstore(0, sel)
-            mstore(4, slot)
-            if iszero(staticcall(gas(), pm, 0, 0x24, 0, 0x20)) { revert(0, 0) }
-            if mload(0) {
-                mstore(0, err)
-                revert(0, 4)
-            }
-        }
+        if (poolManager.isUnlocked()) revert Unlocked();
     }
 
     function _afterInitialize(address sender, PoolKey calldata key, uint160 sqrtPriceX96, int24 tick)
@@ -253,7 +233,10 @@ contract RefereeHook is BaseHook {
         if (uint8(h >> L.H_RACING) != 0) {
             _pre(base, h, id, sender, params.zeroForOne, nb);
         } else if (nb) {
-            uint256 s0w = _extsloadOne(uint256(StateLibrary._getPoolStateSlot(id)));
+            uint256[] memory words = new uint256[](1);
+            words[0] = uint256(StateLibrary._getPoolStateSlot(id));
+            _extsloadBatch(words);
+            uint256 s0w = words[0];
             if (block.timestamp >= uint40(h >> L.H_NEXT)) h = _events(base, h, s0w);
             L.store(base, _observe(base, h, s0w));
         }
@@ -265,14 +248,9 @@ contract RefereeHook is BaseHook {
         override
         returns (bytes4, int128)
     {
-        uint256 packed;
-        assembly ("memory-safe") {
-            packed := tload(T_PRE)
-        }
+        uint256 packed = Transient.load(T_PRE);
         if (packed != 0) {
-            assembly ("memory-safe") {
-                tstore(T_PRE, 0)
-            }
+            Transient.store(T_PRE, 0);
             _post(key, params, packed);
         }
         return (this.afterSwap.selector, 0);
@@ -315,7 +293,7 @@ contract RefereeHook is BaseHook {
         for (uint256 i; i < L.K; i++) {
             if ((g.orig >> i) & 1 != 0) out -= 2 * uint8(sd[2 * i] >> L.S0_POSITIONS);
         }
-        int24 tick = int24(uint24(v[0] >> L.SLOT0_TICK));
+        int24 tick = Slot0.wrap(bytes32(v[0])).tick();
         for (uint256 i; i < L.K; i++) {
             if ((g.orig >> i) & 1 == 0) continue;
             uint256 np = uint8(sd[2 * i] >> L.S0_POSITIONS);
@@ -325,9 +303,7 @@ contract RefereeHook is BaseHook {
                     uint256 gi = CreditMath.growthInside(
                         tick, M.lo(sd[2 * i + 1], k), M.hi(sd[2 * i + 1], k), v[out + 2 * k], v[out + 2 * k + 1], v[1]
                     );
-                    assembly ("memory-safe") {
-                        tstore(add(T_IN, add(shl(1, i), k)), gi)
-                    }
+                    Transient.store(T_IN + 2 * i + k, gi);
                 }
             }
             idx += np;
@@ -373,19 +349,10 @@ contract RefereeHook is BaseHook {
                 if ((g.racing >> i) & 1 == 0) continue;
                 uint256 s1 = sd[2 * i + 1];
                 for (uint256 k; k < uint8(sd[2 * i] >> L.S0_POSITIONS); k++) {
-                    v[idx++] = _tickSlot(ss, M.lo(s1, k)) + side;
-                    v[idx++] = _tickSlot(ss, M.hi(s1, k)) + side;
+                    v[idx++] = L.tickSlot(ss, M.lo(s1, k)) + side;
+                    v[idx++] = L.tickSlot(ss, M.hi(s1, k)) + side;
                 }
             }
-        }
-    }
-
-    function _tickSlot(uint256 ss, int24 tick) internal pure returns (uint256 s) {
-        uint256 ticks = ss + StateLibrary.TICKS_OFFSET;
-        assembly ("memory-safe") {
-            mstore(0, signextend(2, tick))
-            mstore(0x20, ticks)
-            s := keccak256(0, 0x40)
         }
     }
 
@@ -412,31 +379,27 @@ contract RefereeHook is BaseHook {
             g.twinOff |= bit;
             L.flag(rb, L.F_SELF);
         }
-        assembly ("memory-safe") {
-            tstore(add(T_SEAT, i), live)
-        }
+        Transient.store(T_SEAT + i, live);
     }
 
     function _save(PreSwap memory g, uint256 s0w, bool zfo, uint256 gIn, uint256 lq, uint256 ss) internal {
-        uint24 protocolFee = uint24(s0w >> L.SLOT0_PROTOCOL);
-        uint24 lpFee = uint24(s0w >> L.SLOT0_LP);
+        Slot0 slot0 = Slot0.wrap(bytes32(s0w));
+        uint24 protocolFee = slot0.protocolFee();
+        uint24 lpFee = slot0.lpFee();
         uint16 pf = zfo ? protocolFee.getZeroForOneFee() : protocolFee.getOneForZeroFee();
         uint24 swapFee = pf == 0 ? lpFee : pf.calculateSwapFee(lpFee);
         uint256 masks = g.racing | (g.twinOff << 8) | (g.scaled << 16);
         uint256 packed = (s0w & ((uint256(1) << L.PRE_FEE) - 1)) | (uint256(swapFee) << L.PRE_FEE)
             | (uint256(pf) << L.PRE_PROTOCOL) | (masks << L.PRE_RACING) | L.ALLOC;
-        uint256 b = g.base;
-        assembly ("memory-safe") {
-            tstore(T_PRE, packed)
-            tstore(T_L, lq)
-            tstore(T_G, gIn)
-            tstore(T_B, b)
-            tstore(T_SS, ss)
-        }
+        Transient.store(T_PRE, packed);
+        Transient.store(T_L, lq);
+        Transient.store(T_G, gIn);
+        Transient.store(T_B, g.base);
+        Transient.store(T_SS, ss);
     }
 
     function _observe(uint256 base, uint256 h, uint256 s0w) internal returns (uint256) {
-        int256 tickPre = int24(uint24(s0w >> L.SLOT0_TICK));
+        int256 tickPre = Slot0.wrap(bytes32(s0w)).tick();
         uint256 c56;
         unchecked {
             c56 = uint56(
@@ -477,7 +440,7 @@ contract RefereeHook is BaseHook {
     function _events(uint256 base, uint256 h, uint256 s0w) internal returns (uint256) {
         EventScan memory ev = EventScan(
             base,
-            int24(uint24(s0w >> L.SLOT0_TICK)),
+            Slot0.wrap(bytes32(s0w)).tick(),
             int256(uint256(uint40(h))),
             int56(uint56(h >> L.H_CUM)),
             uint8(h >> L.H_OPEN),
@@ -551,21 +514,15 @@ contract RefereeHook is BaseHook {
     }
 
     function _post(PoolKey calldata key, SwapParams calldata p, uint256 packed) internal {
-        uint256 base;
-        uint256 ss;
-        uint256 lq;
-        uint256 g0;
-        assembly ("memory-safe") {
-            base := tload(T_B)
-            ss := tload(T_SS)
-            lq := tload(T_L)
-            g0 := tload(T_G)
-        }
+        uint256 base = Transient.load(T_B);
+        uint256 ss = Transient.load(T_SS);
+        uint256 lq = Transient.load(T_L);
+        uint256 g0 = Transient.load(T_G);
         bool zfo = p.zeroForOne;
         uint256[] memory v = new uint256[](3);
         v[0] = ss;
         v[1] = _feeGrowthSlot(ss, zfo);
-        v[2] = _wordSlot(int24(uint24(packed >> L.SLOT0_TICK)), zfo, key.tickSpacing, ss);
+        v[2] = L.bitmapSlot(ss, CreditMath.wordOf(Slot0.wrap(bytes32(packed)).tick(), zfo, key.tickSpacing));
         _extsloadBatch(v);
         if (v[1] == g0) return;
         _dispatch(key, p, packed, v, lq, g0, base);
@@ -581,8 +538,8 @@ contract RefereeHook is BaseHook {
         uint256 base
     ) internal {
         bool zfo = p.zeroForOne;
-        int24 tick = int24(uint24(packed >> L.SLOT0_TICK));
-        int24 tickPost = int24(uint24(v[0] >> L.SLOT0_TICK));
+        int24 tick = Slot0.wrap(bytes32(packed)).tick();
+        int24 tickPost = Slot0.wrap(bytes32(v[0])).tick();
         (int24 tn,) = CreditMath.nextInitialized(tick, zfo, v[2], key.tickSpacing);
         if (zfo ? tickPost >= tn : tickPost < tn) {
             uint256 dG;
@@ -611,16 +568,6 @@ contract RefereeHook is BaseHook {
     function _creditAll(uint256 base, Step memory st, bool zfo, uint256 packed) internal {
         for (uint256 i; i < L.K; i++) {
             if ((packed >> (L.PRE_RACING + i)) & 1 != 0) _creditOne(base, i, st, zfo, packed);
-        }
-    }
-
-    function _wordSlot(int24 tick, bool zfo, int24 sp, uint256 ss) internal pure returns (uint256 s) {
-        int16 wordPos = CreditMath.wordOf(tick, zfo, sp);
-        uint256 bitmap = ss + StateLibrary.TICK_BITMAP_OFFSET;
-        assembly ("memory-safe") {
-            mstore(0, signextend(1, wordPos))
-            mstore(0x20, bitmap)
-            s := keccak256(0, 0x40)
         }
     }
 
@@ -668,10 +615,7 @@ contract RefereeHook is BaseHook {
 
     function _seatRead(uint256 base, uint256 i, int24 tick, bool scaled) internal view returns (SeatRead memory f) {
         uint256 sb = L.seat(base, i);
-        uint256 live;
-        assembly ("memory-safe") {
-            live := tload(add(T_SEAT, i))
-        }
+        uint256 live = Transient.load(T_SEAT + i);
         f.lr = M.inRange(L.load(sb + L.S_SNAP), live, uint8(L.load(sb) >> L.S0_POSITIONS), tick);
         f.hot = L.load(L.race(base, i) + L.R_HOT);
         (f.num, f.den) = scaled ? (M.sum(live), M.sum(L.load(sb + L.S_LIVE))) : (1, 1);
@@ -702,11 +646,7 @@ contract RefereeHook is BaseHook {
         uint256 base
     ) internal {
         ReplayIn memory w;
-        uint256 ss;
-        assembly ("memory-safe") {
-            ss := tload(T_SS)
-        }
-        w.stateSlot = ss;
+        w.stateSlot = Transient.load(T_SS);
         w.packed = packed;
         w.slot0Post = v[0];
         w.liquidityPre = lq;
@@ -722,22 +662,13 @@ contract RefereeHook is BaseHook {
         for (uint256 i; i < L.K; i++) {
             if ((credit >> i) & 1 == 0) continue;
             uint256 sb = L.seat(base, i);
-            uint256 live;
-            assembly ("memory-safe") {
-                live := tload(add(T_SEAT, i))
-            }
+            uint256 live = Transient.load(T_SEAT + i);
             w.seats[i].ticks = L.load(sb + L.S_SNAP);
             w.seats[i].positions = uint8(L.load(sb) >> L.S0_POSITIONS);
             w.seats[i].live = live;
             w.seats[i].hot = L.load(L.race(base, i) + L.R_HOT);
             if ((packed >> (L.PRE_SCALED + i)) & 1 != 0) w.seats[i].scaleDen = M.sum(L.load(sb + L.S_LIVE));
-            uint256 in0;
-            uint256 in1;
-            assembly ("memory-safe") {
-                in0 := tload(add(T_IN, shl(1, i)))
-                in1 := tload(add(T_IN, add(shl(1, i), 1)))
-            }
-            w.seats[i].insidePre = [in0, in1];
+            w.seats[i].insidePre = [Transient.load(T_IN + 2 * i), Transient.load(T_IN + 2 * i + 1)];
         }
         _apply(w, base, p.zeroForOne ? 0 : 1);
     }
@@ -787,19 +718,6 @@ contract RefereeHook is BaseHook {
         fl |= f | L.F_LEFT_OUT;
         if (xf > type(uint120).max - uint120(r1 >> (120 * j))) fl |= L.F_VOID;
         if (fl != uint24(r0 >> L.R_FLAGS)) L.store(rb, (r0 & ~(uint256(0xffffff) << L.R_FLAGS)) | (fl << L.R_FLAGS));
-    }
-
-    /// @notice Raw storage words, for the lens.
-    function sloads(bytes32[] calldata slots) external view returns (bytes32[] memory v) {
-        v = new bytes32[](slots.length);
-        for (uint256 k; k < slots.length; k++) {
-            bytes32 s = slots[k];
-            bytes32 x;
-            assembly ("memory-safe") {
-                x := sload(s)
-            }
-            v[k] = x;
-        }
     }
 
     function _index(address owner, PoolId id) internal {

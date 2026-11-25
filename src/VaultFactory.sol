@@ -4,6 +4,8 @@ pragma solidity 0.8.26;
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {IERC20Minimal} from "@uniswap/v4-core/src/interfaces/external/IERC20Minimal.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
+import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
+import {Transient} from "./libraries/Transient.sol";
 import {ScoredVault} from "./ScoredVault.sol";
 import {VaultPlanner} from "./VaultPlanner.sol";
 
@@ -63,31 +65,19 @@ contract VaultFactory {
         if (keccak256(code) != codeHash) revert BadCode();
         if (p.hook != hook) revert BadHook();
         if (p.fee > MAX_FEE) revert FeeTooHigh();
-        bytes memory init = abi.encodePacked(code, _args(msg.sender, p));
-        bytes32 salt = keccak256(abi.encode(msg.sender, p));
-        address a;
-        assembly ("memory-safe") {
-            a := create2(0, add(init, 0x20), mload(init), salt)
-        }
-        if (a == address(0)) revert BadCode();
+        address a =
+            Create2.deploy(0, keccak256(abi.encode(msg.sender, p)), abi.encodePacked(code, _args(msg.sender, p)));
         isVault[a] = true;
         v = ScoredVault(payable(a));
-        assembly ("memory-safe") {
-            tstore(T_LAUNCH, a)
-        }
+        Transient.store(T_LAUNCH, uint256(uint160(a)));
         shares = v.launch{value: msg.value}(msg.sender, p.sqrtPriceX96, p.tickLower, p.tickUpper, p.liquidity);
-        assembly ("memory-safe") {
-            tstore(T_LAUNCH, 0)
-        }
+        Transient.store(T_LAUNCH, 0);
         emit Created(a, msg.sender, p.hook);
     }
 
     /// @notice The launching vault only: moves its creator's seed from the creator, who approved this factory.
     function pull(address token, address from, address to, uint256 amount) external {
-        address l;
-        assembly ("memory-safe") {
-            l := tload(T_LAUNCH)
-        }
+        address l = address(uint160(Transient.load(T_LAUNCH)));
         if (msg.sender != l || l == address(0)) revert NotLaunching();
         (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20Minimal.transferFrom, (from, to, amount)));
         if (!ok || (r.length != 0 && !abi.decode(r, (bool))) || token.code.length == 0) revert TransferFailed();
@@ -95,9 +85,9 @@ contract VaultFactory {
 
     /// @notice The address `create` deploys for `curator` with these parameters.
     function predict(address curator, bytes calldata code, Params calldata p) external view returns (address) {
-        bytes32 h = keccak256(abi.encodePacked(code, _args(curator, p)));
-        bytes32 salt = keccak256(abi.encode(curator, p));
-        return address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), salt, h)))));
+        return Create2.computeAddress(
+            keccak256(abi.encode(curator, p)), keccak256(abi.encodePacked(code, _args(curator, p)))
+        );
     }
 
     function _args(address curator, Params memory p) internal view returns (bytes memory) {

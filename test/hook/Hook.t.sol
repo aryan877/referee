@@ -113,7 +113,7 @@ contract HookTest is RefereeBase {
                 s[Layout.RING + i * Layout.R_SLOTS + o] = bytes32(Layout.race(B, i) + o);
             }
         }
-        bytes32[] memory v = hook.sloads(s);
+        bytes32[] memory v = hook.extsload(s);
         for (uint256 k; k < v.length; k++) {
             assertTrue(v[k] != 0, "slot left zero");
         }
@@ -257,10 +257,12 @@ contract HookTest is RefereeBase {
         assertEq(bn, _bn());
     }
 
-    function test_sloads_returnsRawWords() public view {
+    function test_extsload_returnsRawWords() public view {
+        assertEq(address(uint160(_sl(_baseSlot() + Layout.O_CFG) >> 64)), address(own[0]));
         bytes32[] memory s = new bytes32[](1);
         s[0] = bytes32(_baseSlot() + Layout.O_CFG);
-        assertEq(address(uint160(uint256(hook.sloads(s)[0]) >> 64)), address(own[0]));
+        assertEq(hook.extsload(s)[0], hook.extsload(s[0]));
+        assertEq(hook.extsload(s[0], 1)[0], hook.extsload(s[0]));
     }
 
     function test_lens_maxSwapOverhead() public view {

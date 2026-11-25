@@ -157,7 +157,7 @@ contract RefereeHandler is Test {
         uint256 sb = Layout.seat(Layout.base(PoolId.unwrap(id)), 0);
         s[0] = bytes32(sb + Layout.S_SNAP);
         s[1] = bytes32(sb + Layout.S_LIVE);
-        bytes32[] memory v = hook.sloads(s);
+        bytes32[] memory v = hook.extsload(s);
         return (uint256(v[0]), uint256(v[1]));
     }
 
@@ -670,9 +670,7 @@ contract RefereeHandler is Test {
         uint160 p = TickMath.getSqrtPriceAtTick(lens.race(id, 0).centre);
         uint256 fiveFees = RangeMath.value1(5 * (preLanes[0] - preLanes[2]), 5 * (preLanes[1] - preLanes[3]), p);
         (uint256 a, uint256 b) = _snapWords();
-        bytes32[] memory w = new bytes32[](1);
-        w[0] = bytes32(Layout.seat(Layout.base(PoolId.unwrap(id)), 0) + Layout.S_IDLE);
-        uint256 idle = uint256(hook.sloads(w)[0]);
+        uint256 idle = uint256(hook.extsload(bytes32(Layout.seat(Layout.base(PoolId.unwrap(id)), 0) + Layout.S_IDLE)));
         uint256 d = RangeMath.valueAt(
             p,
             uint96(a),

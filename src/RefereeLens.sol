@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {IExtsload} from "@uniswap/v4-core/src/interfaces/IExtsload.sol";
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {Layout as L} from "./libraries/Layout.sol";
 import {RangeMath as M} from "./libraries/RangeMath.sol";
 
-interface IRefereeStorage {
-    function sloads(bytes32[] calldata slots) external view returns (bytes32[] memory);
-}
-
 contract RefereeLens {
     uint256 internal constant MAX_SWAP_OVERHEAD = 650_000;
     uint256 internal constant TAIL_TICK_OVERHEAD = 60_000;
 
-    IRefereeStorage public immutable hook;
+    IExtsload public immutable hook;
 
     struct Header {
         uint256 obsTime;
@@ -71,13 +68,11 @@ contract RefereeLens {
     }
 
     constructor(address h) {
-        hook = IRefereeStorage(h);
+        hook = IExtsload(h);
     }
 
     function _l(uint256 s) internal view returns (uint256) {
-        bytes32[] memory a = new bytes32[](1);
-        a[0] = bytes32(s);
-        return uint256(hook.sloads(a)[0]);
+        return uint256(hook.extsload(bytes32(s)));
     }
 
     function _b(PoolId id) internal pure returns (uint256) {

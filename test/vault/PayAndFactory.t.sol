@@ -10,6 +10,7 @@ import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {RefereeHook} from "../../src/RefereeHook.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
+import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
 import {VaultFactory} from "../../src/VaultFactory.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
@@ -129,14 +130,14 @@ contract TakenKeyTest is VaultBase {
         assertEq(v.poolKey().fee, hkey.fee + 1, "one pip more launches");
     }
 
-    function test_theSameCallerAndParamsTwice_revertsBadCode() public {
+    function test_theSameCallerAndParamsTwice_reverts() public {
         address cur = address(0xBFFF);
         VaultFactory.Params memory p = _params(hkey, -600, 600, 1e18);
         p.fee = hkey.fee + 2;
         _createWith(cur, p, 0);
         bytes memory code = type(ScoredVault).creationCode;
         vm.prank(cur);
-        vm.expectRevert(VaultFactory.BadCode.selector);
+        vm.expectRevert(Create2.Create2FailedDeployment.selector);
         factory.create(code, p);
     }
 }

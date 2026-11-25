@@ -11,6 +11,7 @@ import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
 import {RaceLib} from "../../src/libraries/RaceLib.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
+import {Create2} from "@openzeppelin/contracts/utils/Create2.sol";
 import {VaultFactory} from "../../src/VaultFactory.sol";
 import {RaceWorldBase} from "./FlashFlows.t.sol";
 
@@ -539,7 +540,7 @@ contract HonestLivenessTest is PushGuardBase {
         _bootEnv();
         VaultFactory.Params memory p =
             _params(PoolKey(currency0, currency1, 499, SP, IHooks(address(hook))), -600, 600, 10e18);
-        vm.expectRevert(VaultFactory.BadCode.selector);
+        vm.expectRevert(Create2.Create2FailedDeployment.selector);
         this.createAs(CURATOR, p);
         p.fee = 500;
         this.createAs(CURATOR, p);

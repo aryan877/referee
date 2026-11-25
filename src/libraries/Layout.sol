@@ -2,13 +2,11 @@
 pragma solidity ^0.8.26;
 
 import {PoolId} from "@uniswap/v4-core/src/types/PoolId.sol";
+import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
+import {StorageSlot} from "@openzeppelin/contracts/utils/StorageSlot.sol";
 
 library Layout {
     error NotSeated();
-
-    bytes4 internal constant EXTSLOAD_ONE = bytes4(keccak256("extsload(bytes32)"));
-    bytes4 internal constant EXTSLOAD_MANY = bytes4(keccak256("extsload(bytes32[])"));
-    bytes4 internal constant EXTTLOAD_ONE = bytes4(keccak256("exttload(bytes32)"));
 
     uint256 internal constant POOL_NS = 0x726566657265652e706f6f6c;
     uint256 internal constant SERIES_NS = 0x726566657265652e736572696573;
@@ -99,9 +97,6 @@ library Layout {
     uint256 internal constant RING_TICK = 232;
     uint256 internal constant ANCHOR_TIME = 56;
     uint256 internal constant ANCHOR_OLDER = 96;
-    uint256 internal constant SLOT0_TICK = 160;
-    uint256 internal constant SLOT0_PROTOCOL = 184;
-    uint256 internal constant SLOT0_LP = 208;
     uint256 internal constant PRE_FEE = 184;
     uint256 internal constant PRE_PROTOCOL = 208;
     uint256 internal constant PRE_RACING = 224;
@@ -142,22 +137,24 @@ library Layout {
     uint256 internal constant LOSS = 2;
     uint256 internal constant NO_CALL = 3;
 
-    function load(uint256 s) internal view returns (uint256 v) {
-        assembly ("memory-safe") {
-            v := sload(s)
-        }
+    function load(uint256 s) internal view returns (uint256) {
+        return StorageSlot.getUint256Slot(bytes32(s)).value;
     }
 
     function store(uint256 s, uint256 v) internal {
-        assembly ("memory-safe") {
-            sstore(s, v)
-        }
+        StorageSlot.getUint256Slot(bytes32(s)).value = v;
     }
 
-    function hashLive(uint256 live) internal pure returns (uint256 r) {
+    function hashLive(uint256 live) internal pure returns (uint256) {
+        return uint64(uint256(keccak256(abi.encode(live))));
+    }
+
+    /// @dev The slot of `key` in a mapping at `slot`, hashed in scratch space: this runs several times in every swap.
+    function mapSlot(bytes32 key, uint256 slot) internal pure returns (uint256 s) {
         assembly ("memory-safe") {
-            mstore(0, live)
-            r := and(keccak256(0, 0x20), 0xffffffffffffffff)
+            mstore(0, key)
+            mstore(0x20, slot)
+            s := keccak256(0, 0x40)
         }
     }
 
@@ -194,12 +191,18 @@ library Layout {
         revert NotSeated();
     }
 
-    function base(bytes32 id) internal pure returns (uint256 b) {
-        assembly ("memory-safe") {
-            mstore(0, id)
-            mstore(0x20, POOL_NS)
-            b := keccak256(0, 0x40)
-        }
+    /// @dev A tick's slot in the PoolManager's pool state at `stateSlot` (`StateLibrary` layout).
+    function tickSlot(uint256 stateSlot, int24 tick) internal pure returns (uint256) {
+        return mapSlot(bytes32(uint256(int256(tick))), stateSlot + StateLibrary.TICKS_OFFSET);
+    }
+
+    /// @dev A tick-bitmap word's slot in the PoolManager's pool state at `stateSlot`.
+    function bitmapSlot(uint256 stateSlot, int16 wordPos) internal pure returns (uint256) {
+        return mapSlot(bytes32(uint256(int256(wordPos))), stateSlot + StateLibrary.TICK_BITMAP_OFFSET);
+    }
+
+    function base(bytes32 id) internal pure returns (uint256) {
+        return mapSlot(id, POOL_NS);
     }
 
     function seat(uint256 b, uint256 i) internal pure returns (uint256) {
@@ -214,27 +217,15 @@ library Layout {
         }
     }
 
-    function series(address who) internal pure returns (uint256 s) {
-        assembly ("memory-safe") {
-            mstore(0, and(who, 0xffffffffffffffffffffffffffffffffffffffff))
-            mstore(0x20, SERIES_NS)
-            s := keccak256(0, 0x40)
-        }
+    function series(address who) internal pure returns (uint256) {
+        return mapSlot(bytes32(uint256(uint160(who))), SERIES_NS);
     }
 
-    function card(address who) internal pure returns (uint256 s) {
-        assembly ("memory-safe") {
-            mstore(0, and(who, 0xffffffffffffffffffffffffffffffffffffffff))
-            mstore(0x20, CARD_NS)
-            s := keccak256(0, 0x40)
-        }
+    function card(address who) internal pure returns (uint256) {
+        return mapSlot(bytes32(uint256(uint160(who))), CARD_NS);
     }
 
-    function index(address who) internal pure returns (uint256 s) {
-        assembly ("memory-safe") {
-            mstore(0, and(who, 0xffffffffffffffffffffffffffffffffffffffff))
-            mstore(0x20, INDEX_NS)
-            s := keccak256(0, 0x40)
-        }
+    function index(address who) internal pure returns (uint256) {
+        return mapSlot(bytes32(uint256(uint160(who))), INDEX_NS);
     }
 }
