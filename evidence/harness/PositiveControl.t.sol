@@ -330,7 +330,7 @@ contract PositiveControl is VaultBase {
             nRefused++;
             return;
         }
-        if (m.bid) nBid++;
+        if (m.bidOnly) nBid++;
         _collectBeforeExec();
         vm.prank(CURATOR);
         try vault.execute() returns (ScoredVault.ExecOut memory) {
