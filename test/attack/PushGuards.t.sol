@@ -7,7 +7,6 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency, CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
 import {RaceLib} from "../../src/libraries/RaceLib.sol";
@@ -19,20 +18,6 @@ abstract contract PushGuardBase is RaceWorldBase {
     using CurrencyLibrary for Currency;
     using PoolIdLibrary for PoolKey;
     using StateLibrary for IPoolManager;
-
-    function _world(uint24 fee, int24 sp, int24 half, uint256 others) internal {
-        _bootEnv();
-        minU = TickMath.minUsableTick(sp);
-        maxU = TickMath.maxUsableTick(sp);
-        hkey = PoolKey(currency0, currency1, fee, sp, IHooks(address(hook)));
-        hid = hkey.toId();
-        vault = _create(CURATOR, hkey, -half, half, 10e18);
-        _fund(CURATOR);
-        _fund(ALICE);
-        _fund(BOB);
-        if (others != 0) _lp(hkey, minU, maxU, uint128(others), S_FULL);
-        _next(HZN + 1);
-    }
 
     function _pnl(uint256 t0, uint256 t1, uint160 p) internal view returns (int256) {
         return _worth(

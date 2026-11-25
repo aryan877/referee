@@ -43,10 +43,6 @@ contract PayTest is VaultBase {
         return vault.tranche((_now() / WEEK) % 14);
     }
 
-    function _escrow() internal view returns (uint256) {
-        return vault.balanceOf(address(vault));
-    }
-
     function _winRace() internal returns (RefereeLens.Card memory c) {
         _next(HZN + 1);
         _raceTheLaunch();

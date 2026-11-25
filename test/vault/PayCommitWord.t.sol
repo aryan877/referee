@@ -7,35 +7,10 @@ import {VaultBase} from "../utils/VaultBase.sol";
 
 contract PayCommitWordTest is VaultBase {
     uint256 constant WEEK = 1 weeks;
-    uint256 cardsSet;
 
     function setUp() public {
         _bootVault(-600, 600, 10e18);
         _next(HZN + 1);
-    }
-
-    function _setCum(int256 cum) internal {
-        vm.store(
-            address(hook), bytes32(Layout.series(address(vault))), bytes32(Layout.ALLOC | uint256(uint120(int120(cum))))
-        );
-    }
-
-    function _cardNow(uint256 flags) internal {
-        uint256 cb = Layout.card(address(vault));
-        uint256 end = _now();
-        vm.store(address(hook), bytes32(cb), bytes32(Layout.ALLOC | (cardsSet + 1)));
-        vm.store(
-            address(hook),
-            bytes32(cb + 1 + 3 * cardsSet),
-            bytes32((end - HZN) | (end << 40) | (uint256(HZN) << 80) | (flags << 120))
-        );
-        cardsSet++;
-    }
-
-    function _raceEnds(int256 cum) internal {
-        _next(1 hours);
-        _cardNow(0);
-        _setCum(cum);
     }
 
     function _commitSupply() internal view returns (uint256) {

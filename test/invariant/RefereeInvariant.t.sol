@@ -19,6 +19,7 @@ import {IPositionDescriptor} from "@uniswap/v4-periphery/src/interfaces/IPositio
 import {IWETH9} from "@uniswap/v4-periphery/src/interfaces/external/IWETH9.sol";
 import {PositionAdapter} from "../../src/PositionAdapter.sol";
 import {PositionLP, IPositionManagerActions} from "../../script/PositionLP.sol";
+
 contract RefereeInvariantTest is VaultBase {
     using StateLibrary for IPoolManager;
     using CurrencyLibrary for Currency;

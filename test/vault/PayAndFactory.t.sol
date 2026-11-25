@@ -2,7 +2,6 @@
 pragma solidity ^0.8.26;
 
 import {Pool} from "@uniswap/v4-core/src/libraries/Pool.sol";
-import {Vm} from "forge-std/Vm.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
@@ -23,12 +22,6 @@ contract ClawVestingTest is VaultBase {
         _next(HZN + 1);
     }
 
-    function _setCum(int256 cum) internal {
-        vm.store(
-            address(hook), bytes32(Layout.series(address(vault))), bytes32(Layout.ALLOC | uint256(uint120(int120(cum))))
-        );
-    }
-
     function _card(uint256 n, uint256 end, uint256 flags) internal {
         uint256 cb = Layout.card(address(vault));
         vm.store(address(hook), bytes32(cb), bytes32(Layout.ALLOC | (n + 1)));
@@ -37,14 +30,6 @@ contract ClawVestingTest is VaultBase {
             bytes32(cb + 1 + 3 * n),
             bytes32((end - HZN) | (end << 40) | (uint256(HZN) << 80) | (flags << 120))
         );
-    }
-
-    function _clawed(Vm.Log[] memory logs) internal view returns (uint256 got) {
-        for (uint256 i; i < logs.length; i++) {
-            if (logs[i].emitter == address(vault) && logs[i].topics[0] == ScoredVault.PayClawedBack.selector) {
-                (got,) = abi.decode(logs[i].data, (uint256, uint256));
-            }
-        }
     }
 
     function _firstPay() internal returns (uint256 sh, uint256 val, uint256 last, uint256 wk) {
@@ -62,7 +47,8 @@ contract ClawVestingTest is VaultBase {
         _setCum(0);
         vm.recordLogs();
         vault.accrue();
-        assertGt(_clawed(vm.getRecordedLogs()), 0, "what was unvested at the loss is what the claw-back can take");
+        (uint256 got,) = _clawed(vm.getRecordedLogs());
+        assertGt(got, 0, "what was unvested at the loss is what the claw-back can take");
     }
 
     function test_twoRacesBeforeAnAccrual_vestOnlyToTheEarlier() public {

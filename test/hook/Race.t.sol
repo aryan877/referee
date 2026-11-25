@@ -16,13 +16,6 @@ contract RaceTest is RefereeBase {
         _boot();
     }
 
-    function _noise(uint256 n, uint256 dt) internal {
-        for (uint256 i; i < n; i++) {
-            _next(dt);
-            _sw(hkey, i % 2 == 0, -1e16);
-        }
-    }
-
     function test_notify_firstSnapshotOpensNothing() public {
         _place(0, _one(-600, 600, 10e18), 1, false);
         own[0].notifyHook();
@@ -79,7 +72,7 @@ contract RaceTest is RefereeBase {
         _seatAll(false, 1);
         _openRace(0, false);
         uint256 start = lens.race(hid, 0).start;
-        _noise(3, 60);
+        _noise(3, 60, -1e16);
         vm.expectRevert(RefereeHook.RaceOpen.selector);
         own[0].notifyHook();
         assertEq(lens.race(hid, 0).start, start, "same race");
@@ -91,9 +84,9 @@ contract RaceTest is RefereeBase {
         _seatAll(false, 1);
         _openRace(0, false);
         uint256 tl = lens.race(hid, 0).twinL[0];
-        _noise(1, 12);
+        _noise(1, 12, -1e16);
         own[0].modify(-180, 780, 3e18, 0);
-        _noise(1, 12);
+        _noise(1, 12, -1e16);
         RefereeLens.Race memory r = lens.race(hid, 0);
         assertEq(r.flags & F_BLIND, 0, "proportional is not BLIND");
         assertEq(r.twinL[0], tl, "the twin stays at its opening size");
@@ -105,7 +98,7 @@ contract RaceTest is RefereeBase {
     function test_horizon_freezesCredits_thenSettle() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(10, 600);
+        _noise(10, 600, -1e16);
         RefereeLens.Race memory r = lens.race(hid, 0);
         _at(r.end - 4 hours + 5);
         _sw(hkey, true, -1e16);
@@ -114,7 +107,7 @@ contract RaceTest is RefereeBase {
         _sw(hkey, true, -1e16);
         assertEq(_flags(0) & F_LS, F_LS, "mark-start latched by the first swap after it");
         assertEq(lens.header(hid).nextEvent, r.end - 5 minutes, "next, the short window's start");
-        _noise(12, 120);
+        _noise(12, 120, -1e16);
         _at(r.end + 7);
         _sw(hkey, true, -2e16);
         uint256 fl = _flags(0);
@@ -123,7 +116,7 @@ contract RaceTest is RefereeBase {
         assertEq(_racing(), 0, "frozen race leaves the racing mask");
         assertEq(lens.header(hid).open, 0);
         bytes32 credits = _credits0();
-        _noise(5, 60);
+        _noise(5, 60, -1e16);
         assertEq(_credits0(), credits, "twin and real accrual stop at H");
         hook.settle(address(own[0]));
         assertEq(lens.cards(address(own[0])), 1, "one scorecard entry");
@@ -174,7 +167,7 @@ contract RaceTest is RefereeBase {
     function test_settleAtHPlus1s_equalsSettleAtHPlus1d() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(8, 3 hours);
+        _noise(8, 3 hours, -1e16);
         uint256 end = lens.race(hid, 0).end;
         _at(end + 1);
         _sw(hkey, true, -1e16);
@@ -198,7 +191,7 @@ contract RaceTest is RefereeBase {
     function test_moveAtHPlus1s_scoresPreMovePositions_opensNewRace() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(4, 1 hours);
+        _noise(4, 1 hours, -1e16);
         uint256 end = lens.race(hid, 0).end;
         _at(end + 1);
         _move(0, _one(0, 1200, 10e18), 1, true);
@@ -245,7 +238,7 @@ contract RaceTest is RefereeBase {
     function test_noSwapAfterH_notifyClosesOnSnapshot() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(6, 1 hours);
+        _noise(6, 1 hours, -1e16);
         uint256 end = lens.race(hid, 0).end;
         _at(end + 2 days);
         own[0].notifyHook();
@@ -313,7 +306,7 @@ contract RaceTest is RefereeBase {
         assertGt(r.twinL[0], 0, "value-matched virtual range");
         vm.expectRevert(RefereeHook.RaceOpen.selector);
         own[0].armHook(-60, 660, false, _bn() + 1);
-        _noise(3, 1 hours);
+        _noise(3, 1 hours, -1e16);
         _at(r.end + 1);
         hook.settle(address(own[0]));
         RefereeLens.Card memory c = lens.card(address(own[0]), 0);

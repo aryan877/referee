@@ -4,7 +4,6 @@ pragma solidity ^0.8.26;
 import {console2} from "forge-std/Test.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {RangeMath} from "../../src/libraries/RangeMath.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
@@ -19,10 +18,6 @@ contract RumpsTest is RefereeBase {
 
     function setUp() public {
         _boot();
-    }
-
-    function _sq(int24 t) internal pure returns (uint160) {
-        return TickMath.getSqrtPriceAtTick(t);
     }
 
     function _vaultOnly() internal {

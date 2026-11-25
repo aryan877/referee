@@ -10,7 +10,6 @@ import {BalanceDelta} from "@uniswap/v4-core/src/types/BalanceDelta.sol";
 import {ModifyLiquidityParams, SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
 import {TransientStateLibrary} from "@uniswap/v4-core/src/libraries/TransientStateLibrary.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
@@ -64,26 +63,9 @@ contract RaceEdgesTest is RefereeBase {
         _boot();
     }
 
-    function _noise(uint256 n, uint256 dt, int256 amt) internal {
-        for (uint256 i; i < n; i++) {
-            _next(dt);
-            _sw(hkey, i % 2 == 0, amt);
-        }
-    }
-
-    function _settle(uint256 i) internal returns (RefereeLens.Card memory c) {
-        _at(lens.race(hid, i).end + 1);
-        hook.settle(address(own[i]));
-        c = lens.card(address(own[i]), lens.cards(address(own[i])) - 1);
-    }
-
     function _tw(uint256 i) internal view returns (uint256) {
         (uint256 a, uint256 b) = lens.twinTrade(hid, i);
         return a + b;
-    }
-
-    function _sq(int24 t) internal pure returns (uint160) {
-        return TickMath.getSqrtPriceAtTick(t);
     }
 
     function test_flashAddRemovedOutOfRange_cannotPinTheRace() public {

@@ -15,13 +15,6 @@ contract FlagsTest is RefereeBase {
         _boot();
     }
 
-    function _noise(uint256 n, uint256 dt, int256 amt) internal {
-        for (uint256 i; i < n; i++) {
-            _next(dt);
-            _sw(hkey, i % 2 == 0, amt);
-        }
-    }
-
     function _settleAt(uint256 i, uint256 t) internal returns (RefereeLens.Card memory c) {
         _at(t);
         hook.settle(i == 0 ? address(own[0]) : address(own[i]));

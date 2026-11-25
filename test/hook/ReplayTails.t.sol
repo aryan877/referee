@@ -3,7 +3,6 @@ pragma solidity ^0.8.26;
 
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {FullMath} from "@uniswap/v4-core/src/libraries/FullMath.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
@@ -19,23 +18,6 @@ contract ReplayTailsTest is RefereeBase {
 
     function setUp() public {
         _boot();
-    }
-
-    function _noise(uint256 n, uint256 dt, int256 amt) internal {
-        for (uint256 i; i < n; i++) {
-            _next(dt);
-            _sw(hkey, i % 2 == 0, amt);
-        }
-    }
-
-    function _settle(uint256 i) internal returns (RefereeLens.Card memory c) {
-        _at(lens.race(hid, i).end + 1);
-        hook.settle(address(own[i]));
-        c = lens.card(address(own[i]), lens.cards(address(own[i])) - 1);
-    }
-
-    function _sq(int24 t) internal pure returns (uint160) {
-        return TickMath.getSqrtPriceAtTick(t);
     }
 
     function _bare() internal {

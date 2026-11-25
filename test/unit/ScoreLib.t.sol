@@ -77,13 +77,6 @@ contract ScoreLibTest is RefereeBase {
         assertEq(ScoreLib.meanTick(nearTop, 14, 10), 2, "difference taken mod 2^56");
     }
 
-    function _noise(uint256 n, uint256 dt) internal {
-        for (uint256 i; i < n; i++) {
-            _next(dt);
-            _sw(hkey, i % 2 == 0, -5e16);
-        }
-    }
-
     function _lastCard(address o) internal view returns (RefereeLens.Card memory) {
         return lens.card(o, lens.cards(o) - 1);
     }
@@ -94,7 +87,7 @@ contract ScoreLibTest is RefereeBase {
         _raceOnce0();
         _move(0, _one(-600, 1200, 10e18), 1, false);
         own[0].notifyHook();
-        _noise(24, 1 hours);
+        _noise(24, 1 hours, -5e16);
         _at(lens.race(hid, 0).end + 1);
         hook.settle(address(own[0]));
         _move(0, _one(1800, 3000, 10e18), 1, false);
@@ -106,7 +99,7 @@ contract ScoreLibTest is RefereeBase {
         assertLe(cum1, first.cons);
         assertEq(mk1, cum1);
         assertEq(lens.race(hid, 0).flags & F_UNSEASONED, 0, "second twin held through the first race");
-        _noise(24, 1 hours);
+        _noise(24, 1 hours, -5e16);
         _at(lens.race(hid, 0).end + 1);
         hook.settle(address(own[0]));
         assertEq(lens.cards(address(own[0])), 3);
@@ -167,7 +160,7 @@ contract ScoreLibTest is RefereeBase {
     function test_outsideOwner_recordsOwnSeriesOnly() public {
         _seatAll(false, 2);
         _openRace(1, false);
-        _noise(6, 1 hours);
+        _noise(6, 1 hours, -5e16);
         _at(lens.race(hid, 1).end + 1);
         hook.settle(address(own[1]));
         (int256 o,) = lens.series(address(own[1]));
@@ -180,7 +173,7 @@ contract ScoreLibTest is RefereeBase {
         _seatAll(false, 1);
         _move(0, _one(-600, 600, 10e18), 1, true);
         _lapseAt(-600, 600);
-        _noise(24, 1 hours);
+        _noise(24, 1 hours, -5e16);
         _at(lens.race(hid, 0).end + 1);
         hook.settle(address(own[0]));
         RefereeLens.Card memory c = lens.card(address(own[0]), 0);

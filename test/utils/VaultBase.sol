@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {Vm} from "forge-std/Vm.sol";
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {IHooks} from "@uniswap/v4-core/src/interfaces/IHooks.sol";
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
@@ -14,6 +15,7 @@ import {RefereeLens} from "../../src/RefereeLens.sol";
 import {RefereeReplay} from "../../src/RefereeReplay.sol";
 import {RefereeReader} from "../../src/RefereeReader.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
+import {Layout} from "../../src/libraries/Layout.sol";
 import {VaultPlanner} from "../../src/VaultPlanner.sol";
 import {ArrakisAdapter, IArrakisMetaVaultFactory} from "../../src/ArrakisAdapter.sol";
 import {VaultFactory} from "../../src/VaultFactory.sol";
@@ -30,13 +32,14 @@ abstract contract VaultBase is RefereeBase {
     address constant BOB = address(0xB0B);
     address constant EXEC = CURATOR;
     int24 constant MAXW = 2400;
-    uint256 constant Q128_ = 1 << 128;
 
     ScoredVault vault;
     VaultPlanner planner;
     ArrakisAdapter arrakis;
     VaultFactory factory;
     MockArrakisFactory arrakisFactory;
+    mapping(uint256 => bytes32) plan;
+    uint256 cardsSet;
 
     function _bootEnv() internal {
         deployFreshManagerAndRouters();
@@ -211,13 +214,6 @@ abstract contract VaultBase is RefereeBase {
         (a0, a1) = vault.withdraw(shares, 0, 0);
     }
 
-    function _noise(uint256 n, uint256 dt, int256 amt) internal {
-        for (uint256 i; i < n; i++) {
-            _next(dt);
-            _sw(hkey, i % 2 == 0, amt);
-        }
-    }
-
     function _vaultRace() internal view returns (RefereeLens.Race memory) {
         return lens.race(hid, 0);
     }
@@ -267,5 +263,97 @@ abstract contract VaultBase is RefereeBase {
             a1 += q1 + g1;
         }
         v = _value1(a0, a1, sp);
+    }
+
+    function _due(bytes32 parent, bytes32 id) internal pure returns (bool) {
+        return uint256(keccak256(abi.encodePacked(parent, id))) < type(uint256).max / 24;
+    }
+
+    function _seedDueAt(uint256 c, bytes32 id, uint256 nStar) internal {
+        for (uint256 n = c; n <= c + 231; n++) {
+            bytes32 h = keccak256(abi.encode("none", n));
+            for (uint256 j; _due(h, id); j++) {
+                h = keccak256(abi.encode(h, j));
+            }
+            plan[n] = h;
+        }
+        bytes32 d = keccak256(abi.encode("due", nStar));
+        for (uint256 j; !_due(d, id); j++) {
+            d = keccak256(abi.encode(d, j));
+        }
+        plan[nStar - 1] = d;
+    }
+
+    function _commitAt(int24 lo, int24 hi, uint256 dn) internal returns (uint256 c) {
+        c = _bn();
+        _commit(lo, hi);
+        _seedDueAt(c, vault.commitId(), c + dn);
+    }
+
+    function _rollTo(uint256 n) internal {
+        uint256 b = _bn();
+        while (b < n) {
+            bytes32 h = plan[b];
+            if (h != 0) vm.setBlockhash(b, h);
+            b++;
+            vm.roll(b);
+            vm.warp(_now() + 1);
+        }
+    }
+
+    function _worth(int256 a0, int256 a1, uint160 p) internal pure returns (int256) {
+        int256 v0 =
+            int256(FullMath.mulDiv(FullMath.mulDiv(a0 < 0 ? uint256(-a0) : uint256(a0), p, 1 << 96), p, 1 << 96));
+        return (a0 < 0 ? -v0 : v0) + a1;
+    }
+
+    function _world(uint24 fee, int24 sp, int24 half, uint256 others) internal {
+        _bootEnv();
+        minU = TickMath.minUsableTick(sp);
+        maxU = TickMath.maxUsableTick(sp);
+        hkey = PoolKey(currency0, currency1, fee, sp, IHooks(address(hook)));
+        hid = hkey.toId();
+        vault = _create(CURATOR, hkey, -half, half, 10e18);
+        _fund(CURATOR);
+        _fund(ALICE);
+        _fund(BOB);
+        if (others != 0) _lp(hkey, minU, maxU, uint128(others), S_FULL);
+        _next(HZN + 1);
+    }
+
+    function _setCum(int256 cum) internal {
+        vm.store(
+            address(hook), bytes32(Layout.series(address(vault))), bytes32(Layout.ALLOC | uint256(uint120(int120(cum))))
+        );
+    }
+
+    function _cardNow(uint256 flags) internal {
+        uint256 cb = Layout.card(address(vault));
+        uint256 end = _now();
+        vm.store(address(hook), bytes32(cb), bytes32(Layout.ALLOC | (cardsSet + 1)));
+        vm.store(
+            address(hook),
+            bytes32(cb + 1 + 3 * cardsSet),
+            bytes32((end - HZN) | (end << 40) | (uint256(HZN) << 80) | (flags << 120))
+        );
+        cardsSet++;
+    }
+
+    function _raceEnds(int256 cum) internal {
+        _next(1 hours);
+        _cardNow(0);
+        _setCum(cum);
+    }
+
+    function _escrow() internal view returns (uint256) {
+        return vault.balanceOf(address(vault));
+    }
+
+    function _clawed(Vm.Log[] memory logs) internal view returns (uint256 got, uint256 burned) {
+        for (uint256 i; i < logs.length; i++) {
+            if (logs[i].emitter == address(vault) && logs[i].topics[0] == ScoredVault.PayClawedBack.selector) {
+                (got, burned) = abi.decode(logs[i].data, (uint256, uint256));
+            }
+        }
     }
 }

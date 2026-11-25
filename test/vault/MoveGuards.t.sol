@@ -9,10 +9,8 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {Currency} from "@uniswap/v4-core/src/types/Currency.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {ScoredVault} from "../../src/ScoredVault.sol";
-import {Layout} from "../../src/libraries/Layout.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract NoReceive {
@@ -29,58 +27,10 @@ contract MoveGuardsTest is VaultBase {
     using StateLibrary for IPoolManager;
     using PoolIdLibrary for PoolKey;
 
-    mapping(uint256 => bytes32) plan;
-
     function setUp() public {
         _bootVault(-600, 600, 10e18);
         _fund(CURATOR);
         _next(HZN + 1);
-    }
-
-    function _due(bytes32 parent, bytes32 id) internal pure returns (bool) {
-        return uint256(keccak256(abi.encodePacked(parent, id))) < type(uint256).max / 24;
-    }
-
-    function _seedDueAt(uint256 c, bytes32 id, uint256 nStar) internal {
-        for (uint256 n = c; n <= c + 231; n++) {
-            bytes32 h = keccak256(abi.encode("none", n));
-            for (uint256 j; _due(h, id); j++) {
-                h = keccak256(abi.encode(h, j));
-            }
-            plan[n] = h;
-        }
-        bytes32 d = keccak256(abi.encode("due", nStar));
-        for (uint256 j; !_due(d, id); j++) {
-            d = keccak256(abi.encode(d, j));
-        }
-        plan[nStar - 1] = d;
-    }
-
-    function _setCum(int256 cum) internal {
-        vm.store(
-            address(hook), bytes32(Layout.series(address(vault))), bytes32(Layout.ALLOC | uint256(uint120(int120(cum))))
-        );
-    }
-
-    function _commitAt(int24 lo, int24 hi, uint256 dn) internal returns (uint256 c) {
-        c = _bn();
-        _commit(lo, hi);
-        _seedDueAt(c, vault.commitId(), c + dn);
-    }
-
-    function _rollTo(uint256 n) internal {
-        uint256 b = _bn();
-        while (b < n) {
-            bytes32 h = plan[b];
-            if (h != 0) vm.setBlockhash(b, h);
-            b++;
-            vm.roll(b);
-            vm.warp(_now() + 1);
-        }
-    }
-
-    function _sq(int24 t) internal pure returns (uint160) {
-        return TickMath.getSqrtPriceAtTick(t);
     }
 
     function test_aPushHeldFromBeforeTheWindow_cannotSetTheCentreOrHurtTheVault() public {

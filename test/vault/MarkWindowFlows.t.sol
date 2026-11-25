@@ -24,44 +24,6 @@ abstract contract MarkWindowFlowsBase is VaultBase {
     uint256 constant F_VOID = 1 << 23;
     uint256 constant F_DEFER_OLD = 1 << 23;
 
-    mapping(uint256 => bytes32) plan;
-
-    function _due(bytes32 parent, bytes32 id) internal pure returns (bool) {
-        return uint256(keccak256(abi.encodePacked(parent, id))) < type(uint256).max / 24;
-    }
-
-    function _seedDueAt(uint256 c, bytes32 id, uint256 nStar) internal {
-        for (uint256 n = c; n <= c + 231; n++) {
-            bytes32 h = keccak256(abi.encode("none", n));
-            for (uint256 j; _due(h, id); j++) {
-                h = keccak256(abi.encode(h, j));
-            }
-            plan[n] = h;
-        }
-        bytes32 d = keccak256(abi.encode("due", nStar));
-        for (uint256 j; !_due(d, id); j++) {
-            d = keccak256(abi.encode(d, j));
-        }
-        plan[nStar - 1] = d;
-    }
-
-    function _commitAt(int24 lo, int24 hi, uint256 dn) internal returns (uint256 c) {
-        c = _bn();
-        _commit(lo, hi);
-        _seedDueAt(c, vault.commitId(), c + dn);
-    }
-
-    function _rollTo(uint256 n) internal {
-        uint256 b = _bn();
-        while (b < n) {
-            bytes32 h = plan[b];
-            if (h != 0) vm.setBlockhash(b, h);
-            b++;
-            vm.roll(b);
-            vm.warp(_now() + 1);
-        }
-    }
-
     function _raceTheLaunch() internal override {
         (int24 lo, int24 hi) = _sameRange();
         uint256 c = _commitAt(lo, hi, 10);
@@ -72,22 +34,12 @@ abstract contract MarkWindowFlowsBase is VaultBase {
         _next(HZN + 1);
     }
 
-    function _sq(int24 t) internal pure returns (uint160) {
-        return TickMath.getSqrtPriceAtTick(t);
-    }
-
     function _state() internal view returns (uint8) {
         return vault.commitment().state;
     }
 
     function _spot() internal view returns (uint160 s, int24 t) {
         (s, t,,) = manager.getSlot0(hid);
-    }
-
-    function _worth(int256 a0, int256 a1, uint160 p) internal pure returns (int256) {
-        int256 v0 =
-            int256(FullMath.mulDiv(FullMath.mulDiv(a0 < 0 ? uint256(-a0) : uint256(a0), p, 1 << 96), p, 1 << 96));
-        return (a0 < 0 ? -v0 : v0) + a1;
     }
 }
 

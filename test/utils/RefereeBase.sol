@@ -300,6 +300,23 @@ abstract contract RefereeBase is Test, Deployers {
         (, t,,) = manager.getSlot0(id);
     }
 
+    function _sq(int24 t) internal pure returns (uint160) {
+        return TickMath.getSqrtPriceAtTick(t);
+    }
+
+    function _noise(uint256 n, uint256 dt, int256 amt) internal {
+        for (uint256 i; i < n; i++) {
+            _next(dt);
+            _sw(hkey, i % 2 == 0, amt);
+        }
+    }
+
+    function _settle(uint256 i) internal returns (RefereeLens.Card memory c) {
+        _at(lens.race(hid, i).end + 1);
+        hook.settle(address(own[i]));
+        c = lens.card(address(own[i]), lens.cards(address(own[i])) - 1);
+    }
+
     function _amounts(uint160 sqrtP, int24 lo, int24 hi, uint128 l) internal pure returns (uint256 a0, uint256 a1) {
         if (l == 0) return (0, 0);
         uint160 sa = TickMath.getSqrtPriceAtTick(lo);

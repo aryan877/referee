@@ -3,7 +3,6 @@ pragma solidity ^0.8.26;
 
 import {IPoolManager} from "@uniswap/v4-core/src/interfaces/IPoolManager.sol";
 import {StateLibrary} from "@uniswap/v4-core/src/libraries/StateLibrary.sol";
-import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {RefereeLens} from "../../src/RefereeLens.sol";
 import {RefereeReplay} from "../../src/RefereeReplay.sol";
 import {Layout} from "../../src/libraries/Layout.sol";
@@ -19,27 +18,10 @@ contract FlowsAndHeldStepsTest is RefereeBase {
         _boot();
     }
 
-    function _sq(int24 t) internal pure returns (uint160) {
-        return TickMath.getSqrtPriceAtTick(t);
-    }
-
-    function _noise(uint256 n, uint256 dt) internal {
-        for (uint256 i; i < n; i++) {
-            _next(dt);
-            _sw(hkey, i % 2 == 0, -1e16);
-        }
-    }
-
-    function _settle(uint256 i) internal returns (RefereeLens.Card memory c) {
-        _at(lens.race(hid, i).end + 1);
-        hook.settle(address(own[i]));
-        c = lens.card(address(own[i]), lens.cards(address(own[i])) - 1);
-    }
-
     function _raceAt(int24 park) internal returns (uint160 p) {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(6, 1 hours);
+        _noise(6, 1 hours, -1e16);
         p = _sq(park);
         _swTo(hkey, hid, p);
         _next(60);
@@ -94,7 +76,7 @@ contract FlowsAndHeldStepsTest is RefereeBase {
 
     function test_aThinStep_countsItsLossCapped() public {
         _thinRace();
-        _noise(6, 1 hours);
+        _noise(6, 1 hours, -1e16);
         assertEq(_flags(0) & F_THIN, F_THIN);
         (uint256 c0, uint256 c1) = lens.twinCons(hid, 0);
         (uint256 t0, uint256 t1) = lens.leftOutCredit(hid, 0);
@@ -118,7 +100,7 @@ contract FlowsAndHeldStepsTest is RefereeBase {
     function test_aSelfSwap_countsALossNeverAGain() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(2, 1 hours);
+        _noise(2, 1 hours, -1e16);
         for (int24 at = 300; at >= -400; at -= 700) {
             _swTo(hkey, hid, _sq(at));
             _next(12);
@@ -134,11 +116,11 @@ contract FlowsAndHeldStepsTest is RefereeBase {
     function test_aHeldStep_countsItsLoss() public {
         _seatAll(true, 2);
         _openRace(1, true);
-        _noise(2, 1 hours);
+        _noise(2, 1 hours, -1e16);
         Rg memory g = cur[1][1];
         own[1].modify(g.lo, g.hi, -int256(uint256(g.L)) / 2, 0);
         (uint256 c1,) = _lanes(1);
-        _noise(3, 60);
+        _noise(3, 60, -1e16);
         assertEq(_flags(1) & F_HELD, F_HELD);
         (uint256 c2,) = _lanes(1);
         assertGt(c2, c1, "a held step counts the twin's credit against what the snapshot earns");
@@ -205,7 +187,7 @@ contract FlowsAndHeldStepsTest is RefereeBase {
     function test_anOutsideOwnersUnsyncedMove_isNotBlindAtAClose() public {
         _seatAll(false, 2);
         _openRace(1, false);
-        _noise(2, 1 hours);
+        _noise(2, 1 hours, -1e16);
         _move(1, _one(-2400, -1800, 9e18), 1, false);
         RefereeLens.Card memory c = _settle(1);
         assertEq(c.flags & F_BLIND, 0, "the close reads the stored holding of an outside owner");
@@ -214,7 +196,7 @@ contract FlowsAndHeldStepsTest is RefereeBase {
     function test_anEmptiedHoldingNoSwapSaw_isNotRead() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(2, 1 hours);
+        _noise(2, 1 hours, -1e16);
         own[0].modify(-180, 780, -10e18, 0);
         RefereeLens.Card memory c = _settle(0);
         assertEq(c.flags & F_BLIND, 0, "the close reads no live holding: only a swap that sees it holds and blinds");
@@ -223,7 +205,7 @@ contract FlowsAndHeldStepsTest is RefereeBase {
     function test_anOverflowingFlowRatio_neverRevertsASwap() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(2, 1 hours);
+        _noise(2, 1 hours, -1e16);
         vm.store(address(hook), bytes32(Layout.seat(_baseSlot(), 0) + Layout.S_LIVE), bytes32(uint256(1)));
         own[0].modify(-180, 780, 100e18, 0);
         _next(12);
@@ -246,7 +228,7 @@ contract FlowsAndHeldStepsTest is RefereeBase {
     function test_aFullRealLaneSaturatesAndVoids() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(2, 1 hours);
+        _noise(2, 1 hours, -1e16);
         uint256 x = Layout.race(_baseSlot(), 0) + Layout.R_CR;
         uint256 w = _sl(x);
         vm.store(address(hook), bytes32(x), bytes32(uint256(uint128(w)) | (uint256(type(uint128).max - 5) << 128)));
@@ -264,7 +246,7 @@ contract FlowsAndHeldStepsTest is RefereeBase {
     function test_aReplayRevert_staysOutOfBothArms() public {
         _seatAll(false, 1);
         _openRace(0, false);
-        _noise(2, 1 hours);
+        _noise(2, 1 hours, -1e16);
         _swTo(hkey, hid, _sq(0));
         _next(12);
         vm.mockCallRevert(address(replay), abi.encodeWithSelector(RefereeReplay.replayCredit.selector), "boom");

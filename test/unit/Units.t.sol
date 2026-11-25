@@ -30,7 +30,7 @@ contract UnitsTest is RefereeBase {
 
     function test_reader_snapshotMatchesPoolManager() public {
         _seatAll(true, 2);
-        _noise(5);
+        _noise(5, 60, -1e16);
         own[1].setManagerFee(50_000);
         Snap memory sn = reader.snapshot(hid, address(adapter), address(own[1]), address(own[1]));
         assertEq(sn.n, 2);
@@ -45,13 +45,6 @@ contract UnitsTest is RefereeBase {
         assertEq(sn.kept, 950_000);
         assertEq(RangeMath.lo(sn.ticks, 0), cur[1][0].lo);
         assertEq(RangeMath.hi(sn.ticks, 1), cur[1][1].hi);
-    }
-
-    function _noise(uint256 n) internal {
-        for (uint256 i; i < n; i++) {
-            _next(60);
-            _sw(hkey, i % 2 == 0, -1e16);
-        }
     }
 
     function test_replay_emptySwapIsExact() public {

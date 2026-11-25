@@ -28,23 +28,6 @@ contract ResultBoundsTest is RefereeBase {
         _boot();
     }
 
-    function _sq(int24 t) internal pure returns (uint160) {
-        return TickMath.getSqrtPriceAtTick(t);
-    }
-
-    function _noise(uint256 n, uint256 dt, int256 amt) internal {
-        for (uint256 i; i < n; i++) {
-            _next(dt);
-            _sw(hkey, i % 2 == 0, amt);
-        }
-    }
-
-    function _settle(uint256 i) internal returns (RefereeLens.Card memory) {
-        _at(lens.race(hid, i).end + 1);
-        hook.settle(address(own[i]));
-        return lens.card(address(own[i]), lens.cards(address(own[i])) - 1);
-    }
-
     function _empty(uint256 j) internal {
         IRefereeSource.PositionRef[] memory none;
         _remove(j, false);
@@ -324,10 +307,6 @@ contract FlashWashTest is RefereeBase {
         _boot();
     }
 
-    function _sq(int24 t) internal pure returns (uint160) {
-        return TickMath.getSqrtPriceAtTick(t);
-    }
-
     function _world(int24 realLo, int24 realHi, uint128 realL) internal returns (uint256 lr) {
         _lpd(hkey, -1200, 1200, -20e18, S_CONC);
         _place(0, _one(-1200, 1200, 10e18), 1, false);
@@ -415,10 +394,6 @@ contract ScaleEquivarianceTest is RefereeBase {
 
     function setUp() public {
         _boot();
-    }
-
-    function _sq(int24 t) internal pure returns (uint160) {
-        return TickMath.getSqrtPriceAtTick(t);
     }
 
     struct Lanes {

@@ -32,12 +32,6 @@ contract DrawWindowTest is VaultBase {
         return keccak256(abi.encode(salt, n));
     }
 
-    function _due(bytes32 parent, bytes32 id) internal pure returns (bool) {
-        return uint256(keccak256(abi.encodePacked(parent, id))) < type(uint256).max / 24;
-    }
-
-    mapping(uint256 => bytes32) plan;
-
     function _seed(uint256 c, bytes32 salt) internal {
         for (uint256 n = c; n <= c + 231; n++) {
             plan[n] = _h(salt, n);
@@ -61,30 +55,10 @@ contract DrawWindowTest is VaultBase {
         }
     }
 
-    function _seedDueAt(uint256 c, bytes32 id, uint256 nStar) internal {
-        _seedNoneDue(c, id);
-        bytes32 h = _h("due", nStar);
-        for (uint256 j; !_due(h, id); j++) {
-            h = keccak256(abi.encode(h, j));
-        }
-        plan[nStar - 1] = h;
-    }
-
-    function _commitAt(int24 lo, int24 hi, uint256 nStar) internal returns (uint256 c) {
+    function _commitDrawnAt(int24 lo, int24 hi, uint256 nStar) internal returns (uint256 c) {
         c = _bn();
         _commit(lo, hi);
         _seedDueAt(c, vault.commitId(), nStar == 0 ? c + 10 : nStar);
-    }
-
-    function _rollTo(uint256 n) internal {
-        uint256 b = _bn();
-        while (b < n) {
-            bytes32 h = plan[b];
-            if (h != 0) vm.setBlockhash(b, h);
-            b++;
-            vm.roll(b);
-            vm.warp(_now() + 1);
-        }
     }
 
     function _open() internal view returns (bool o) {
@@ -155,7 +129,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_theLastDrawBlock_isCPlus199_withItsWholeWindow() public {
-        uint256 c = _commitAt(-600, 600, _bn() + 199);
+        uint256 c = _commitDrawnAt(-600, 600, _bn() + 199);
         _rollTo(c + 198);
         assertFalse(_open());
         _rollTo(c + 199);
@@ -171,7 +145,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_window_notOpenBeforeMinWait() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 9);
         vm.expectRevert(ScoredVault.NotOpen.selector);
         _exec(EXEC);
@@ -205,7 +179,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_lateExecute_lapses_andExpiredHashesAreNeverRead() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 41);
         assertFalse(_open());
         vm.expectRevert(ScoredVault.WindowClosed.selector);
@@ -226,7 +200,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_recommitReverts_whilePending() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         vm.startPrank(CURATOR);
         vm.expectRevert(RaceLib.Armed.selector);
         vault.commit(-1200, 1200);
@@ -250,7 +224,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_offsetsFixedAtCommit() public {
-        uint256 c = _commitAt(-420, 780, 0);
+        uint256 c = _commitDrawnAt(-420, 780, 0);
         ScoredVault.Commit memory w = vault.commitment();
         assertEq(w.lowerOffset, -420);
         assertEq(w.upperOffset, 780);
@@ -262,7 +236,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_aCommitNeverExecuted_stillLapsesAtFixedBlock_scoredAsLapse() public {
-        uint256 c = _commitAt(-180, 180, 0);
+        uint256 c = _commitDrawnAt(-180, 180, 0);
         _rollTo(c + 230);
         vm.expectRevert(ScoredVault.TooEarly.selector);
         vault.lapse();
@@ -278,7 +252,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_lapseRace_lossCounts() public {
-        uint256 c = _commitAt(-180, 180, 0);
+        uint256 c = _commitDrawnAt(-180, 180, 0);
         _rollTo(c + 231);
         vault.lapse();
         _noise(24, 1 hours, -5e16);
@@ -290,7 +264,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_lapseRace_gainNeverCounts() public {
-        uint256 c = _commitAt(-180, 180, 0);
+        uint256 c = _commitDrawnAt(-180, 180, 0);
         _rollTo(c + 231);
         vault.lapse();
         _next(60);
@@ -305,7 +279,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_pushWithinGuard_doesNotMoveCentre() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         uint256 snap = vm.snapshotState();
         ScoredVault.ExecOut memory a = _exec(EXEC);
@@ -319,7 +293,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_pushBeyondGuard_refusesTheMove() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         uint128 l0 = vault.position(0).liquidity;
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(430));
@@ -336,7 +310,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_openingPrice_isTheDrawnBlocks() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         _rollTo(c + 12);
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(290));
@@ -351,7 +325,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_twinValueMatchedAtWindowOpeningPrice() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(290));
         _rollTo(c + 12);
@@ -386,7 +360,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_execute_noTrade_whatDoesNotFitSitsOneSided() public {
-        uint256 c = _commitAt(-120, 180, 0);
+        uint256 c = _commitDrawnAt(-120, 180, 0);
         _rollTo(c + 10);
         uint256 v = _vaultValue();
         ScoredVault.ExecOut memory o = _exec(EXEC);
@@ -403,7 +377,7 @@ contract DrawWindowTest is VaultBase {
 
     function test_noShareCap_aThinPoolCannotBlockTheMove() public {
         _deposit(ALICE, 60e18);
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         _lpd(hkey, -2400, 2400, -60e18, bytes32(uint256(14)));
         ScoredVault.ExecOut memory o = _exec(EXEC);
@@ -412,7 +386,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_aMarketMoveBetweenBlocks_doesNotBlockTheMove() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 11);
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(280));
         _rollTo(c + 12);
@@ -421,7 +395,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_aPushInsideTheBlock_refusesOnlyThatBlock() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 11);
         _sw(hkey, true, -1e12);
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(560));
@@ -437,7 +411,7 @@ contract DrawWindowTest is VaultBase {
     function test_execute_revertPaths() public {
         vm.expectRevert(ScoredVault.NoCommit.selector);
         _exec(EXEC);
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         vm.prank(ALICE);
         vm.expectRevert(ScoredVault.NotCurator.selector);
@@ -467,7 +441,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_execute_opensRaceInNotify_twinIsLeftRange() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         assertEq(_vaultRace().flags & F_OPEN, 0, "commit opens nothing");
         _exec(EXEC);
@@ -485,7 +459,7 @@ contract DrawWindowTest is VaultBase {
     function test_execute_firstMoveBeforeH_isUnseasoned() public {
         _bootVault(-600, 600, 10e18);
         _next(15 minutes);
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         _exec(EXEC);
         assertEq(_vaultRace().flags & F_UNSEASONED, F_UNSEASONED);
@@ -502,7 +476,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_commit_closesDueRaceFirst() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         _exec(EXEC);
         _noise(4, 1 hours, -1e16);
@@ -514,7 +488,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_execute_dustAsClaims_booksMatch() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         _exec(EXEC);
         assertEq(manager.balanceOf(address(vault), currency0.toId()), vault.idle0());
@@ -527,13 +501,13 @@ contract DrawWindowTest is VaultBase {
     function test_vault_neverSwapsItsPool() public {
         vm.recordLogs();
         _deposit(ALICE, 2e18);
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         _exec(EXEC);
         _noise(3, 1 hours, -1e16);
         _withdraw(ALICE, 1e18);
         _at(_vaultRace().end + 1);
-        uint256 c2 = _commitAt(-300, 300, 0);
+        uint256 c2 = _commitDrawnAt(-300, 300, 0);
         _rollTo(c2 + 231);
         vault.lapse();
         Vm.Log[] memory logs = vm.getRecordedLogs();
@@ -549,7 +523,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_aMoveIsMatchedToTheHoldingBeforeIt_atNoCost() public {
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         uint256 nStar = c + 10;
         _rollTo(nStar + 30);
         uint160 sOpen = planner.openPrice(address(hook), hid, nStar);
@@ -562,7 +536,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_lateLapse_startsAndCentresAtTheLapseBlock() public {
-        uint256 c = _commitAt(-180, 180, 0);
+        uint256 c = _commitDrawnAt(-180, 180, 0);
         _rollTo(c + 231);
         (uint160 pL,,,) = manager.getSlot0(hid);
         uint256 vL = _heldValue(pL);
@@ -587,7 +561,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_aLapseNobodyCalls_opensAtTheFirstSwapAnyway() public {
-        uint256 c = _commitAt(-180, 180, 0);
+        uint256 c = _commitDrawnAt(-180, 180, 0);
         _rollTo(c + 240);
         _sw(hkey, true, -1e12);
         RefereeLens.Race memory r = _vaultRace();
@@ -600,7 +574,7 @@ contract DrawWindowTest is VaultBase {
     }
 
     function test_lapseAtTheTickBound_clampsInsteadOfReverting() public {
-        uint256 c = _commitAt(-60, 60, 0);
+        uint256 c = _commitDrawnAt(-60, 60, 0);
         _rollTo(c + 100);
         _lpd(hkey, minU, maxU, -20e18, S_FULL);
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(-887_250));
@@ -621,13 +595,13 @@ contract DrawWindowTest is VaultBase {
 
     function test_gas_executeAtTheLastDrawBlock_drawScanBounded() public {
         uint256 snap = vm.snapshotState();
-        uint256 c = _commitAt(-600, 600, 0);
+        uint256 c = _commitDrawnAt(-600, 600, 0);
         _rollTo(c + 10);
         vm.prank(EXEC);
         vault.execute();
         uint256 g0 = vm.lastCallGas().gasTotalUsed;
         vm.revertToStateAndDelete(snap);
-        c = _commitAt(-600, 600, _bn() + 199);
+        c = _commitDrawnAt(-600, 600, _bn() + 199);
         _rollTo(c + 199);
         (, bool open, uint256 nStar,) = vault.window();
         assertTrue(open);

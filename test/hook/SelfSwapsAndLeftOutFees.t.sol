@@ -61,13 +61,6 @@ contract SelfSwapsAndLeftOutFeesTest is RefereeBase {
         _boot();
     }
 
-    function _noise(uint256 n, uint256 dt, int256 amt) internal {
-        for (uint256 i; i < n; i++) {
-            _next(dt);
-            _sw(hkey, i % 2 == 0, amt);
-        }
-    }
-
     function _settle0() internal returns (RefereeLens.Card memory c) {
         _at(lens.race(hid, 0).end + 1);
         hook.settle(address(own[0]));
