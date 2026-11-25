@@ -324,6 +324,39 @@ contract ReplayTailsTest is RefereeBase {
         assertLe(tcut, paid + 2, "a cut of at most twenty times what the swap paid");
     }
 
+    /// As `_thinSwap`, with 2e15 more on [-360, 1200]: the swap to -600 crosses -360, where the pool's depth falls to
+    /// a third. With dust on six ticks from 0 down, that crossing lies in the tail.
+    function _thinTailAcrossADepthChange(bool dust) internal returns (uint256 credit) {
+        _bare();
+        _lp(hkey, minU, maxU, 1e15, bytes32(uint256(73)));
+        _lp(hkey, -360, 1200, 2e15, bytes32(uint256(74)));
+        _place(0, _one(-600, 600, 10e18), 1, false);
+        own[0].notifyHook();
+        _next(HZN + 1);
+        _move(0, _one(1200, 1800, 10e18), 1, false);
+        own[0].notifyHook();
+        if (dust) {
+            for (int24 t = -300; t <= 0; t += 60) {
+                _lp(hkey, t, t + 60, 1e9, bytes32(uint256(int256(t) + 6e6)));
+            }
+        }
+        _next(12);
+        (uint256 c0,) = lens.twinCons(hid, 0);
+        _swTo(hkey, hid, _sq(-600));
+        (uint256 c1,) = lens.twinCons(hid, 0);
+        credit = c1 - c0;
+    }
+
+    function test_aTailAcrossADepthChange_creditsTheTwinAsTheExactReplay() public {
+        uint256 snap = vm.snapshotState();
+        uint256 exact = _thinTailAcrossADepthChange(false);
+        assertEq(_flags(0) & F_APPROX, 0, "replayed exactly");
+        vm.revertToStateAndDelete(snap);
+        uint256 tail = _thinTailAcrossADepthChange(true);
+        assertEq(_flags(0) & F_APPROX, F_APPROX, "dust made the crossing at -360 part of the tail");
+        assertApproxEqRel(tail, exact, 1e13, "the tail scores each side of -360 at its own depth, as the replay does");
+    }
+
     function test_aReplayedThinStep_countsItsLossCapped() public {
         uint256 snap = vm.snapshotState();
         (uint256 fast,) = _thinSwap(-60);

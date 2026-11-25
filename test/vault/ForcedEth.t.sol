@@ -6,6 +6,7 @@ import {PoolKey} from "@uniswap/v4-core/src/types/PoolKey.sol";
 import {PoolIdLibrary} from "@uniswap/v4-core/src/types/PoolId.sol";
 import {CurrencyLibrary} from "@uniswap/v4-core/src/types/Currency.sol";
 import {ModifyLiquidityParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
+import {ScoredVault} from "../../src/vault/ScoredVault.sol";
 import {VaultBase} from "../utils/VaultBase.sol";
 
 contract ForcedEthTest is VaultBase {
@@ -27,7 +28,7 @@ contract ForcedEthTest is VaultBase {
     function test_forcedEth_isNotSpendableByADepositor() public {
         vm.deal(address(vault), address(vault).balance + 1e21);
         vm.prank(ALICE);
-        vm.expectRevert();
+        vm.expectRevert(ScoredVault.TransferFailed.selector);
         vault.deposit(1e18, type(uint256).max, type(uint256).max);
         vm.prank(ALICE);
         vault.deposit{value: 1e21}(1e18, type(uint256).max, type(uint256).max);

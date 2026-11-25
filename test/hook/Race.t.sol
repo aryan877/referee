@@ -155,6 +155,24 @@ contract RaceTest is RefereeBase {
         hook.settle(address(own[0]));
     }
 
+    function test_theShortWindowsStart_isLatchedByTheFirstSwapAfterIt() public {
+        _seatAll(false, 1);
+        _openRace(0, false);
+        RefereeLens.Race memory r = lens.race(hid, 0);
+        uint256 shortStart = r.end - Layout.shortWindow(r.end - r.markStart);
+        _at(shortStart - 1 minutes);
+        _sw(hkey, true, -1e16);
+        assertGt(_checkpointDue(hid), shortStart + 5, "the next checkpoint falls after the short window's start");
+        assertEq(lens.header(hid).nextEvent, shortStart, "so the next event is the short window's start");
+        _at(shortStart + 5);
+        _sw(hkey, false, -1e16);
+        assertEq(
+            _flags(0) & Layout.F_SHORT_START_LATCHED,
+            Layout.F_SHORT_START_LATCHED,
+            "latched by the first swap after it, before the race ends"
+        );
+    }
+
     function _credits0() internal view returns (bytes32) {
         (uint256 t0, uint256 t1) = lens.twinTrade(hid, 0);
         (uint256 c0, uint256 c1) = lens.twinCons(hid, 0);

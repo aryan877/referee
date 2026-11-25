@@ -246,20 +246,20 @@ library Layout {
         if ((raceWord >> RACE_FLAGS_SHIFT) & flags != flags) store(race, raceWord | (flags << RACE_FLAGS_SHIFT));
     }
 
-    function nextRaceEvent(uint256 raceWord) internal pure returns (uint256 e) {
-        uint256 fl = uint24(raceWord >> RACE_FLAGS_SHIFT);
-        e = uint40(raceWord >> RACE_END_SHIFT);
-        uint256 ms = uint40(raceWord >> RACE_MARK_START_SHIFT);
-        uint256 lt = longStart(uint40(raceWord), e);
-        if (fl & F_SHORT_START_LATCHED == 0) e -= shortWindow(e - ms);
-        if (fl & F_MARK_START_LATCHED == 0 && ms < e) e = ms;
-        if (fl & F_LONG_START_LATCHED == 0 && lt < e) e = lt;
+    function nextRaceEvent(uint256 raceWord) internal pure returns (uint256 next) {
+        uint256 flags = uint24(raceWord >> RACE_FLAGS_SHIFT);
+        next = uint40(raceWord >> RACE_END_SHIFT);
+        uint256 markStart = uint40(raceWord >> RACE_MARK_START_SHIFT);
+        uint256 longFrom = longStart(uint40(raceWord), next);
+        if (flags & F_SHORT_START_LATCHED == 0) next -= shortWindow(next - markStart);
+        if (flags & F_MARK_START_LATCHED == 0 && markStart < next) next = markStart;
+        if (flags & F_LONG_START_LATCHED == 0 && longFrom < next) next = longFrom;
     }
 
-    function shortWindow(uint256 mw) internal pure returns (uint256 sw) {
-        sw = mw / 6;
-        if (sw < MIN_SHORT_WINDOW) sw = MIN_SHORT_WINDOW;
-        if (sw > mw) sw = mw;
+    function shortWindow(uint256 markWindow) internal pure returns (uint256 window) {
+        window = markWindow / 6;
+        if (window < MIN_SHORT_WINDOW) window = MIN_SHORT_WINDOW;
+        if (window > markWindow) window = markWindow;
     }
 
     function checkpointDue(uint256 checkpoints) internal pure returns (uint256) {

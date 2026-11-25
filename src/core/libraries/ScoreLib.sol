@@ -184,10 +184,11 @@ library ScoreLib {
         uint256 trade0;
         uint256 trade1;
         for (uint256 k; k < twinCount && k < 2; k++) {
-            uint256 lk = uint128(liquidity >> (128 * k));
+            uint256 rangeLiquidity = uint128(liquidity >> (128 * k));
             unchecked {
-                trade0 = _addSaturating(trade0, FullMath.mulDiv(input.twinGrowth[k] - 1, lk, Layout.Q128));
-                trade1 = _addSaturating(trade1, FullMath.mulDiv(input.twinGrowth[2 + k] - 1, lk, Layout.Q128));
+                trade0 = _addSaturating(trade0, FullMath.mulDiv(input.twinGrowth[k] - 1, rangeLiquidity, Layout.Q128));
+                trade1 =
+                    _addSaturating(trade1, FullMath.mulDiv(input.twinGrowth[2 + k] - 1, rangeLiquidity, Layout.Q128));
             }
         }
         if (flags & Layout.F_LEFT_OUT != 0) {
