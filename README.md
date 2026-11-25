@@ -30,12 +30,12 @@ from the score. The periphery only reads.
 | Part | Where | Lines |
 |---|---|---:|
 | The hook | [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol) | 967 |
-| Races, scores, one step's credit, the storage map | [`src/core/libraries/`](src/core/libraries) (`RaceLib`, `ScoreLib`, `CreditMath`, `RangeMath`, `Layout`, `Transient`) and [`src/core/types/`](src/core/types) | 1,584 |
+| Races, scores, one step's credit, the storage map | [`src/core/libraries/`](src/core/libraries) (`RaceLib`, `ScoreLib`, `CreditMath`, `RangeMath`, `Layout`, `Transient`) and [`src/core/types/`](src/core/types) | 1,585 |
 | Read-only helpers the hook calls | [`src/core/RefereeReplay.sol`](src/core/RefereeReplay.sol) (a crossing swap, step by step) and [`src/core/RefereeReader.sol`](src/core/RefereeReader.sol) (an owner's positions, an enrol) | 927 |
 | The reference vault | [`src/vault/`](src/vault) (`ScoredVault`, `VaultPlanner`, `VaultFactory`, `DrawLib`, `PayMath`) | 1,354 |
 | Periphery | [`src/periphery/`](src/periphery) (`RefereeLens` views, `ArrakisAdapter`, `PositionAdapter`) | 599 |
 | Interfaces | [`src/interfaces/`](src/interfaces) | 129 |
-| Total | | 5,560 |
+| Total | | 5,561 |
 
 Ten minutes in the code:
 
@@ -88,7 +88,7 @@ Its card records wins with both bounds, flagged `F_UNPAID`: nothing is ever paid
 
 The hook sets four flags: `afterInitialize`, `beforeSwap`, `afterSwap` and `beforeDonate`. It has no liquidity flags, so it cannot touch deposits or exits, and it inherits OpenZeppelin's `BaseHook`.
 
-Every swap pays for this. Over an identical hookless swap: 18,899 gas in a pool with no owner position, 234,861 at worst with three one-range races open and up to four crossings, and 622,699 for the worst case measured with eight replayed steps and a tail. A longer tail adds gas for each initialized tick it walks: about 9,000 a tick of dust, and up to 50,000 a tick while every tick cuts a piece for three racing seats, at most 24 such cuts. `RefereeLens.maxSwapOverhead` publishes a bound of 650,000, and `tailTickOverhead` 60,000 more for each initialized tick a swap crosses.
+Every swap pays for this. Over an identical hookless swap, with the swap its own transaction so every slot it reads starts cold: 20,414 gas for the first swap of a block in a pool with no owner position, 66,417 with one race open, 308,998 at worst with three one-range races open and up to four crossings, and 917,742 for the worst case measured, past the replay limit with every one-off at once. A longer tail adds gas for each initialized tick it walks: about 9,300 a tick of dust, and about 42,300 a tick while every tick cuts a piece for three racing seats, at most 24 such cuts. `RefereeLens.maxSwapOverhead` publishes a bound of 1,000,000, and `tailTickOverhead` 60,000 more for each initialized tick a swap crosses; [`docs/TESTING.md`](docs/TESTING.md) has the table.
 
 ## Who got paid, on real prices
 
@@ -156,12 +156,12 @@ Numbers come from [`docs/TESTING.md`](docs/TESTING.md) and [`evidence/`](evidenc
 
 | Check | Result | Command |
 |---|---|---|
-| Tests | 688 pass, 0 fail (637 unit, 41 fuzz, 10 invariant), fork suite run separately | `forge test` |
-| Fuzz | 41 property tests; 64 runs per property by default, about 2,050 under `deep`, all pass | `FOUNDRY_PROFILE=deep forge test --match-test testFuzz` |
+| Tests | 705 pass, 0 fail (649 unit, 46 fuzz, 10 invariant), fork suite run separately | `forge test` |
+| Fuzz | 46 property tests; 64 runs per property by default, about 2,050 under `deep`, all pass | `FOUNDRY_PROFILE=deep forge test --match-test testFuzz` |
 | Invariants | 10 named properties, including custody against the PoolManager's positions and claims and that no outside owner's action moves a vault's supply, escrow or marks; default 64 runs x 64 calls, `deep` 256 x 128, all pass | `FOUNDRY_PROFILE=deep forge test --match-path 'test/invariant/*'` |
 | Fork | 7 of 7 pass at block 26,300,541: the hook reading a live Arrakis module | `forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541` |
 | Symbolic | 6 of 6 Halmos proofs pass on the deployed libraries; the proofs are bounded, at 8-bit to 128-bit widths | `test/symbolic/run.sh` |
-| Mutants | 283 of 283 planted mutants killed ([`docs/MUTANTS.md`](docs/MUTANTS.md)) | `python3 -I test/mutants/run.py` |
+| Mutants | 304 of 304 planted mutants killed ([`docs/MUTANTS.md`](docs/MUTANTS.md)) | `python3 -I test/mutants/run.py` |
 | End to end | 7 of 7 pass on the final code, 14 days, seeds 0 to 5 and seed 0 again with the same digest: in every seed a win paid, a loss clawed back, a no call, a lapse, a window refused, re-drawn and then moved, and an outside NFT owner scored, unpaid ([`evidence/e2e/RESULTS.md`](evidence/e2e/RESULTS.md)) | `scripts/e2e.sh --seeds "0 1 2 3 4 5 0" --days 14` |
 
 ## Trust and assumptions

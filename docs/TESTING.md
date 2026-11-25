@@ -61,58 +61,67 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 
 | Check | Result |
 |---|---|
-| Whole run, via-IR | 702 pass, 0 fail (646 unit, 46 fuzz, 10 invariant), every non-fork test file compiled and run on its own; fork suite run separately |
+| Whole run, via-IR | 705 pass, 0 fail (649 unit, 46 fuzz, 10 invariant), built one test folder at a time; fork suite run separately |
 | Fuzz, default | 64 runs per property; `deep` profile about 2,050 runs per property, all pass |
 | Invariants | 10 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass |
 | Halmos | 6 of 6 proofs pass, bounded widths (see the specs) |
-| Planted mutants | 283 of 283 killed. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
+| Planted mutants | 304 of 304 killed, in one complete run. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
 | Bot unit tests | 58 pass |
 | End-to-end, 14 days | 7 of 7 pass on the final code (seeds 0 to 5, seed 0 twice with the same digest), each with one window refused, re-drawn and then moved, and the outside NFT owner scored (`outside_scored`); `evidence/e2e/RESULTS.md` |
 
-## Gas (via-IR, overhead over an identical hookless swap, gas measured inside the test)
+## Gas (via-IR, overhead over an identical hookless swap)
 
-| Swap | Overhead |
-|---|---:|
-| A pool with no owner position, first swap of a block | 18,899 |
-| Up to three one-range races, up to 4 crossings | 234,861 worst in that test |
-| Up to three two-range races, up to 4 crossings | 376,118 worst in that test |
-| Three two-range races, latches, three scaled seats, 4 crossings | 451,029 |
-| Exact replay of 8 steps x 3 owners x 2 twin ranges | 500,753 |
-| Past the replay cap: the same one-offs, `F_APPROX` on 3 seats | 604,512 |
-| A lapse, the checkpoint, 4 latches, three scaled seats, `F_APPROX` | 606,333 |
-| A lapse, the checkpoint, 4 latches, 8 replayed steps x 3 owners and a tail (the worst under 650,000) | 622,699 |
-| A tail through 10 / 20 / 30 ticks of dust, three two-range races | 601,580 / 673,659 / 788,507 |
-| A tail that cuts a piece at each of 10 / 20 / 30 ticks, three two-range races (24 cuts at most) | 841,064 / 1,341,650 / 1,689,152 |
-| One outside NFT owner racing, over the same swap with it idle or not enrolled | 31,125 (idle: 0) |
+Two ways to measure. In one test transaction (`forge test`), storage an earlier swap touched stays warm, so later swaps
+read it for 100 gas instead of 2,100. With `--isolate` every swap is its own transaction and starts cold, as on chain.
+The published bound is set on the second. Before is 69af16a, after is the current code.
 
-The published bound in `RefereeLens.maxSwapOverhead` is 650,000, plus `RefereeLens.tailTickOverhead`, 60,000, for each
-initialized tick a swap crosses. `test_gasCap_everySwapFitsPublishedBound` and the `..._runsAtTheBound` tests run each
-worst case at hookless + 650,000, and `test_gas_aLongTail_growsWithTheTicksItCrosses` holds the long tails to the bound
-with their ticks. The short-window latch of `F_MARK` adds about 2,000 gas to a swap that runs due events.
+| Swap | One transaction, before | after | Each swap its own transaction, before | after |
+|---|---:|---:|---:|---:|
+| No owner position, first swap of a block | 18,899 | 18,874 | 22,106 | 20,414 |
+| No owner position, a later swap in the block | 5,679 | 5,692 | 10,086 | 10,099 |
+| One one-range race, first swap of a block | 38,399 | 38,210 | 68,606 | 66,417 |
+| Three one-range races, first swap of a block | 63,492 | 63,015 | 141,799 | 139,322 |
+| Three two-range races, first swap of a block | 93,457 | 92,401 | 203,697 | 200,641 |
+| Three one-range races, up to 4 crossings, worst | 234,861 | 235,258 | 310,601 | 308,998 |
+| Three two-range races, up to 4 crossings, worst | 376,118 | 376,233 | 484,258 | 482,373 |
+| Exact replay of 8 steps x 3 owners x 2 twin ranges | 500,753 | 506,826 | 560,293 | 572,366 |
+| A lapse, the checkpoint, 4 latches, 8 replayed steps x 3 owners | 622,699 | 623,474 | 730,139 | 730,914 |
+| Past the replay cap: the same one-offs, `F_APPROX` on 3 seats | 604,512 | 604,502 | 916,556 | 917,742 |
+| A lapse, the checkpoint, 4 latches, three scaled seats, `F_APPROX` | 606,333 | 606,321 | 897,188 | 898,373 |
+| A tail through 30 ticks of dust, three two-range races | 788,696 | 795,562 | 872,636 | 879,502 |
+| A tail that cuts a piece at each of 30 ticks, three two-range races | 1,687,406 | 1,694,268 | 1,771,346 | 1,778,208 |
 
-Against 89cc043: every swap with a racing seat reads each of its ranges' two boundary ticks' fee growth outside, cold,
-so a swap that crosses nothing costs 3,616 more with one one-range race, 9,896 with three, 6,119 with one two-range
-race and 17,407 with three; a swap with no racing seat costs the same. A swap that crosses ticks also reads them again
-after the swap for the exact real fee: 27,431 more at worst with three one-range races, 42,564 with three two-range
-races, 43,146 over eight exact steps. A tail is now walked tick by tick and credited piece by piece instead of over at
-most nine price intervals: the tail swaps above cost 58,082 to 150,326 more, and a tail grows with the ticks it walks.
+A tail adds about 9,300 gas a tick of dust and about 42,300 a tick while every tick cuts a piece (24 cuts at most).
+One outside NFT owner racing adds 31,142 to a swap in one transaction; an idle or unenrolled one adds nothing.
 
-Other calls: `execute` opening a race 438,259, `commit` 45,845, `deposit` 192,338 (19,907 more than before: it reads the block's opening price from the ring), `deposit` mid-race 274,915, `withdraw` 51,376, `redraw` reading a full ring 92,291, a pool launch 1,757,189.
+`RefereeLens.maxSwapOverhead` publishes 1,000,000, and `RefereeLens.tailTickOverhead` 60,000 more for each initialized
+tick a swap crosses. Until 8442c0b the bound was 650,000, set on one-transaction gas: with every swap cold, the five
+`..._runsAtTheBound` cases ran out of gas at it, on 69af16a too. CI now runs the gas tests with `--isolate`, where
+`test_gasCap_everySwapFitsPublishedBound` and the `..._runsAtTheBound` tests run each worst case at hookless + 1,000,000
+and `test_gas_aLongTail_growsWithTheTicksItCrosses` holds the long tails to the bound with their ticks.
+
+What changed since 69af16a: the first swap of a block reads the 15-minute checkpoint word only when the header says
+it is due, which saves one cold read (about 1,700 to 3,000 gas as measured cold) on most first swaps; the swap that
+finds the checkpoint due also runs each open race's event check, about 12,000 more once every 15 minutes with three
+races open. The rest is within a few hundred gas of before, from the v4-core library reads.
+
+Other calls, in one transaction: `execute` opening a race 430,246, `commit` 41,936, `deposit` 190,252, `deposit`
+mid-race 272,823, `withdraw` 51,102, `redraw` reading a full ring 84,066, a pool launch 1,757,235.
 
 ## Runtime sizes (bytes, EIP-170 limit 24,576)
 
 | Contract | Bytes |
 |---|---:|
-| `RefereeHook` | 22,061 |
-| `ScoredVault` | 20,015 |
-| `VaultPlanner` | 13,162 |
-| `RaceLib` | 12,145 |
-| `RefereeReplay` | 14,755 |
-| `RefereeReader` | 8,175 |
-| `ScoreLib` | 5,673 |
-| `RefereeLens` | 4,754 |
-| `VaultFactory` | 3,405 |
+| `RefereeHook` | 22,158 |
+| `ScoredVault` | 19,970 |
+| `RefereeReplay` | 14,667 |
+| `VaultPlanner` | 12,778 |
+| `RaceLib` | 12,289 |
+| `RefereeReader` | 8,117 |
+| `ScoreLib` | 5,671 |
+| `RefereeLens` | 4,520 |
+| `VaultFactory` | 3,278 |
 | `PositionAdapter` | 2,985 |
 | `ArrakisAdapter` | 2,613 |
 
