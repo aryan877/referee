@@ -71,6 +71,14 @@ contract PositiveControl is VaultBase {
     uint256 curatorSeed;
     uint256 gross0;
     uint256 gross1;
+    uint256 feeGrowth0Start;
+    uint256 feeGrowth1Start;
+    uint256 depositorFees0;
+    uint256 depositorFees1;
+    uint256 pending0;
+    uint256 pending1;
+    uint256 pendingDepositor0;
+    uint256 pendingDepositor1;
     uint256 aliceIn0;
     uint256 aliceIn1;
     uint256 attackSpend0;
@@ -179,6 +187,7 @@ contract PositiveControl is VaultBase {
         concHi = c + CONC_HALF;
         _lp(hkey, concLo, concHi, concL, S_CONC);
         lastCommitTs = T0;
+        (feeGrowth0Start, feeGrowth1Start) = manager.getFeeGrowthGlobals(hid);
         vm.writeLine(outPath, _header());
     }
 
@@ -303,12 +312,31 @@ contract PositiveControl is VaultBase {
         }
     }
 
-    function _collectBeforeExec() internal {
+    function _uncollected() internal view returns (uint256 f0, uint256 f1) {
         for (uint256 k; k < 2; k++) {
             (uint256 g0, uint256 g1) = _vaultFees(hid, address(vault), k);
-            gross0 += g0;
-            gross1 += g1;
+            f0 += g0;
+            f1 += g1;
         }
+    }
+
+    function _snapshotFees() internal {
+        (pending0, pending1) = _uncollected();
+        uint256 supply = vault.totalSupply();
+        pendingDepositor0 = pending0 * aliceShares / supply;
+        pendingDepositor1 = pending1 * aliceShares / supply;
+    }
+
+    function _bookFees() internal {
+        gross0 += pending0;
+        gross1 += pending1;
+        depositorFees0 += pendingDepositor0;
+        depositorFees1 += pendingDepositor1;
+    }
+
+    function _collectAll() internal {
+        _snapshotFees();
+        _bookFees();
     }
 
     function _tryWindow() internal {
@@ -330,10 +358,11 @@ contract PositiveControl is VaultBase {
             nRefused++;
             return;
         }
-        if (m.bid) nBid++;
-        _collectBeforeExec();
+        if (m.bidOnly) nBid++;
+        _snapshotFees();
         vm.prank(CURATOR);
         try vault.execute() returns (ScoredVault.ExecOut memory) {
+            _bookFees();
             nExec++;
             phase = 0;
             _onExecuted();
@@ -416,8 +445,10 @@ contract PositiveControl is VaultBase {
         (uint160 sNow,,,) = manager.getSlot0(hid);
         (uint256 b0, uint256 b1) = _snapWallet();
         uint256 shares = vault.totalSupply() * flashLambda;
-        try vault.deposit(shares, type(uint256).max, type(uint256).max) {}
-        catch {
+        _snapshotFees();
+        try vault.deposit(shares, type(uint256).max, type(uint256).max) {
+            _bookFees();
+        } catch {
             nFlashRefused++;
             return;
         }
@@ -428,6 +459,7 @@ contract PositiveControl is VaultBase {
         _swTo(hkey, hid, TickMath.getSqrtPriceAtTick(target));
         _swTo(hkey, hid, sNow);
         _lpd(hkey, lo, hi, -int256(uint256(lj)), S_FLASH);
+        _collectAll();
         vault.withdraw(shares, 0, 0);
         _attackDelta(b0, b1);
         washCount++;
@@ -613,7 +645,7 @@ contract PositiveControl is VaultBase {
     function _finish() internal {
         RefereeLens.Race memory r = _vaultRace();
         if (r.flags & Layout.F_OPEN != 0 && _now() >= r.end) _settle();
-        _collectBeforeExec();
+        _collectAll();
         (uint160 sp, int24 t,,) = manager.getSlot0(hid);
         uint256 sup = vault.totalSupply();
         uint256 escrow = vault.balanceOf(address(vault));
@@ -641,6 +673,9 @@ contract PositiveControl is VaultBase {
         _sumKV("vaultOut1", u1);
         _sumKV("gross0", gross0);
         _sumKV("gross1", gross1);
+        _sumKV("depositorFees0", depositorFees0);
+        _sumKV("depositorFees1", depositorFees1);
+        _sumFeeGrowth();
         _sumKVi("payMark", mark);
         _sumKVi("payLastCum", lastCum);
         _sumKVi("seriesCum", cum);
@@ -666,6 +701,14 @@ contract PositiveControl is VaultBase {
         _sumKV("secsTotal", secsTotal);
         _sumKV("gasLeft", gasleft());
         _sumKV("P0", uint256(P0));
+    }
+
+    function _sumFeeGrowth() internal {
+        (uint256 g0, uint256 g1) = manager.getFeeGrowthGlobals(hid);
+        _sumKV("feeGrowth0Start", feeGrowth0Start);
+        _sumKV("feeGrowth1Start", feeGrowth1Start);
+        _sumKV("feeGrowth0End", g0);
+        _sumKV("feeGrowth1End", g1);
     }
 
     function _sumKV(string memory k, uint256 v) internal {
