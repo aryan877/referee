@@ -1,63 +1,63 @@
 [
  {
-  "block": 93,
-  "role": "curator",
-  "intent": "foresight:commit:1",
-  "hash": "0x2b76fef899a3bc1551dd824034c7b30d8dcb1c724b9a3ddae0cb2bfb3aa519e3",
-  "status": 1,
-  "gas": 86752,
-  "revert": ""
- },
- {
-  "block": 97,
-  "role": "curator",
-  "intent": "stay:commit:1",
-  "hash": "0x49e32a4b3163608e57c9017a8a05442b4678da400715a3608eaa9977e2c72604",
-  "status": 1,
-  "gas": 86764,
-  "revert": ""
- },
- {
   "block": 98,
   "role": "curator",
-  "intent": "scenario:commit:1",
-  "hash": "0xc80976d2f111b067559a84b0f1670e19a1a660e539a9ecc23206b33f7857261d",
+  "intent": "foresight:commit:1",
+  "hash": "0xf55a1980d09bb5a52d2d3f7e3cb0efdea0cf44789480925cb9d1e63deb235a4c",
   "status": 1,
-  "gas": 86764,
+  "gas": 88894,
   "revert": ""
  },
  {
-  "block": 103,
+  "block": 100,
+  "role": "curator",
+  "intent": "stay:commit:1",
+  "hash": "0x617cee701db2224f86ccfa09beea5007b27515314f8e2bdddf0f0b920f2b4158",
+  "status": 1,
+  "gas": 88906,
+  "revert": ""
+ },
+ {
+  "block": 101,
+  "role": "curator",
+  "intent": "scenario:commit:1",
+  "hash": "0x646f431c6c157c3eb7947ac87bdb562724e5236c7372b8412725a10365842474",
+  "status": 1,
+  "gas": 88906,
+  "revert": ""
+ },
+ {
+  "block": 108,
   "role": "wash",
-  "intent": "hold:foresight:103:first",
-  "hash": "0x3ca685a09e19de9d52c2c77039f9c9836aeb027ee1069b5035d63e1492cc3d91",
+  "intent": "hold:foresight:108:first",
+  "hash": "0xe3fb304db772adc2dd98037dbe4e65ddafbf047467b44e89accd7aa966ce0307",
   "status": 1,
   "gas": 162118,
   "revert": ""
  },
  {
-  "block": 108,
+  "block": 111,
   "role": "curator",
   "intent": "stay:execute:1",
-  "hash": "0xcf1a2f1c216a8673426cda8f8ed3b0199a64b4d7935f908ccb1c58880fadc94a",
+  "hash": "0xe62a0e3c3f909c87d397e56fc1d897bceaf26c6e022d9143acd9814372b4ea69",
   "status": 1,
-  "gas": 519033,
+  "gas": 520652,
   "revert": ""
  },
  {
-  "block": 108,
+  "block": 111,
   "role": "curator",
   "intent": "scenario:execute:1",
-  "hash": "0xce40d8abd0e7b5fcaf9532b9224b23189b49dde815f53e359347f7faf719501f",
+  "hash": "0x0ad5efa028c0c2a5cf772045037a6788e7e4647a72eac4963b2295212d4565d5",
   "status": 1,
-  "gas": 596004,
+  "gas": 597623,
   "revert": ""
  },
  {
   "block": 121,
   "role": "poker",
   "intent": "honest:sync:120",
-  "hash": "0xff9d252a8a6e5673b000d0f0df232506caef697d3f0a82a5218a359b8b41e7db",
+  "hash": "0xe8669b77de63fe80e7c929eb8edaadd326ee772d32137c1d80671ce4b41438c4",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -66,61 +66,97 @@
   "block": 121,
   "role": "poker",
   "intent": "lazy:sync:120",
-  "hash": "0x54db43b5e42df976916d2e2aaa10beb0126ff5f3b03ac7cdc57c714f7db2d77f",
+  "hash": "0xe747ad54b00900f3c593b592a4d07b0f56545870db0ddec636df5d31f3601752",
+  "status": 1,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 121,
+  "role": "poker",
+  "intent": "reckless:sync:120",
+  "hash": "0x8b3f2999ca333d6b877a74b012e2d05f10f4678d7e915594e8c494f9158e3bde",
   "status": 1,
   "gas": 37869,
   "revert": ""
  },
  {
-  "block": 134,
+  "block": 139,
   "role": "curator",
   "intent": "foresight:redraw:1",
-  "hash": "0x66ee61d661164914fe67a4f0bbaf06c256c9bc8fc571f35535379c0436ed44e3",
+  "hash": "0x441a67d2c8d0feae0ce2a6d500ec8050625385a9fd84a55dc94408fb8397a2e1",
   "status": 1,
-  "gas": 157858,
+  "gas": 158080,
   "revert": ""
  },
  {
-  "block": 135,
+  "block": 140,
   "role": "wash",
-  "intent": "hold:foresight:135:release",
+  "intent": "hold:foresight:140:release",
   "hash": "0x64a218bcea3defd129c708dea09d56ae8eb756d94e03ef5d3b4ea2a0b075e182",
   "status": 1,
   "gas": 159839,
   "revert": ""
  },
  {
-  "block": 144,
+  "block": 149,
   "role": "curator",
   "intent": "foresight:execute:2",
-  "hash": "0x7b20bfde1315e83a18bf6364d5ff090b651e73a88f8e9e271bf6f0773b3b0544",
+  "hash": "0x63391ef7233035958ff3d22d1452987b827cf7539d23105d5d679799ba3ddbd3",
   "status": 1,
-  "gas": 616502,
+  "gas": 618121,
   "revert": ""
  },
  {
-  "block": 156,
+  "block": 153,
   "role": "curator",
-  "intent": "lazy:commit:1",
-  "hash": "0xb635068e2b3cbbfd57d3c56899a3e2dfda2d00796b4fd5a27ee60322e491e820",
+  "intent": "reckless:commit:1",
+  "hash": "0x6f4f3dfd9a1154f0f004dcb0f034a11a47bad9699dc35b65ace9fcaa1d74edc5",
   "status": 1,
-  "gas": 86764,
+  "gas": 88894,
   "revert": ""
  },
  {
   "block": 161,
   "role": "poker",
   "intent": "honest:sync:160",
-  "hash": "0x417320b81d0aca249fe56daef248cdda89b9e568ffbe6cb502ce9387815dc3ef",
+  "hash": "0x5cdd6d395b7535dbbf4e050acb90e1ba738552e4141f05247ec6224678d0df98",
   "status": 1,
   "gas": 37869,
+  "revert": ""
+ },
+ {
+  "block": 161,
+  "role": "poker",
+  "intent": "lazy:sync:160",
+  "hash": "0x704bbfceb7208d82f8066bd54eda91ee8f88a49a8ff1d27621a01d973ec98a16",
+  "status": 1,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 163,
+  "role": "curator",
+  "intent": "reckless:execute:1",
+  "hash": "0xbf28c030d335c624fccb37cbd1ff0da6be1dc6600acf183e36a3ae08fc794edb",
+  "status": 1,
+  "gas": 590172,
+  "revert": ""
+ },
+ {
+  "block": 170,
+  "role": "curator",
+  "intent": "lazy:commit:1",
+  "hash": "0xf902fdc5c84d658a7a0779b776e13b59adc81ecabf9611b60714b15ae6020027",
+  "status": 1,
+  "gas": 88906,
   "revert": ""
  },
  {
   "block": 201,
   "role": "poker",
   "intent": "honest:sync:200",
-  "hash": "0x1bb3744bebb519e55fb5e612a224f94b0309b663fb3a5615b7bdb8c2ee4ac011",
+  "hash": "0xd529aed522e3248fbe8cfca716fbcbc4ae045adc0ccca1712cf37ee61cb79772",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -129,7 +165,7 @@
   "block": 241,
   "role": "poker",
   "intent": "honest:sync:240",
-  "hash": "0x0165692c6e8139e8f21f39eff35b8b8b665a0845a31dce525aabafa7e0c813c8",
+  "hash": "0x9fa8c4f778b4bfcc719427c1ed80827266b028ac8686d88051140ea794030d68",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -138,7 +174,7 @@
   "block": 281,
   "role": "poker",
   "intent": "honest:sync:280",
-  "hash": "0x7c089169095ca936d9c3f3d461f0a8cc2d990865aae1b5d9e8d1ed186282daeb",
+  "hash": "0xc6c941489ce8e775d47cc79ce9ebf1f954d65386408b7ae68f44d7ca1cbaaad3",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -147,24 +183,24 @@
   "block": 321,
   "role": "poker",
   "intent": "honest:sync:320",
-  "hash": "0x0f5da6530dd130c4d594fc375c490011a2a71b071e9a1f33cfecbfad47bab432",
+  "hash": "0x2c6331154d86516b475d2a649e825f104cac2292b3340937b154d1607041461d",
   "status": 1,
   "gas": 37869,
   "revert": ""
  },
  {
-  "block": 322,
+  "block": 336,
   "role": "book",
-  "intent": "book:move:321",
+  "intent": "book:move:335",
   "hash": "0x86c4a31c415e41dfb6483be4004975cccfee6b382420edc33839f21db177b5b2",
   "status": 1,
   "gas": 514282,
   "revert": ""
  },
  {
-  "block": 323,
+  "block": 337,
   "role": "book",
-  "intent": "book:sync:322",
+  "intent": "book:sync:336",
   "hash": "0x40930706928136499576384bbfca975b24e028787618e921f8b56e97b95ea7a7",
   "status": 1,
   "gas": 184259,
@@ -174,34 +210,34 @@
   "block": 361,
   "role": "poker",
   "intent": "honest:sync:360",
-  "hash": "0x04cf768518240d7b80482379b7cf2a1579a00f2279fd949f62b6a81fb9abedca",
+  "hash": "0x26669e43277d91a271c121abc5b3d4c6857b68217c5e24a8db393419dcac4ae1",
   "status": 1,
   "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 387,
-  "role": "poker",
-  "intent": "lazy:lapse:1",
-  "hash": "0x0eb9395acb57e5e9317d3b936a19d27c28aa5970130dd71384ce01693eded99d",
-  "status": 1,
-  "gas": 125631,
   "revert": ""
  },
  {
   "block": 401,
   "role": "poker",
   "intent": "honest:sync:400",
-  "hash": "0x3e58ee4605988fa3b186b1e64d3fb76092f63c1925f27a0164b28cf271e320b8",
+  "hash": "0x426998e069abe230d34705cc7975cb46195c7b8ea11716e8cf2340fd5fcad7bf",
   "status": 1,
   "gas": 37869,
+  "revert": ""
+ },
+ {
+  "block": 401,
+  "role": "poker",
+  "intent": "lazy:lapse:1",
+  "hash": "0xad96d949fbd89336a490c88baad1c045884300cf8796175d308e973b82fc3899",
+  "status": 1,
+  "gas": 125764,
   "revert": ""
  },
  {
   "block": 441,
   "role": "poker",
   "intent": "honest:sync:440",
-  "hash": "0xd6d2fee697f37738bedd078ad3ac49f3d07a07e047512b43f3de91929918c180",
+  "hash": "0xf0d42609c0c365161b7347902d48c3fb6ea8045f7a0b2e3c359649fd8df3b267",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -210,7 +246,7 @@
   "block": 481,
   "role": "poker",
   "intent": "honest:sync:480",
-  "hash": "0x5da987912b5843d9217e42f04051ce25f22166a1ccb9fd2393c14cc2fe715577",
+  "hash": "0x422ed7fb867418c867e393d09452de9b7818c5e13a14221a1bbccec793226712",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -219,7 +255,7 @@
   "block": 521,
   "role": "poker",
   "intent": "honest:sync:520",
-  "hash": "0x0543e33f9bf65f0f931ced36a323b329f331f136bfbe64a835ae10116e2d3b70",
+  "hash": "0xff1003e534c849c9e76c70920ae960c3c3f9887fd05433a8859c63831024c9f2",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -228,7 +264,7 @@
   "block": 561,
   "role": "poker",
   "intent": "honest:sync:560",
-  "hash": "0xf13388a29cf6d928040bcc3baecabd6063f4040c4c0ea3a5c7f9347037be320d",
+  "hash": "0x0679fbacd4f59b43c2e5297e1b25d012d92b4bc8cde1248df25bdfc297470a52",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -237,7 +273,7 @@
   "block": 601,
   "role": "poker",
   "intent": "honest:sync:600",
-  "hash": "0x355c4320281ca40f1c3ba50ce50c8e1922b138fb2c63177b9def9e0bd9f60e0a",
+  "hash": "0xf5d28f538dc482ee7de88326c530dc22fc1f3eb4b4840074be1d68f6f393bdad",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -246,7 +282,7 @@
   "block": 641,
   "role": "poker",
   "intent": "honest:sync:640",
-  "hash": "0x04f9b7e821c581de0ad615056a8b66986f670a99e7f06741676507422eccbd33",
+  "hash": "0x7b26b629ecf820ceb4085f3624be1ac652cd1d9e3f814a22e611bc35e2990aad",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -255,7 +291,7 @@
   "block": 681,
   "role": "poker",
   "intent": "honest:sync:680",
-  "hash": "0xc3927baa3823930f634dac4534dd87d477f03a9c163b2ad88082fa24e74a3787",
+  "hash": "0x33ef52a2d2370e9b26e28341fdfe905e5cef8042aeef8e511cb413929e6edc38",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -264,178 +300,223 @@
   "block": 721,
   "role": "poker",
   "intent": "honest:sync:720",
-  "hash": "0x3a0ca6b6918dc419f212b96aab78c9891bb3d2588efe716305f62cc38b999b0b",
+  "hash": "0x9a49c65f6ef09b5dce6ffc75a271c06ffe2ee4b066778e972df9af37b3875b74",
   "status": 1,
   "gas": 37869,
   "revert": ""
  },
  {
-  "block": 735,
+  "block": 749,
   "role": "poker",
   "intent": "stay:settle:1780001854",
-  "hash": "0x612e090144eec0b4b96c9bd6640866a543dcf60709283d48093a7f5c5e840b21",
+  "hash": "0x181e6bcdd6f8e57b694233d612d83d3f9a9d52a3eda75f7822602a82eacd4777",
   "status": 1,
   "gas": 184626,
   "revert": ""
  },
  {
-  "block": 735,
+  "block": 749,
   "role": "poker",
   "intent": "stay:accrue:1780001854",
-  "hash": "0xaf6e28333b925ab1e24390a5ea3eb7adb651593fd76efbee3553bb28fb1e1568",
+  "hash": "0x1b3e22c0331f31f92b9ac9c520d23353d8c24a77285aa1f5550921be25ad04e3",
   "status": 1,
-  "gas": 198339,
+  "gas": 205907,
   "revert": ""
  },
  {
-  "block": 735,
+  "block": 749,
   "role": "poker",
   "intent": "scenario:settle:1780001854",
-  "hash": "0x9f60c76be85e925f7754f21a6f87046beed8faa6b906718476c5bbf3e789bbef",
+  "hash": "0x2a6beb094dd4ed214b346782c25ce343333f30587a318b3593befca94f9927ae",
   "status": 1,
-  "gas": 184171,
+  "gas": 184159,
   "revert": ""
  },
  {
-  "block": 735,
+  "block": 749,
   "role": "poker",
   "intent": "scenario:accrue:1780001854",
-  "hash": "0x71d148bc0f59caca088748b0b3a4ccfe3b5f1ff6f3ef2b76f53cca0b4008f18f",
+  "hash": "0x51a01e80d85fe467a5c551597a2d5b401530f271829daeb21868a2b11c7ccecf",
   "status": 1,
-  "gas": 198339,
+  "gas": 205907,
   "revert": ""
  },
  {
-  "block": 736,
+  "block": 750,
   "role": "curator",
   "intent": "stay:commit:2",
-  "hash": "0xbab674b832f9b62131acaaac8de40c81922130d5d9bde0a5bb5f3adc1a13d8da",
+  "hash": "0xa573d9d2052ce0b28feaa4bc022a2993927c395412c18b8c3eeb46703a620014",
   "status": 1,
-  "gas": 84045,
+  "gas": 86187,
   "revert": ""
  },
  {
-  "block": 746,
+  "block": 760,
   "role": "curator",
   "intent": "stay:execute:2",
-  "hash": "0x0b64e20a41a3de6b13eed3615de3043d2c1dbf21fefe1631f8c977433494d558",
+  "hash": "0xd76ae8efd056ffa73173cebb7fe6d54c10f5aef1b509e8cc545871e4e5dd5ebf",
   "status": 1,
-  "gas": 624958,
-  "revert": ""
- },
- {
-  "block": 750,
-  "role": "curator",
-  "intent": "scenario:commit:2",
-  "hash": "0xa840660694b0166d458e67f4f44b02bc12ff6648fef6ed40c87b0198b4a96218",
-  "status": 1,
-  "gas": 83952,
-  "revert": ""
- },
- {
-  "block": 750,
-  "role": "poker",
-  "intent": "foresight:settle:1780002934",
-  "hash": "0x7764fa5446e9a752862b716476ae4453b0e1aaf92d7ce201552bbb598954fc45",
-  "status": 1,
-  "gas": 180719,
-  "revert": ""
- },
- {
-  "block": 750,
-  "role": "poker",
-  "intent": "foresight:accrue:1780002934",
-  "hash": "0xac3b80f20e10e4cb3159dfb6d735c1addb6d83e63013065944014cc4b0c11ee7",
-  "status": 1,
-  "gas": 34546,
-  "revert": ""
- },
- {
-  "block": 751,
-  "role": "curator",
-  "intent": "foresight:commit:3",
-  "hash": "0xb11b8e0cb133d5f684aa67d4164ea00f3c42db185fd79b0d63fb66ba55f5c4b4",
-  "status": 1,
-  "gas": 84033,
-  "revert": ""
- },
- {
-  "block": 761,
-  "role": "curator",
-  "intent": "foresight:execute:3",
-  "hash": "0xe9cb853c62499f464f5cf6ebe87e50a6f7bb0b88e8e9fc36694f0471000b9cdc",
-  "status": 1,
-  "gas": 651547,
-  "revert": ""
- },
- {
-  "block": 761,
-  "role": "curator",
-  "intent": "scenario:execute:2",
-  "hash": "0xcda4169fd148413341ec4fb33179201dea96cf574b252ff5ef649a3775b0319e",
-  "status": 1,
-  "gas": 687386,
+  "gas": 626576,
   "revert": ""
  },
  {
   "block": 761,
   "role": "poker",
   "intent": "honest:sync:760",
-  "hash": "0xe932a1bbd49069700b515fdf63d9588ab1a5562594ce4e217b6a323247d51c2d",
+  "hash": "0x707fe8f4a3e44577590decc43e5f1937fc57dde941d758b6f465d16bdbc85203",
   "status": 1,
   "gas": 37869,
   "revert": ""
  },
  {
-  "block": 796,
-  "role": "book",
-  "intent": "book:settle:1780011050",
-  "hash": "0x4ddd12e7bd7c262c51a6df11a61c46a237c3f5c0225fd856b0a9fafb6631efac",
+  "block": 761,
+  "role": "poker",
+  "intent": "scenario:sync:760",
+  "hash": "0x329c6c4324c6e773cf8285bd2fd6b75fa99936657d57a35ba42e8308f8e26b3d",
   "status": 1,
-  "gas": 182284,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 764,
+  "role": "curator",
+  "intent": "scenario:commit:2",
+  "hash": "0xc4fcd5c03fec1da1cae8d904679ff86d540c8e7538b97416c1e341794e7ddb92",
+  "status": 1,
+  "gas": 86094,
+  "revert": ""
+ },
+ {
+  "block": 764,
+  "role": "poker",
+  "intent": "foresight:settle:1780002994",
+  "hash": "0xf6c459319bdb35ffafc02d47f541d02f7d6cd41ea7807fdf66d63c78de6132db",
+  "status": 1,
+  "gas": 180707,
+  "revert": ""
+ },
+ {
+  "block": 764,
+  "role": "poker",
+  "intent": "foresight:accrue:1780002994",
+  "hash": "0xbbe46176df521700d610a8335fa4160d2d83219f873e1fa42f942f434eec9c1c",
+  "status": 1,
+  "gas": 34722,
+  "revert": ""
+ },
+ {
+  "block": 765,
+  "role": "curator",
+  "intent": "foresight:commit:3",
+  "hash": "0x4a06cc30a6d17d11a3f70b34139a202c1aa4d042248cd35dbe7861d8e2a6c760",
+  "status": 1,
+  "gas": 86175,
+  "revert": ""
+ },
+ {
+  "block": 775,
+  "role": "curator",
+  "intent": "foresight:execute:3",
+  "hash": "0xc00b5d8806eaf993d2e75acc6d2ae51545179aaf7ef7f070a2cbbe998490547f",
+  "status": 1,
+  "gas": 653165,
+  "revert": ""
+ },
+ {
+  "block": 775,
+  "role": "curator",
+  "intent": "scenario:execute:2",
+  "hash": "0x001498e40fe4071d7f190f27547f5bcc0b721c830a1426edbea6613a91f791c1",
+  "status": 1,
+  "gas": 689004,
+  "revert": ""
+ },
+ {
+  "block": 781,
+  "role": "poker",
+  "intent": "reckless:settle:1780004494",
+  "hash": "0x1e61d515c12ff5afe204a58cb1a1340a1f6e7768cd95c0a92acf15556830a782",
+  "status": 1,
+  "gas": 189690,
+  "revert": ""
+ },
+ {
+  "block": 781,
+  "role": "poker",
+  "intent": "reckless:accrue:1780004494",
+  "hash": "0x488429da77e5d192621bf065befeabd6bb13139e458fd48cc830746163575a88",
+  "status": 1,
+  "gas": 208951,
+  "revert": ""
+ },
+ {
+  "block": 790,
+  "role": "curator",
+  "intent": "reckless:commit:2",
+  "hash": "0x524017e19b4878476e74ee4ebc682cef986a5233cb052f8de0d46e4d0862351d",
+  "status": 1,
+  "gas": 86094,
+  "revert": ""
+ },
+ {
+  "block": 800,
+  "role": "curator",
+  "intent": "reckless:execute:2",
+  "hash": "0xf0883798b01aee4f9df8bd62dda5077691b110d2d112bc2c04ca46b89dde7e95",
+  "status": 1,
+  "gas": 621640,
   "revert": ""
  },
  {
   "block": 801,
   "role": "poker",
   "intent": "honest:sync:800",
-  "hash": "0x201c7b7002a9b5f0cdddc78bdd90faf33af34ba37e314ab44da7418dde5b6bb6",
+  "hash": "0x4d98f56382a83ffb12227e0e377837abe4d2c8a43faca834a3f7bced3c589852",
   "status": 1,
   "gas": 37869,
   "revert": ""
  },
  {
-  "block": 805,
-  "role": "poker",
-  "intent": "lazy:settle:1780012970",
-  "hash": "0x3f8adb0f5951d1fe8f0caf1ed335dbe0b1199941c87dc404a5c81d639b71b9e5",
+  "block": 819,
+  "role": "book",
+  "intent": "book:settle:1780011110",
+  "hash": "0x4ddd12e7bd7c262c51a6df11a61c46a237c3f5c0225fd856b0a9fafb6631efac",
   "status": 1,
-  "gas": 182187,
+  "gas": 182284,
   "revert": ""
  },
  {
-  "block": 805,
+  "block": 828,
   "role": "poker",
-  "intent": "lazy:accrue:1780012970",
-  "hash": "0xae93dbe864c67ce3d664d198988afff3c2ba3e4f30359f8215f442ff616a2f7c",
+  "intent": "lazy:settle:1780013030",
+  "hash": "0x7e32e2f41b55b11578584e654ddaa658cca211e883530a7021df73b80964bd98",
   "status": 1,
-  "gas": 198339,
+  "gas": 182175,
   "revert": ""
  },
  {
-  "block": 806,
+  "block": 828,
+  "role": "poker",
+  "intent": "lazy:accrue:1780013030",
+  "hash": "0xd9ae8316be146c7ed339595fdc71fb9bc3a197cb27338f33a3a139da51bdc3eb",
+  "status": 1,
+  "gas": 205944,
+  "revert": ""
+ },
+ {
+  "block": 829,
   "role": "curator",
   "intent": "lazy:commit:2",
-  "hash": "0x8da887882597155e644fbce97ff2cca422ea44369f1614a1f791f5e47f7efc46",
+  "hash": "0xb146db511abf4b0efdde68d223a0b539adcdfc50d1d9f253c1316a4370bd3b36",
   "status": 1,
-  "gas": 84045,
+  "gas": 86187,
   "revert": ""
  },
  {
   "block": 841,
   "role": "poker",
   "intent": "honest:sync:840",
-  "hash": "0x45722994a6f95f628e885b028f4f312100c7f921bc04a079350389bff15c01bd",
+  "hash": "0xb5c3a13a4a944f940306aa77883e32bf7aab7d8c4ac6dc1ef7ab382269910679",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -444,7 +525,7 @@
   "block": 881,
   "role": "poker",
   "intent": "honest:sync:880",
-  "hash": "0xe52623aa8b3b7424bad7a70f2296d39187b543a6c32926643b4e26e3b25113ee",
+  "hash": "0xbf91b785a257f984b9baabf78b858f28f630470f7b259b64abf87a983e77983c",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -453,7 +534,7 @@
   "block": 921,
   "role": "poker",
   "intent": "honest:sync:920",
-  "hash": "0xb282ae113a354bc4288e198c9326e07dcbb1284ba50e7f10956bff34dae36ef8",
+  "hash": "0x01864467052f6a371c0d294d1e19e0b3c8ec56e258b618e92c719d7908e94e90",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -462,7 +543,7 @@
   "block": 961,
   "role": "poker",
   "intent": "honest:sync:960",
-  "hash": "0xafef8306438e805ece4b9a90efae9c858882d262942cda2ce487451562addc01",
+  "hash": "0xe5a87c2deec4836c8e9ac4649439d546f17497f0fde5343a411289db3d27abbb",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -471,34 +552,34 @@
   "block": 1001,
   "role": "poker",
   "intent": "honest:sync:1000",
-  "hash": "0x9cb6d31361f200f6089d2b3db832090facfe693d331053b49e9a8ac71fb12ac4",
+  "hash": "0x8cbcdcdad7ba0ec4b1b2fbf0a6958953832ae2e086da0ede4cb0d1c40b3154da",
   "status": 1,
   "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 1037,
-  "role": "poker",
-  "intent": "lazy:lapse:2",
-  "hash": "0x465b7ee1bfd1a82d461172bd8825d76151ac706ff29dd4a37f825479c168ed82",
-  "status": 1,
-  "gas": 136831,
   "revert": ""
  },
  {
   "block": 1041,
   "role": "poker",
   "intent": "honest:sync:1040",
-  "hash": "0x9d579535800bebeef6115e53e63954d30a0222af71e6d3a3746b48b4a73a8118",
+  "hash": "0x632ffbd4468a8cf7fd3456faad6b056dcc359300d0c8bb04905246051d541ddb",
   "status": 1,
   "gas": 37869,
+  "revert": ""
+ },
+ {
+  "block": 1060,
+  "role": "poker",
+  "intent": "lazy:lapse:2",
+  "hash": "0x147f2fcabcca06011ad4ce40302d7f437af1bbdb538ff74453801dff1bcd7e4a",
+  "status": 1,
+  "gas": 136964,
   "revert": ""
  },
  {
   "block": 1081,
   "role": "poker",
   "intent": "honest:sync:1080",
-  "hash": "0xd9b9a6d796feeb7c33e4a70944d94ce3ab02d11ec73f03cbff496f77c5f9b780",
+  "hash": "0x5aa648954ee55952f1d0dca54e3f0d9f78d69e347216e6ab705a33fa2d617de1",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -507,7 +588,7 @@
   "block": 1121,
   "role": "poker",
   "intent": "honest:sync:1120",
-  "hash": "0xa5856199ebe5644028fd14129745cc3507634b07a07b4f06301c3282872b9264",
+  "hash": "0x1625f5236497728f46ede06eba56d2389621342c8d67fed5199783a66706092a",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -516,7 +597,7 @@
   "block": 1161,
   "role": "poker",
   "intent": "honest:sync:1160",
-  "hash": "0xe4affb682752efcb0483a0fff97d3edaf782b147d367126693595e94c48dc1f5",
+  "hash": "0x240298aecd085725837802f594ed18acee736704d967b88a52dab722d170f35b",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -525,7 +606,7 @@
   "block": 1201,
   "role": "poker",
   "intent": "honest:sync:1200",
-  "hash": "0x16f3082afcb908c690a745cf575f763e25dab1698e4a9fc8e00db55c6061f085",
+  "hash": "0x474686b6f78024978123ab67e044a1d14ee3cdb2738903f4ae3375bcbf322d69",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -534,7 +615,7 @@
   "block": 1241,
   "role": "poker",
   "intent": "honest:sync:1240",
-  "hash": "0x85075e21c4958242f7f859be1315a3a058d60d3a191e225a61b9c934424e9066",
+  "hash": "0xae0e6a9598b5727e4b51f14c0e9b3cd8daacc86239e3f4d52b0a2e4b07a01471",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -543,7 +624,7 @@
   "block": 1281,
   "role": "poker",
   "intent": "honest:sync:1280",
-  "hash": "0xa3a262883c9012ffbebffdfce0bde716861688ca23ab9abea50efc6186b74907",
+  "hash": "0x3834217e89e41f117f8b0e45bf57c9392b8f74f508b65e4fd9a506b7bba9cade",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -552,7 +633,7 @@
   "block": 1321,
   "role": "poker",
   "intent": "honest:sync:1320",
-  "hash": "0xad1357c0e9a496fdbe2c0335ecedc325e50bae5f5a9b177ef0671440183693cb",
+  "hash": "0x13421f1fa45df38d912a70c9a7c4d8d49f2791db9464ebe3cf51077001aa3feb",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -561,313 +642,349 @@
   "block": 1361,
   "role": "poker",
   "intent": "honest:sync:1360",
-  "hash": "0xe7ee2ec194fbbaad8e716d6f1532412b0e50b670fb5853f295e069c9ffe4b161",
+  "hash": "0xd953cf4daf23a36782fdbaae57cc8f1b7788a962d0de9e31241e6ef06b8bab92",
   "status": 1,
   "gas": 37869,
   "revert": ""
  },
  {
-  "block": 1376,
+  "block": 1399,
   "role": "curator",
   "intent": "honest:commit:1",
-  "hash": "0xbd6d0fa87826c9c7dd252bb3957889e0d357f25017af71bbc142f86e9f6aeb68",
+  "hash": "0xbc3a3c62f489e72c0c3b0dce445c68e4e71f18e518c1622b46ea73c6750f7a3e",
   "status": 1,
-  "gas": 86845,
+  "gas": 88987,
   "revert": ""
  },
  {
-  "block": 1387,
+  "block": 1410,
   "role": "curator",
   "intent": "honest:execute:1",
-  "hash": "0x7ded49a48a8d7f107fb27b47af8216fd7d9fd9e28eb57f3e562459bf053f92d6",
+  "hash": "0xd766d2d599ecd21e1a29b41e8832f18a3a4d6679026800998f613781dd62f6a8",
   "status": 1,
-  "gas": 626747,
+  "gas": 628366,
   "revert": ""
  },
  {
-  "block": 1391,
+  "block": 1414,
   "role": "poker",
-  "intent": "stay:settle:1780088672",
-  "hash": "0x5a7c4017c3ec305256872a3c4e28cb0da109243545e42452f59e4e867e1919b5",
+  "intent": "stay:settle:1780088732",
+  "hash": "0xdc8b7b58ef41e6bfaf16cbe202a0a2b1636e7b294fac75250996d2a2df361ca3",
   "status": 1,
   "gas": 206560,
   "revert": ""
  },
  {
-  "block": 1391,
+  "block": 1414,
   "role": "poker",
-  "intent": "stay:accrue:1780088672",
-  "hash": "0x7aed501f0fb1f419c9ba89009134db3f7c0c726cc9c4c089ffdd41f898af234a",
+  "intent": "stay:accrue:1780088732",
+  "hash": "0x1a0e210d1e74e25f6daccecc524ea22f99dcb30f4d4a889548aa675cd9493bf5",
   "status": 1,
-  "gas": 128266,
+  "gas": 158096,
   "revert": ""
  },
  {
-  "block": 1392,
+  "block": 1415,
   "role": "curator",
   "intent": "stay:commit:3",
-  "hash": "0x770e83b598ab006773a965267043633bc54cf94b2203869c8332a08a87c68bd2",
+  "hash": "0xf398bcf6e7dc733b6d193be854aa2460590ee7757e6ddac788bfb9636097b115",
   "status": 1,
-  "gas": 86845,
-  "revert": ""
- },
- {
-  "block": 1402,
-  "role": "curator",
-  "intent": "stay:execute:3",
-  "hash": "0x8e41773a6beb552d1b0cfb35b7d685d8b97460529ae4e33189d1fa2f6a11e4db",
-  "status": 1,
-  "gas": 729545,
-  "revert": ""
- },
- {
-  "block": 1410,
-  "role": "poker",
-  "intent": "foresight:settle:1780089664",
-  "hash": "0x986f6a6fd8ab8730ba65dce7459eeb28ef48392fcc2713e1aaccf11848fcc00d",
-  "status": 1,
-  "gas": 183776,
-  "revert": ""
- },
- {
-  "block": 1410,
-  "role": "poker",
-  "intent": "foresight:accrue:1780089664",
-  "hash": "0x7a5c9f972ae094969ca3113c2540a8522b88c00086cb958f047ccf02832b2234",
-  "status": 1,
-  "gas": 34546,
-  "revert": ""
- },
- {
-  "block": 1410,
-  "role": "poker",
-  "intent": "scenario:settle:1780089664",
-  "hash": "0x1e2b691e9ece7828f245c13fbaa8e83945ff4c55acbcdcaee9ac3acab575ccf8",
-  "status": 1,
-  "gas": 205939,
-  "revert": ""
- },
- {
-  "block": 1410,
-  "role": "poker",
-  "intent": "scenario:accrue:1780089664",
-  "hash": "0x951f6d7b5a89ac91555ec7bb53bd52de6f9572ae5fd8afd7e6a2e46ddac740b7",
-  "status": 1,
-  "gas": 128266,
-  "revert": ""
- },
- {
-  "block": 1411,
-  "role": "curator",
-  "intent": "foresight:commit:4",
-  "hash": "0xbd9205381f62b531a563a93c0001ae1a347b4a0a5268f6d025f5540c9fe7a61d",
-  "status": 1,
-  "gas": 84045,
-  "revert": ""
- },
- {
-  "block": 1421,
-  "role": "curator",
-  "intent": "foresight:execute:4",
-  "hash": "0x1519f7df2a20a04d159c60d4096fffe08c8f83077e53ea06284fa8a16113fdb2",
-  "status": 1,
-  "gas": 646645,
+  "gas": 88987,
   "revert": ""
  },
  {
   "block": 1425,
   "role": "curator",
-  "intent": "scenario:commit:3",
-  "hash": "0xf8e4b1302dd558ecbc77a41fb5de74a58863811e6385389ec4d4f617f706df34",
+  "intent": "stay:execute:3",
+  "hash": "0x56a956a4896d3fbc39936437c7d583e961767fdfbb49bb52efa464a480348402",
   "status": 1,
-  "gas": 86764,
+  "gas": 731163,
   "revert": ""
  },
  {
-  "block": 1435,
+  "block": 1433,
+  "role": "poker",
+  "intent": "foresight:settle:1780089724",
+  "hash": "0x4555408de4cbac9a90c5af42d310414fd5fb2fdfbb29d4b561b8e83d696f2e1e",
+  "status": 1,
+  "gas": 183764,
+  "revert": ""
+ },
+ {
+  "block": 1433,
+  "role": "poker",
+  "intent": "foresight:accrue:1780089724",
+  "hash": "0x36f5fbe88601e8765f31bace64c050a9c662b434117dc00face9fc9c7a9d97e2",
+  "status": 1,
+  "gas": 34722,
+  "revert": ""
+ },
+ {
+  "block": 1433,
+  "role": "poker",
+  "intent": "scenario:settle:1780089724",
+  "hash": "0x264dcb57abaeb38556f2902e094b2e45ffbd2fc973c834fb9487758e642cf7cc",
+  "status": 1,
+  "gas": 205927,
+  "revert": ""
+ },
+ {
+  "block": 1433,
+  "role": "poker",
+  "intent": "scenario:accrue:1780089724",
+  "hash": "0x961722d9b6d16ccf7e7dd5d69196432a326568eaf3afbfda135ea5958ee6928d",
+  "status": 1,
+  "gas": 158096,
+  "revert": ""
+ },
+ {
+  "block": 1434,
+  "role": "curator",
+  "intent": "foresight:commit:4",
+  "hash": "0xbc5594445eedd0b9ac7038379f4eb7dcae3e6cb8e1689843dee131fd20b4ed61",
+  "status": 1,
+  "gas": 86187,
+  "revert": ""
+ },
+ {
+  "block": 1441,
+  "role": "poker",
+  "intent": "scenario:sync:1440",
+  "hash": "0xad12b7f3f7b6e7e34a7554eca780ec7d6538dbf43614bc9ff3e4036748053755",
+  "status": 1,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 1444,
+  "role": "curator",
+  "intent": "foresight:execute:4",
+  "hash": "0x63ecc72de6fce967e88b90f6b2627a86e569c2b88fc0c72faba9fe41f3d53cc9",
+  "status": 1,
+  "gas": 648263,
+  "revert": ""
+ },
+ {
+  "block": 1448,
+  "role": "curator",
+  "intent": "scenario:commit:3",
+  "hash": "0xcbe20f6ad6818fa2df6a4b136c425c41b235881219dbfa6bb52ea088bfe01ca5",
+  "status": 1,
+  "gas": 88906,
+  "revert": ""
+ },
+ {
+  "block": 1458,
   "role": "curator",
   "intent": "scenario:execute:3",
-  "hash": "0x4befb2a66812b67959640b098eca6eb7497bfb16c59998c3be1f0e571edb1a6e",
+  "hash": "0x5f7583c1b1d5ce56ad3faaaa1ecc838f62d42ba82ef13eae2098f1c579c2ffab",
   "status": 1,
-  "gas": 667666,
+  "gas": 669284,
   "revert": ""
  },
  {
   "block": 1468,
+  "role": "poker",
+  "intent": "reckless:settle:1780093032",
+  "hash": "0x2ceabd38b5ad17afbaad4d59f59ff3953cd27303bbc888c9e187ef78f47d7d02",
+  "status": 1,
+  "gas": 193005,
+  "revert": ""
+ },
+ {
+  "block": 1468,
+  "role": "poker",
+  "intent": "reckless:accrue:1780093032",
+  "hash": "0x6a69ea1a6d0ef8331ad562e4d3d11812b0db1f46f0cfc67ff55549b94c55f4d5",
+  "status": 1,
+  "gas": 174751,
+  "revert": ""
+ },
+ {
+  "block": 1476,
+  "role": "curator",
+  "intent": "reckless:commit:3",
+  "hash": "0x7aca91a1a90ed2c5a235c28d33a9441551634918e615a837cac68e4162c7897c",
+  "status": 1,
+  "gas": 86094,
+  "revert": ""
+ },
+ {
+  "block": 1486,
+  "role": "curator",
+  "intent": "reckless:execute:3",
+  "hash": "0x292841f0e26f3c9f964989f6c7ddbfd3344866ce84c433929f8ae683dcd59ca0",
+  "status": 1,
+  "gas": 619512,
+  "revert": ""
+ },
+ {
+  "block": 1500,
   "role": "book",
-  "intent": "book:move:1467",
+  "intent": "book:move:1499",
   "hash": "0x954bd8520c9ec3503d3c28d6b66f433ab4e2e39e74994e89c599c053e1b4d88e",
   "status": 1,
   "gas": 519272,
   "revert": ""
  },
  {
-  "block": 1469,
+  "block": 1501,
   "role": "book",
-  "intent": "book:sync:1468",
+  "intent": "book:sync:1500",
   "hash": "0x42c5d99bfe2c5cbaf08a327f3efbdf7a7619bb9d7a5e5239bb8489c5090664ab",
   "status": 1,
   "gas": 214830,
   "revert": ""
  },
  {
-  "block": 1516,
+  "block": 1548,
   "role": "poker",
-  "intent": "lazy:settle:1780106600",
-  "hash": "0x84328057db981a3dbb4f2cd0e576180f3c039d9ed4491e092eaed75e1fa10f7f",
+  "intent": "lazy:settle:1780106660",
+  "hash": "0xf12f361c92919649bbe3aa6b264e68c9a2ee807f9ba65c04daab899074993aa9",
   "status": 1,
-  "gas": 182187,
+  "gas": 182175,
   "revert": ""
  },
  {
-  "block": 1516,
+  "block": 1548,
   "role": "poker",
-  "intent": "lazy:accrue:1780106600",
-  "hash": "0x0f664488c9c8d8beaeed58ccadb18774e20269e5e88c0e57cedd907be0f5e925",
+  "intent": "lazy:accrue:1780106660",
+  "hash": "0x22b8ce3bc45b2b63592480026a74928fef10ab778897befbe16696477765603c",
   "status": 1,
-  "gas": 164139,
+  "gas": 171744,
   "revert": ""
  },
  {
-  "block": 1517,
+  "block": 1549,
   "role": "curator",
   "intent": "lazy:commit:3",
-  "hash": "0x6af9c7d5261895f7d7117e272c20c74123c75f639440155859a895d40a0b1627",
+  "hash": "0x29a989107b6a0da3e7a83867f3c58a36d82fd33e6b49df1ec73d3e81678d25f9",
   "status": 1,
-  "gas": 84045,
+  "gas": 86187,
   "revert": ""
  },
  {
-  "block": 1748,
+  "block": 1780,
   "role": "poker",
   "intent": "lazy:lapse:3",
-  "hash": "0x690a7ce0f8c1b88b21513e19120f49f725f971176948b27658f50fa98c9d6e4e",
+  "hash": "0x19ff6040befcf0ca48756a3b27ada788859cea36f1d7729e4977403e09b12847",
   "status": 1,
-  "gas": 47617,
+  "gas": 47750,
   "revert": ""
  },
  {
-  "block": 2052,
+  "block": 2084,
   "role": "poker",
-  "intent": "honest:settle:1780174743",
-  "hash": "0xd32c8491b220fe763ae4b5624fcc5927f3447c60ccf5abb7506b0bf31ec8a299",
+  "intent": "honest:settle:1780174803",
+  "hash": "0xd6891ab447e936cc5729968116bf815e3db0f0b338312b6b6d70e99ad96b25dd",
   "status": 1,
   "gas": 187215,
   "revert": ""
  },
  {
-  "block": 2052,
+  "block": 2084,
   "role": "poker",
-  "intent": "honest:accrue:1780174743",
-  "hash": "0x910310b082c3ab1e0740618eed50dce74ba82c914df6174780d8296e93576e08",
+  "intent": "honest:accrue:1780174803",
+  "hash": "0x927e67f6de9d69d88a155fc9cdd804ffd227d990c6738302a67eced7c2d8265a",
   "status": 1,
-  "gas": 198339,
+  "gas": 209008,
   "revert": ""
  },
  {
-  "block": 2055,
+  "block": 2087,
   "role": "poker",
-  "intent": "stay:settle:1780175376",
-  "hash": "0x2fd4fc62512f5b6cc82e0ff7812b98eae4aa6d26c2e1eb787192f7c0ed6fd30d",
+  "intent": "stay:settle:1780175436",
+  "hash": "0xd9a95b2e21d1bb64b04010eb3b468eaf097de5e5bcb2da5f6248030d348af758",
   "status": 1,
   "gas": 193829,
   "revert": ""
  },
  {
-  "block": 2055,
+  "block": 2087,
   "role": "poker",
-  "intent": "stay:accrue:1780175376",
-  "hash": "0xd0f38c5f9430b4876727655165ca9ddd3804563f85d4a52867a8d913d5452c1b",
+  "intent": "stay:accrue:1780175436",
+  "hash": "0xc1cfbe1e1fc72dd9693a47369a6e1d4dd7fdaed6b2fb2835f834216e1b8f2fd0",
   "status": 1,
-  "gas": 176931,
+  "gas": 192809,
   "revert": ""
  },
  {
-  "block": 2056,
+  "block": 2088,
   "role": "curator",
   "intent": "stay:commit:4",
-  "hash": "0xecf3f1b7e4e1762c16f903cfe1ab91ecb08f5f5220bc32612f19f2a58bbc1bb9",
+  "hash": "0x399f1c4e7d404bb20f10218e2912e970b8424c76d5caf14667055e4c3437d471",
   "status": 1,
-  "gas": 86845,
+  "gas": 88987,
   "revert": ""
  },
  {
-  "block": 2066,
+  "block": 2098,
   "role": "curator",
   "intent": "stay:execute:4",
-  "hash": "0xc69a9fe2d2e354c531d71e24b8c40502029702fbf756cce89999251d98b68657",
+  "hash": "0x5b2a73d208dea64fc09059febb32a47e93e25bee4ae34228f431897000b04571",
   "status": 1,
-  "gas": 763654,
+  "gas": 765272,
   "revert": ""
  },
  {
-  "block": 2070,
+  "block": 2102,
   "role": "poker",
-  "intent": "foresight:settle:1780176484",
-  "hash": "0x5893564e585885ff932523c2db66a6844fe31c66e7ba80515f6aaf1c3374e405",
+  "intent": "foresight:settle:1780176544",
+  "hash": "0xac2d8bab961b05d8a714c3808c2aa208e4b458abf0b82ccea2272b59d3264823",
   "status": 1,
-  "gas": 205847,
+  "gas": 205835,
   "revert": ""
  },
  {
-  "block": 2070,
+  "block": 2102,
   "role": "poker",
-  "intent": "foresight:accrue:1780176484",
-  "hash": "0xcdeb90f8fb1aac7dc9e506d452e0f443169bb90fb18ebf3f6803747d52b23a6f",
+  "intent": "foresight:accrue:1780176544",
+  "hash": "0x4bd45c34c9507dc940b94de0eed71c3f19ee4288a6dd7a4bfb87011506120d1c",
   "status": 1,
-  "gas": 162470,
+  "gas": 194315,
   "revert": ""
  },
  {
-  "block": 2071,
+  "block": 2103,
   "role": "curator",
   "intent": "foresight:commit:5",
-  "hash": "0x3610f4faecc18cd81f361f87e73831e68b2d178e14389540bd62720a7ef9bb67",
+  "hash": "0xcc05beb01d1febd4684d8466244b46dbed0e935befca4c4b58ee5d5df29894d2",
   "status": 1,
-  "gas": 86833,
+  "gas": 88975,
   "revert": ""
  },
  {
-  "block": 2081,
+  "block": 2113,
   "role": "curator",
   "intent": "foresight:execute:5",
-  "hash": "0x20b23f563b2c52a1080629cab448394c6554336e6d49086876f59d4f90a44af8",
+  "hash": "0x87fc21126ce58f36bb1c8e27d92752e3cb5eaa04a94875de61fed36ab81a645f",
   "status": 1,
-  "gas": 631821,
+  "gas": 633439,
   "revert": ""
  },
  {
-  "block": 2081,
+  "block": 2116,
   "role": "poker",
-  "intent": "honest:sync:2080",
-  "hash": "0xe4c8f4145c2b8db904375b5c22baf0b11db5009e2af99846698c6d8a03b3c70e",
+  "intent": "scenario:settle:1780177782",
+  "hash": "0x60842cf184b9e022a7b7baafc1dc400066a35c2d0c9f3f9ddd4e5b74b0645f69",
   "status": 1,
-  "gas": 37869,
+  "gas": 187940,
   "revert": ""
  },
  {
-  "block": 2084,
+  "block": 2116,
   "role": "poker",
-  "intent": "scenario:settle:1780177722",
-  "hash": "0x4a952429631545bf9ea2c602e6aad390cb02a363f95b760f29d913df80f3edbc",
+  "intent": "scenario:accrue:1780177782",
+  "hash": "0xc5c53de1df6153c93025bb5acedad8f38cbbb4761b955a425d792629491accb8",
   "status": 1,
-  "gas": 187952,
-  "revert": ""
- },
- {
-  "block": 2084,
-  "role": "poker",
-  "intent": "scenario:accrue:1780177722",
-  "hash": "0x6b726eeecef3424fd4aad6570e8c82f770869eb4062dd7a9b94eaa723442d1b1",
-  "status": 1,
-  "gas": 172983,
+  "gas": 183909,
   "revert": ""
  },
  {
   "block": 2121,
   "role": "poker",
   "intent": "honest:sync:2120",
-  "hash": "0x5503d268a1416559708ad1d21875e9eab51efc6298aabbaf1128972fd1648f0b",
+  "hash": "0xbc00c80b68c123d18cf4570cd52751a5f43d863abcbb41a71857a3cdc3823535",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -876,25 +993,52 @@
   "block": 2121,
   "role": "poker",
   "intent": "scenario:sync:2120",
-  "hash": "0xdff22e805905b2185f239494afceac3df614f8e94e0faed916aaafe26529ae44",
+  "hash": "0x163a2faf30d0cf042ca632911a4d39d52b043e44b22dbfd4fb118cd014d0358f",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 2132,
-  "role": "book",
-  "intent": "book:settle:1780184013",
-  "hash": "0x81e2a84aece9469e1b7a24b3c83e8a4a84e1be05f659415209146d344d3ab3a5",
+  "block": 2146,
+  "role": "poker",
+  "intent": "reckless:settle:1780181579",
+  "hash": "0xee0b46540e862bdb7b5a176971264c967b6a52551adcac7fc79205fb9f163a9d",
   "status": 1,
-  "gas": 194850,
+  "gas": 193197,
+  "revert": ""
+ },
+ {
+  "block": 2146,
+  "role": "poker",
+  "intent": "reckless:accrue:1780181579",
+  "hash": "0x225096dd629a6d6a6599daff892ea17514766c7d755c082ca4ef178cc26960ea",
+  "status": 1,
+  "gas": 174751,
+  "revert": ""
+ },
+ {
+  "block": 2147,
+  "role": "poker",
+  "intent": "reckless:fire",
+  "hash": "0x9511b6ba80d7824286d8cb50abd197f698d98bd550943c325b0c4b6626ef2b3b",
+  "status": 1,
+  "gas": 242239,
+  "revert": ""
+ },
+ {
+  "block": 2148,
+  "role": "depositor",
+  "intent": "reckless:exit",
+  "hash": "0x8890fbbdeecc1097eda4e2d9fc4ed51973bf2776ad807123a11d779908682668",
+  "status": 1,
+  "gas": 127457,
   "revert": ""
  },
  {
   "block": 2161,
   "role": "poker",
   "intent": "honest:sync:2160",
-  "hash": "0xef11ae4fa2ec678f089f98fad4d5deb11af31df7cba99f3a230dd02757fdc243",
+  "hash": "0x907a725c74f3ac31be936288cea15dd10d1993db8ac703ca03edee9a86b3fc21",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -903,16 +1047,25 @@
   "block": 2161,
   "role": "poker",
   "intent": "scenario:sync:2160",
-  "hash": "0xf73571f22f7d54aa9d3d867494e00d66227cd6fdbeb92ccda2fdf16d1a67fbdd",
+  "hash": "0xfbc246eec0dd47c35ca0f532d10df444ee88f46a6ad2b75266d552ed4bd144a8",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 2165,
+  "role": "book",
+  "intent": "book:settle:1780184073",
+  "hash": "0x81e2a84aece9469e1b7a24b3c83e8a4a84e1be05f659415209146d344d3ab3a5",
+  "status": 1,
+  "gas": 194850,
   "revert": ""
  },
  {
   "block": 2201,
   "role": "poker",
   "intent": "honest:sync:2200",
-  "hash": "0x60873f8810d67b43adbfad9d6bb3cba0eaf031c4ee2823f0dd8ea0bf9daabe7c",
+  "hash": "0x706ea0c706c1ccb30beb55ddbb43cb91d0017790f4c6fcfca6db31f14fd1e54b",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -921,43 +1074,16 @@
   "block": 2201,
   "role": "poker",
   "intent": "scenario:sync:2200",
-  "hash": "0x46712da251e615fe9320734722c0c9df30bbc5a495d76b9be63d1ea9c300a8c8",
+  "hash": "0x2b09d5396d62231d4390d0532e20cc53d4bc036e22bb1793a457c91ae05fe8ae",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 2220,
-  "role": "poker",
-  "intent": "lazy:settle:1780200158",
-  "hash": "0xec9947edbc4476084e40486b5d647be01e42562220f01c2c4040f4f588ba4756",
-  "status": 1,
-  "gas": 182040,
-  "revert": ""
- },
- {
-  "block": 2220,
-  "role": "poker",
-  "intent": "lazy:accrue:1780200158",
-  "hash": "0xfee34efad3ac39fff44107426e52427f85900dfbfab467d5240deb6f9a44076a",
-  "status": 1,
-  "gas": 164139,
-  "revert": ""
- },
- {
-  "block": 2221,
-  "role": "curator",
-  "intent": "lazy:commit:4",
-  "hash": "0x3d55ee4cbcfe2b3dff5698482e057498b53ddaa371d8b62ab44d6376a33aafa7",
-  "status": 1,
-  "gas": 84045,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2241,
   "role": "poker",
   "intent": "honest:sync:2240",
-  "hash": "0xf906bad782b39b80f55fe3e32c6a9554af14087e5fbb670603a27a0610c10c0d",
+  "hash": "0xfd69f1c1adb17c9618655a4cca4f321780036466d555b8f3cbdd21ac01cc5a80",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -966,16 +1092,43 @@
   "block": 2241,
   "role": "poker",
   "intent": "scenario:sync:2240",
-  "hash": "0xda6aa7c77682370c534922856d033e3e97115b7a99fcbc21ecaffe93d7d6ac52",
+  "hash": "0xf8bc19cab56c897532bd6254aaa19eb520f9bb7cf2d4c581db9b87a015f7e843",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 2253,
+  "role": "poker",
+  "intent": "lazy:settle:1780200218",
+  "hash": "0x1ca5cc44068901953184c8f5c89e38a80ddcfde408a2f9121a63169ed4de8d8d",
+  "status": 1,
+  "gas": 182028,
+  "revert": ""
+ },
+ {
+  "block": 2253,
+  "role": "poker",
+  "intent": "lazy:accrue:1780200218",
+  "hash": "0x1155ebdad9bf01e93bc0bd9fc8ddf8a774c34f7e099205ccdc6eb2e7bd3bb746",
+  "status": 1,
+  "gas": 171744,
+  "revert": ""
+ },
+ {
+  "block": 2254,
+  "role": "curator",
+  "intent": "lazy:commit:4",
+  "hash": "0x20a2a3eab64f0adf6b0edd477540124a51cfc7655ec0f870ffcbb0a4699e508f",
+  "status": 1,
+  "gas": 86187,
   "revert": ""
  },
  {
   "block": 2281,
   "role": "poker",
   "intent": "honest:sync:2280",
-  "hash": "0xd47af99e4840dcef706877ca3353cc4cc252c4f78606b9df048e4e8099cf6441",
+  "hash": "0x816ebef9a6a1f2fd43c88d04b80b2bb3a9c65186c12833f14df793f334c96e3e",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -984,16 +1137,16 @@
   "block": 2281,
   "role": "poker",
   "intent": "scenario:sync:2280",
-  "hash": "0x23da6570d8c62064a36b0af3938c968997ac7de7c3763ef674b8130dd00cdcff",
+  "hash": "0x1bb7c5d10d65bcf315c60439ac8852b1041f79d8ff8e8df8dbdf9bd1ab927178",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2321,
   "role": "poker",
   "intent": "honest:sync:2320",
-  "hash": "0xc4a951e6751d0e07b2ce87b13fad79749794f529c391d4c81beb869d556be5b0",
+  "hash": "0xb9f0daed415e6101ffa602ccb9d0ae0647af58755c64a32b2475aea07ec57a2d",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1002,16 +1155,16 @@
   "block": 2321,
   "role": "poker",
   "intent": "scenario:sync:2320",
-  "hash": "0xd9943268430d3da824491f59a7c2b809a9c16ec81332b069e68befdffab9b7e2",
+  "hash": "0xf43b1cdfe3a794519d95dc6279ade4b4be38445babb637462e70f575b168857a",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2361,
   "role": "poker",
   "intent": "honest:sync:2360",
-  "hash": "0x262a5c0e3eeb1f1f9db5ea0da3190334097ddb58c441b06af05cc90d79209d27",
+  "hash": "0x394f2e9c691a403cad66ebe6f0b9e24b81f3d97bf0a3699fddb60e5d52e175da",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1020,16 +1173,16 @@
   "block": 2361,
   "role": "poker",
   "intent": "scenario:sync:2360",
-  "hash": "0x01656a73aa1e336e684034d9328908bb97dc36745cdbaa59363c3ee789edf5fb",
+  "hash": "0xcdd90257919eac1cb8e70d0ee739dea0d84afbbc10dd620bb0beb7315a60bdfc",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2401,
   "role": "poker",
   "intent": "honest:sync:2400",
-  "hash": "0xb6956d46dbdadfc2e0da7521b6c99b0b433c9861b09619ae94f57b2996b34489",
+  "hash": "0x4ace1a2c0efaa37db043270a9c09ffc17c49bc3290b38d499958839edab30ee1",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1038,16 +1191,16 @@
   "block": 2401,
   "role": "poker",
   "intent": "scenario:sync:2400",
-  "hash": "0xc9a493e3ae59e9006cf243b3ae7e706bfba61974374ccea8d9e8be3bca222e63",
+  "hash": "0x83dc5fdf8a30196482b605524613676a014d4933f2191da17c24c22f0c586f17",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2441,
   "role": "poker",
   "intent": "honest:sync:2440",
-  "hash": "0x708e2ec440f651374da263d323a2a379a92d49492dee8cf43fbb27b6958611a7",
+  "hash": "0x7ce4a8d2b814312d43b15cba84e0134a7c7125331870fa2a8ac76bce3c40244d",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1056,25 +1209,16 @@
   "block": 2441,
   "role": "poker",
   "intent": "scenario:sync:2440",
-  "hash": "0x7ee935d8a1ab381de982b2f84c052c4f330b0c7a4e4e7c0d35d57e4f0c8b89b1",
+  "hash": "0x4c18ef80aeb85ef0d6e814d4ec80691ee1d313b3a18c9cb3fb501c86a3723b4c",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 2452,
-  "role": "poker",
-  "intent": "lazy:lapse:4",
-  "hash": "0xb34fd377271ff585b8ae46e894d92768e144be22261e9a06b9dcea039f322009",
-  "status": 1,
-  "gas": 136363,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2481,
   "role": "poker",
   "intent": "honest:sync:2480",
-  "hash": "0x40bffec347d2ce49d6f0630edb92081c03179895a727bf54b6b4a54685a9fad8",
+  "hash": "0xfb5a05f1a83fb1ea0abd6958c3ce2b5a269eec186931e096e487f56e8d6f7dec",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1083,16 +1227,25 @@
   "block": 2481,
   "role": "poker",
   "intent": "scenario:sync:2480",
-  "hash": "0xc0a37adab41ec4b8529072b27cf205d415fa9077594da41991b1fe936c5f87d7",
+  "hash": "0xd7dff007ea9a7ce1978ba35661c90fa3181426663a5a06537d40ebab996ec703",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 2485,
+  "role": "poker",
+  "intent": "lazy:lapse:4",
+  "hash": "0x827dcedfd6d8a04cfaa9ffeb54fe214f8493052e56a9b83dd184349dbd562582",
+  "status": 1,
+  "gas": 136496,
   "revert": ""
  },
  {
   "block": 2521,
   "role": "poker",
   "intent": "honest:sync:2520",
-  "hash": "0x22411fc916387032dbf2071417da36a5c0dfe7f3a4534671e2d463c2b369dda7",
+  "hash": "0xea0085d0ddbc5d3cff3339e040406fa1842f392531c9ac6311796cc306671a17",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1101,16 +1254,16 @@
   "block": 2521,
   "role": "poker",
   "intent": "scenario:sync:2520",
-  "hash": "0x986100e0d326fe9e82484202e8844d146acbce3dbe4183ec25a3f4c943200cab",
+  "hash": "0xbba678a1e72641984668e7e11ef35c213578eba9c13d29c83b80af0afc181e7d",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2561,
   "role": "poker",
   "intent": "honest:sync:2560",
-  "hash": "0xdd716c8487d96650758bce791dcd6418a625203e0d1a732efa89240600b1ecd9",
+  "hash": "0x5efef303615b64fab37200f8849a43507230c1640df7edf41249c10bcfc0d8a7",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1119,16 +1272,16 @@
   "block": 2561,
   "role": "poker",
   "intent": "scenario:sync:2560",
-  "hash": "0xadad3c7aff28144f7b6e677ada773ee9ca7c6b55c8c40c1af21c3698b2163329",
+  "hash": "0x2c1cee3a49983778f00c538dff2328adbf69bb3a90ef12ee6e3e9a7cf8ceb045",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2601,
   "role": "poker",
   "intent": "honest:sync:2600",
-  "hash": "0xced0abc0714d065e5e449de056f8727bd118392080409116cfbcc7de9b0a4d94",
+  "hash": "0x7534f6e5b412bdb9ed9938f22ccb06471e6a0579ff8199101bbbda901530e99c",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1137,16 +1290,16 @@
   "block": 2601,
   "role": "poker",
   "intent": "scenario:sync:2600",
-  "hash": "0x24701b89c93a699c84738247849d7ac21cedf1dc3772a39f75bf3eca2ffa6e32",
+  "hash": "0x3c6674b83346c4b343628072dbf2b3430a8ba1e2ad4694d235a6067c845eee9d",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2641,
   "role": "poker",
   "intent": "honest:sync:2640",
-  "hash": "0x3a081c3812125fa662205afe71c47d2762ebd8b303ec990a133d29c4acd77837",
+  "hash": "0x1cec4980111eb42f27d6f61e99e1064bd660893c15a38c649ea39141c2ab0285",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1155,16 +1308,16 @@
   "block": 2641,
   "role": "poker",
   "intent": "scenario:sync:2640",
-  "hash": "0xed9f905d79b0e9dcaca5ebceef9c696aa1257122874184f23b3ed649726ab83e",
+  "hash": "0x1d3576f0ff7edc33b27eac793f012578f2e1023b351370a6e4bad0cb3b9fb978",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2681,
   "role": "poker",
   "intent": "honest:sync:2680",
-  "hash": "0xc6e6eb2ce57f09c95c2879e3f1f6654abddb26d5620932a2f41ad092c5a4ec2a",
+  "hash": "0xe854b5027772f5cef6bd1be9f07bb89f08fc63cfded3f941a99669cdc3c36ae4",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1173,16 +1326,16 @@
   "block": 2681,
   "role": "poker",
   "intent": "scenario:sync:2680",
-  "hash": "0x228e4de77749c8a11a6495d8348e734ea54c526421c13c5e08c4147ec9665578",
+  "hash": "0x4a0c6e013650d1892e41d1c6df2b26f35bdff01a630ba732d7078f0bc87ec7ee",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2721,
   "role": "poker",
   "intent": "honest:sync:2720",
-  "hash": "0xd4f603088be457d8d7b6a59b2f3a2071490dac8a7b8824f855c1b69c0eb5ab55",
+  "hash": "0x55dd7b32ba174774518238a6a2ed1bc7a178ba6e2dbf0f74eedb40c4ff5c36f3",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1191,70 +1344,16 @@
   "block": 2721,
   "role": "poker",
   "intent": "scenario:sync:2720",
-  "hash": "0x36777d3bf7a0e4b9b5ac80d9df46a337346251d5006dd9d392540b1ed28e5fd2",
+  "hash": "0x033753c8680c8b6cd174fc7e511774912fd481a89e0d9a9c702b1453bd99e139",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 2752,
-  "role": "poker",
-  "intent": "stay:settle:1780262356",
-  "hash": "0x5b1fc85fe2a1be8a6fa9acd2941c0a53346b828cfbc61336bb8572d4ca458559",
-  "status": 1,
-  "gas": 193717,
-  "revert": ""
- },
- {
-  "block": 2752,
-  "role": "poker",
-  "intent": "stay:accrue:1780262356",
-  "hash": "0xce30dd8d5e8edaa0c976cc59332a72ce2a3a67e4e0ae798b8f67401b289e6b55",
-  "status": 1,
-  "gas": 172983,
-  "revert": ""
- },
- {
-  "block": 2757,
-  "role": "poker",
-  "intent": "foresight:settle:1780263484",
-  "hash": "0x3ffb9d2681a5843c7a5b69c5b903d71b4bd80efad645a2ad77552fe5af43eb76",
-  "status": 1,
-  "gas": 206095,
-  "revert": ""
- },
- {
-  "block": 2757,
-  "role": "poker",
-  "intent": "foresight:accrue:1780263484",
-  "hash": "0x96766032b24807c5a39e9d64f3f1e80f25ed044b2912cb6799854e015b9c9c07",
-  "status": 1,
-  "gas": 76810,
-  "revert": ""
- },
- {
-  "block": 2758,
-  "role": "curator",
-  "intent": "foresight:commit:6",
-  "hash": "0x0c85d134207bb2e0438053d4b04b04bc254f6186a2189fa0a1640d84f01c8127",
-  "status": 1,
-  "gas": 86833,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2761,
   "role": "poker",
   "intent": "honest:sync:2760",
-  "hash": "0x805dd438f0113a1f0ca8ea4dffcabdf732de47772fe674a751fa38dd2c763c72",
-  "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 2761,
-  "role": "poker",
-  "intent": "stay:sync:2760",
-  "hash": "0x7e8699390df504930c6f7d62f0f1ad4cc7cd97da98e2a7941bd444bfb4bcfd5b",
+  "hash": "0x4040e2f6aaa5c650cf94660776b589fc72a7a4e2a59908e1effd6992308fb02d",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1263,43 +1362,70 @@
   "block": 2761,
   "role": "poker",
   "intent": "scenario:sync:2760",
-  "hash": "0xff4be022cf2332907d15bf021a794c505e91b4d3fcbe13db5c3b5e4ca9c9ecf9",
+  "hash": "0xb16f934d8e8f5ef22f60f515a55cdf28f241239a88a164ddad485650c2ee9705",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 2768,
+  "block": 2785,
+  "role": "poker",
+  "intent": "stay:settle:1780262416",
+  "hash": "0x5b8445618978cdb3bf1004522bc6011c136c25e14fee0bdf0dadc39e0b56604b",
+  "status": 1,
+  "gas": 193717,
+  "revert": ""
+ },
+ {
+  "block": 2785,
+  "role": "poker",
+  "intent": "stay:accrue:1780262416",
+  "hash": "0xca0378e6e6b1dbf55faad89efe2fa7a6097cfb68bd475b617ed36ad6e42032b3",
+  "status": 1,
+  "gas": 183966,
+  "revert": ""
+ },
+ {
+  "block": 2790,
+  "role": "poker",
+  "intent": "foresight:settle:1780263544",
+  "hash": "0x957fbb20ee3c88b3f275d0ad55a498bca2f3b6196efebccd86831bd455185c4f",
+  "status": 1,
+  "gas": 206083,
+  "revert": ""
+ },
+ {
+  "block": 2790,
+  "role": "poker",
+  "intent": "foresight:accrue:1780263544",
+  "hash": "0x4b5b32a8e160db5a847f0858bc232835fdc347571b48beee19b2fc0f86e898f8",
+  "status": 1,
+  "gas": 89540,
+  "revert": ""
+ },
+ {
+  "block": 2791,
+  "role": "curator",
+  "intent": "foresight:commit:6",
+  "hash": "0x546d2378c67d4ebc67560be69a0e5311a6d917c5f977eb11fd04e3f153a66aa8",
+  "status": 1,
+  "gas": 88975,
+  "revert": ""
+ },
+ {
+  "block": 2801,
   "role": "curator",
   "intent": "foresight:execute:6",
-  "hash": "0x702c0663b59d4a2527a565e424c54c36726005a9e42db8d573850bf9aef18a84",
+  "hash": "0x57f1166eba616abfe14e410df0ca83e5ca5fda7b66abe90979d4af4477e1ecdf",
   "status": 1,
-  "gas": 644671,
-  "revert": ""
- },
- {
-  "block": 2797,
-  "role": "book",
-  "intent": "book:move:2796",
-  "hash": "0x3c261cd30748d0ad97775be5cc290c3153734864d605e339d4483203c2cd19e8",
-  "status": 1,
-  "gas": 506064,
-  "revert": ""
- },
- {
-  "block": 2798,
-  "role": "book",
-  "intent": "book:sync:2797",
-  "hash": "0xad9891b38d4c7e4596b60f032fea6bb0a3f7a266c8a3de25118af806bf9ba51f",
-  "status": 1,
-  "gas": 198523,
+  "gas": 646289,
   "revert": ""
  },
  {
   "block": 2801,
   "role": "poker",
   "intent": "honest:sync:2800",
-  "hash": "0x872db26c15591ce9c9e491a18b3d2916360ff88c84bdbb0b22e14ec90ed17582",
+  "hash": "0x832ec442975705db894326f0f816089ab987477e74c4e8abe0167656f23f9d44",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1308,7 +1434,7 @@
   "block": 2801,
   "role": "poker",
   "intent": "stay:sync:2800",
-  "hash": "0x4e53461dd48bf6ab2d03e762dace474915eefcf817c169535cf405cec3c92be9",
+  "hash": "0xb291e949d71ff79a94ac2c4280cea42ff78bfd67609719a73c243ebb547ff024",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1317,34 +1443,43 @@
   "block": 2801,
   "role": "poker",
   "intent": "scenario:sync:2800",
-  "hash": "0xba90e9f69c368aab9b9dad9b78a78d90679b3e69185cc1e199886465a7ba09bc",
+  "hash": "0x9e1eedfd35c15de2ef75cf85ec56d860da923bedcdb36df1209c4d3721f26283",
+  "status": 1,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 2830,
+  "role": "book",
+  "intent": "book:move:2829",
+  "hash": "0x3c261cd30748d0ad97775be5cc290c3153734864d605e339d4483203c2cd19e8",
+  "status": 1,
+  "gas": 506064,
+  "revert": ""
+ },
+ {
+  "block": 2831,
+  "role": "book",
+  "intent": "book:sync:2830",
+  "hash": "0xad9891b38d4c7e4596b60f032fea6bb0a3f7a266c8a3de25118af806bf9ba51f",
+  "status": 1,
+  "gas": 198523,
+  "revert": ""
+ },
+ {
+  "block": 2841,
+  "role": "poker",
+  "intent": "honest:sync:2840",
+  "hash": "0xc14ac9e0c2b0bf539e22b6b6b98c3c230e24608eda4ab476054329a3020f7d50",
   "status": 1,
   "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 2817,
-  "role": "curator",
-  "intent": "honest:commit:2",
-  "hash": "0x5624235c2b3209527a842a3045954d84673b752ee133fedfe357ef3f468a6775",
-  "status": 1,
-  "gas": 84045,
-  "revert": ""
- },
- {
-  "block": 2828,
-  "role": "curator",
-  "intent": "honest:execute:2",
-  "hash": "0x45d3efc65def5b4d1958747ef09cabd84dbb1e86a27149575ca73777129edd90",
-  "status": 1,
-  "gas": 651882,
   "revert": ""
  },
  {
   "block": 2841,
   "role": "poker",
   "intent": "stay:sync:2840",
-  "hash": "0x751318d33ff1ca58374fc420e1998ab7a1de194ba71eb1fa161dc0d3ae4ccbd8",
+  "hash": "0xb797c83d2267c527b646d5f6e7f0c0432832b4b06a14bf3b00655fc66fafe0f4",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1353,16 +1488,34 @@
   "block": 2841,
   "role": "poker",
   "intent": "scenario:sync:2840",
-  "hash": "0x89b5a74039db16addc46b925672b6c23f38582c78bc6c8df52c0565661048000",
+  "hash": "0x84876cbd22fa8bf6854159f9e4e8fd5ed60fbcac068a5727f55daebba4450922",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 2850,
+  "role": "curator",
+  "intent": "honest:commit:2",
+  "hash": "0x63f3ccade2705d6f9097a51c82818a2cac32a9b7b6ed0f3f4c15930af3804417",
+  "status": 1,
+  "gas": 86187,
+  "revert": ""
+ },
+ {
+  "block": 2861,
+  "role": "curator",
+  "intent": "honest:execute:2",
+  "hash": "0x2c478d03f16610adbbc1c7ca89d6321172bc6da16f1e9402fc6872a19009f820",
+  "status": 1,
+  "gas": 653500,
   "revert": ""
  },
  {
   "block": 2881,
   "role": "poker",
   "intent": "stay:sync:2880",
-  "hash": "0x56b935526b69d24c09553dc16abf1304f82bb0089a04cf73367bdb48ca2b2864",
+  "hash": "0xd93803e3311562062433f30af435ad35bab0c97ecd5296b06ef8c14abbdd3a8d",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1371,16 +1524,16 @@
   "block": 2881,
   "role": "poker",
   "intent": "scenario:sync:2880",
-  "hash": "0xf85aae4e4d83d6ebb12a6035d901afc6672e134ccf6a4d2ab1e87bdce23b61d0",
+  "hash": "0xe788f4540aa08813e669e91f06f1dafee3da72a95bbd5869a2d6cd621f60b95b",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2921,
   "role": "poker",
   "intent": "stay:sync:2920",
-  "hash": "0xbf404dc894542345186ba5f1aa954fc665f50d6c6b631e5be54d2bfaab6881f6",
+  "hash": "0x853a4b143b8dc897ba62515c4f840066a7eba606f81a8a886b72eab95832bc5e",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1389,34 +1542,16 @@
   "block": 2921,
   "role": "poker",
   "intent": "scenario:sync:2920",
-  "hash": "0xd061d08a8c1992e32edb67f31d6c9d63ae02c43482a62d82d5e94c9758a6b9c3",
+  "hash": "0x0a4f714bb52ca4a090dbc91d0a2e155793dd8a420348dd8e84552a62956b834f",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 2961,
-  "role": "poker",
-  "intent": "lazy:settle:1780293679",
-  "hash": "0xbd8e50132e5b15f464105f359702e7247ecc5e7a801a89f943233438579d31c2",
-  "status": 1,
-  "gas": 181493,
-  "revert": ""
- },
- {
-  "block": 2961,
-  "role": "poker",
-  "intent": "lazy:accrue:1780293679",
-  "hash": "0xb9d811d9ab9a730c96858ff7a2e8557611bbb695fce33f99f8bfc03f4fff6615",
-  "status": 1,
-  "gas": 164139,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 2961,
   "role": "poker",
   "intent": "stay:sync:2960",
-  "hash": "0xe5892b0be0b709342300762981fd790e6074f1b831b2ca2ed2dadcfb28b4efec",
+  "hash": "0xcc1c4cb7e366358e81c65f4581a3cd0d5c4491104c6a9dd40b6184775ba0c854",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1425,25 +1560,43 @@
   "block": 2961,
   "role": "poker",
   "intent": "scenario:sync:2960",
-  "hash": "0x90b3f8660e27b4b2a448dff8a269ab2ea4cf7392344c1e8da1fd3b953fbe11bc",
+  "hash": "0x04702436c9dbe77af714cc1591b7db5febf49abc56297222f70ea3a62704f51e",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 2962,
+  "block": 2994,
+  "role": "poker",
+  "intent": "lazy:settle:1780293739",
+  "hash": "0x6ac22b3f204aa0dc4cb0a9deb05e0c6d30284fe3a9f2f439c83d6cb9c68f2b01",
+  "status": 1,
+  "gas": 181481,
+  "revert": ""
+ },
+ {
+  "block": 2994,
+  "role": "poker",
+  "intent": "lazy:accrue:1780293739",
+  "hash": "0xb834db3102d0c677898b9af67bd44050dac50cd4d7d456c8dff1a376a9030017",
+  "status": 1,
+  "gas": 171744,
+  "revert": ""
+ },
+ {
+  "block": 2995,
   "role": "curator",
   "intent": "lazy:commit:5",
-  "hash": "0xc36565f8acd43945e5f84760f346b75390a305540a570f0994b11d0572f51957",
+  "hash": "0xfd9fe8d49efdbe5f26e8b53a1b6f1a3be3ee6c5cdbf4e336673d4ce712651a7e",
   "status": 1,
-  "gas": 84045,
+  "gas": 86187,
   "revert": ""
  },
  {
   "block": 3001,
   "role": "poker",
   "intent": "stay:sync:3000",
-  "hash": "0xd48b81de16404b7ca037b9dedb39d51b788b6e6c5517a1d23da6bd8e8beb6cec",
+  "hash": "0x79cad014e64e9f8293b3ce19fc17a528dde61529158c4724ec94982bb1a0a009",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1452,16 +1605,16 @@
   "block": 3001,
   "role": "poker",
   "intent": "scenario:sync:3000",
-  "hash": "0x90ccf684c90667650089a1a07d0e7414635d0d8d0b7aae0e433c2c256b2ab7d1",
+  "hash": "0x57569102a903daef25b389778b617c5d9f3b7d49ed7a15de306914fc0e9aba75",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3041,
   "role": "poker",
   "intent": "stay:sync:3040",
-  "hash": "0x22e0eec3e8402ac181ae1d7ae85fec6896324cb0a2ddde54c650d51af3706a44",
+  "hash": "0x07b823b644cf8ce994dae17fd78bb564a7161ed7a20af4b80be67ec165f1b43f",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1470,16 +1623,16 @@
   "block": 3041,
   "role": "poker",
   "intent": "scenario:sync:3040",
-  "hash": "0x752ad9bee48e906690ab08fd170d9d33b7eac8a6754f9abf09d749817d07d7ec",
+  "hash": "0xe4b90e9a01ebfd3feac647c62c4ed77744d78826e14a2b32df79cdafab6fb4b1",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3081,
   "role": "poker",
   "intent": "stay:sync:3080",
-  "hash": "0x0a34615693110a344e6620e381fa83f18d42d0a8682ecbcdca9c9f77f2395e6b",
+  "hash": "0x752ec8e644cfffcbb645866a38c08cb57f7b8adcc825fe3228a918f5b582a3dd",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1488,16 +1641,16 @@
   "block": 3081,
   "role": "poker",
   "intent": "scenario:sync:3080",
-  "hash": "0x6179543d861daf5158accb8e5015224faf80d6889426ffd0d0a26d8b806dc56e",
+  "hash": "0xc0afec74ad4a0968a3b93bbbec6f405b3718a1acf2fa005aa3fcc873b4d88242",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3121,
   "role": "poker",
   "intent": "stay:sync:3120",
-  "hash": "0x1ce1ba55becfb4f7757aac5a5dda57aa53f7776130325faa98f09c999a3f1d12",
+  "hash": "0x35218bbfdfee6e0b5673280cafff3bcd1a943634cff8adbef308275c51f62b5f",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1506,16 +1659,16 @@
   "block": 3121,
   "role": "poker",
   "intent": "scenario:sync:3120",
-  "hash": "0xcbc4910af4e4949adc92f0adc8eb230439c1561497d07620b5c00fc28d29fbf1",
+  "hash": "0x7a10a572507cb5c2f17a2d10c37fcd2aacb742b322a19a715bd432ef2fcacba4",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3161,
   "role": "poker",
   "intent": "stay:sync:3160",
-  "hash": "0xad6ca857bea729f0fb36c3aa17f4d63d05eb544e20a5a7c346f9699a94c99f6c",
+  "hash": "0x54066b245bb9fa69b65223967de2df9750b2b9a111cbdf28264a8fd41f808c9f",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1524,25 +1677,16 @@
   "block": 3161,
   "role": "poker",
   "intent": "scenario:sync:3160",
-  "hash": "0x6095a1600c82985f232e6e9ca7bf2f03cfaf1263355acba2bbebb8970c78d419",
+  "hash": "0x5fe3cea521a08f075146504cfca8c12726064f2a5fe10dd8260b2f591272328d",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 3193,
-  "role": "poker",
-  "intent": "lazy:lapse:5",
-  "hash": "0x3ee7fd7621e965b585aa1e03fbb139dec78e6be37943c87d0027203e7a472bb1",
-  "status": 1,
-  "gas": 136318,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3201,
   "role": "poker",
   "intent": "stay:sync:3200",
-  "hash": "0x78024fdb9569f7aa3000df4309038e2c30775e8735c08f5770358100552dc91c",
+  "hash": "0x7177798f38ac68261843d41ed36bbd6ff9b672027964e266790137ad2bfcb4f8",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1551,16 +1695,25 @@
   "block": 3201,
   "role": "poker",
   "intent": "scenario:sync:3200",
-  "hash": "0x0693226dcfcc63231dc581f4ba5dc4010758e0fe38bae99f511d1753f54a516d",
+  "hash": "0x3618c16c273c4b36e466098acd46d51cc6c8bf07ddd7a5c8c6065a964293a637",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 3226,
+  "role": "poker",
+  "intent": "lazy:lapse:5",
+  "hash": "0xe497b2189da345c3d3af14020f2e448da81a7f8b8d198281b26450e259e15f58",
+  "status": 1,
+  "gas": 136451,
   "revert": ""
  },
  {
   "block": 3241,
   "role": "poker",
   "intent": "stay:sync:3240",
-  "hash": "0xdcd8e5dec565824aea884086ff9016d499dcf189644f787d8e0aaa95adec2c36",
+  "hash": "0xfcb49e9ddfd767d426e38f2db65ce1c9a448674ecebb2d434b9f88aac595ca97",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1569,16 +1722,16 @@
   "block": 3241,
   "role": "poker",
   "intent": "scenario:sync:3240",
-  "hash": "0x93510b65990d0502d8d34213fb4b218ed63b68272889ad29768a79459006187e",
+  "hash": "0x4205ffa468c214f88c7a65c69ef34c676ac16e4c3871049233ffd66e92b0193a",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3281,
   "role": "poker",
   "intent": "stay:sync:3280",
-  "hash": "0x8445c12f4ad613581796da4b6d166e26d13a89d4c49f5ff6be473f476a48b26e",
+  "hash": "0xce33a2de1340ad7b9132481ee15ae73356882c7d895e203117fda62a3ea66f37",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1587,16 +1740,16 @@
   "block": 3281,
   "role": "poker",
   "intent": "scenario:sync:3280",
-  "hash": "0x65120869eae611d78ba2d7f2fc41a5998407f70c09db9523212e7eb6be68a2f5",
+  "hash": "0x84cd83ed2a1f1c9b6d6d6df30579738850d69d68dc1951c838d8b326919234fa",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3321,
   "role": "poker",
   "intent": "stay:sync:3320",
-  "hash": "0x48835f84ebf8952056d5efdf3232bbd5eb8202b83a290f6378e3ad1207749cc5",
+  "hash": "0x2e55b3a40c8d96de1c58ad2ca75e11755c7de8440d51cd91494d78cbce10063f",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1605,16 +1758,16 @@
   "block": 3321,
   "role": "poker",
   "intent": "scenario:sync:3320",
-  "hash": "0xb2400fcbeabce243dc3052aae687d7f1d5df82dae4cf8221c4604c959b125588",
+  "hash": "0x93238ad29acb33b8d6f585538c860ed406329aba0510e61a46b9227655006b3e",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3361,
   "role": "poker",
   "intent": "stay:sync:3360",
-  "hash": "0xcbb3d7cf952a2fc186ed85245fc3ebb2bc15a0312c205c2a02e44bdd2e606699",
+  "hash": "0xcbc7cecfb5fef146ac5cbb545df025e51829a3748d63f1d5da52c1b461be652c",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1623,16 +1776,16 @@
   "block": 3361,
   "role": "poker",
   "intent": "scenario:sync:3360",
-  "hash": "0x9b798711e0563a07ed689cef9c3a125c32212039ba9b8931020e82d934114dc1",
+  "hash": "0xf639aad5e9f4fd1e0cfdde0aec7058a14ba163c95594b3d946fcabbcb4b04a57",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3401,
   "role": "poker",
   "intent": "stay:sync:3400",
-  "hash": "0x37063876512849895de4c8507ec396f94595969ad261315034dbe2fb9fc210d8",
+  "hash": "0xf53df0fd3cac4434a986aff16a4746a2090cc78dcd14e715ba10f265f9e20d30",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1641,16 +1794,16 @@
   "block": 3401,
   "role": "poker",
   "intent": "scenario:sync:3400",
-  "hash": "0x2df61bd0215d6559db5ff3f8bf0a2d7971898f4cc86348230b9b7a08629d6097",
+  "hash": "0xf14787e3e5fc4c43a9750ef1766958de86406b4623e86f4b18393b15fbe26563",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3441,
   "role": "poker",
   "intent": "stay:sync:3440",
-  "hash": "0x90aec6af13c2604e455c9d12a25402fa0f841516e2401fa2458cc4d8b799439d",
+  "hash": "0x66879c0fbf035835cf25115c1afb60ee678f2e93385e126b50789199f9fabd0b",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1659,16 +1812,16 @@
   "block": 3441,
   "role": "poker",
   "intent": "scenario:sync:3440",
-  "hash": "0xcde8782e47d56418828d8d0b4f6eefd2965e85e4c9934d5135a6e735fa6009f4",
+  "hash": "0x2475669f63452eae8e1c36934fd09d1f10785e66412165011b94cbff3401168d",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3481,
   "role": "poker",
   "intent": "stay:sync:3480",
-  "hash": "0x46cc0b34220f573855a64241dbd251bb05ad1f87f3658db8e3ba59ce62b39fd2",
+  "hash": "0x167d145235f04ee2816801125ec1ab19e01c203dfa341235c146ef141f90e063",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1677,16 +1830,16 @@
   "block": 3481,
   "role": "poker",
   "intent": "scenario:sync:3480",
-  "hash": "0xe000b13b254481958f6088b2a29882fa601da53641ef14d5fe6e6ce0dda3fdad",
+  "hash": "0x2acaa91588c5c0758a4f9f4268423a9bb7f664c9b24104a7335f2170adeb7d7e",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3521,
   "role": "poker",
   "intent": "stay:sync:3520",
-  "hash": "0xcea61f24b782de2823f0d76f1e1d9a637115badf741b5ec5ae2c04a9b8541fc5",
+  "hash": "0x8484fb25660c72b43c953a07d1e21b8d1047c385397f2fe8348210c0a73d32fc",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1695,52 +1848,43 @@
   "block": 3521,
   "role": "poker",
   "intent": "scenario:sync:3520",
-  "hash": "0x460739e98568fb817c4030e3d12350ff70a5587297e59abdd5ca3582b58fb077",
+  "hash": "0xa11af103147496022e8a2d44f3d3c6fc85a6efe131b5a9c740401a9cb29a61dd",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 3523,
+  "block": 3556,
   "role": "poker",
-  "intent": "foresight:settle:1780350274",
-  "hash": "0xdcda7a2c17ec7a48d5a5916fd819a64dd235d224d4356c69c9a3153ef2ef6772",
+  "intent": "foresight:settle:1780350334",
+  "hash": "0xdfd27e2fa6c6d1c20e525c2cf3a4e9367da79becfd1917e2942d3c2953afae25",
   "status": 1,
-  "gas": 205890,
+  "gas": 205878,
   "revert": ""
  },
  {
-  "block": 3523,
+  "block": 3556,
   "role": "poker",
-  "intent": "foresight:accrue:1780350274",
-  "hash": "0xa68f9c987bf9dae6d6e60f3e9b9651c48007c7baf09aeb20a4bf9733c1348333",
+  "intent": "foresight:accrue:1780350334",
+  "hash": "0x20b6701f6d8c832a1a7985119b6cc4657680d7eef14935923cac0ca8e9e4c116",
   "status": 1,
-  "gas": 76810,
+  "gas": 89540,
   "revert": ""
  },
  {
-  "block": 3527,
+  "block": 3560,
   "role": "curator",
   "intent": "foresight:commit:7",
-  "hash": "0x6a5ea772030646261747c4537ec8697ae4d6f6cc90d173f857d3e8fd5b2185ac",
+  "hash": "0x74e4f714a88dffd035c10ca108410988a0a87172a12d22a03b9a0c88c900358a",
   "status": 1,
-  "gas": 86833,
-  "revert": ""
- },
- {
-  "block": 3537,
-  "role": "curator",
-  "intent": "foresight:execute:7",
-  "hash": "0x375c073e5a8b40605df0d0b06b10159efc449c1ff716a5663696346ab6415c71",
-  "status": 1,
-  "gas": 592763,
+  "gas": 88975,
   "revert": ""
  },
  {
   "block": 3561,
   "role": "poker",
   "intent": "stay:sync:3560",
-  "hash": "0x9b9b6be2982ae3674c6db1fea08cd205892d16412c9303da483fcc911b13f8c6",
+  "hash": "0xe6cffd0bdccb870d2dba0c77cf46a802263e100c653b3e824afe3e76c0828890",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1749,61 +1893,88 @@
   "block": 3561,
   "role": "poker",
   "intent": "scenario:sync:3560",
-  "hash": "0x3aa7100adb574999956536e97475a3f7cedd1b9b446b8bbb32f8db0126c01210",
+  "hash": "0x4b77de2ea712d050d4b77728099fa1ee12b8b15ced74d08754f68e23230b8465",
+  "status": 1,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 3570,
+  "role": "curator",
+  "intent": "foresight:execute:7",
+  "hash": "0x54712f54ed1d288fc3f3a4b26d03384397d130e83005493ec8851d7bc22797fd",
+  "status": 1,
+  "gas": 594037,
+  "revert": ""
+ },
+ {
+  "block": 3601,
+  "role": "poker",
+  "intent": "stay:sync:3600",
+  "hash": "0x843be23362ea52210096567d5fe4a1a7ab4b1227d09d7c7c857f71f6860b1ea5",
   "status": 1,
   "gas": 37869,
   "revert": ""
  },
  {
-  "block": 3570,
+  "block": 3601,
+  "role": "poker",
+  "intent": "scenario:sync:3600",
+  "hash": "0x89e7de8d39facf080562913a63be855fad7f8843a9e6aa641b7bef223fbf1164",
+  "status": 1,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 3603,
   "role": "book",
-  "intent": "book:settle:1780356852",
+  "intent": "book:settle:1780356912",
   "hash": "0x8c08cd491b219910b303bf487429f834442ead07fb6bef314b589a31bb0350c8",
   "status": 1,
   "gas": 197400,
   "revert": ""
  },
  {
-  "block": 3590,
+  "block": 3623,
   "role": "poker",
-  "intent": "honest:settle:1780360445",
-  "hash": "0x45d0fb95efe5336d7eb5783231d595360b777f2e0bed20e8a0035700389c79e1",
+  "intent": "honest:settle:1780360505",
+  "hash": "0x2b3531e211baf9edd6c946876325a706cfce38e32af7268169ee0be7236a5a52",
   "status": 1,
   "gas": 205866,
   "revert": ""
  },
  {
-  "block": 3590,
+  "block": 3623,
   "role": "poker",
-  "intent": "honest:accrue:1780360445",
-  "hash": "0xa36ddbf4b836b897570520063624a652ca8d53399f87c76345c320e7cca4681c",
+  "intent": "honest:accrue:1780360505",
+  "hash": "0x833537db224f130746cdc6c0208acfbf54efb27e08fd5595de54e034c1b02eca",
   "status": 1,
-  "gas": 128266,
+  "gas": 160896,
   "revert": ""
  },
  {
-  "block": 3591,
+  "block": 3624,
   "role": "curator",
   "intent": "honest:commit:3",
-  "hash": "0xaa175bde45cf7c26ae8e4762f68c31c05ad39e40d34d8477c4135ecb4178d496",
+  "hash": "0x918e788fd052b8c58f3ad8ff9b33de47a02271ddb6e0f1dca2f47c3b41ae8c02",
   "status": 1,
-  "gas": 86845,
+  "gas": 88987,
   "revert": ""
  },
  {
-  "block": 3602,
+  "block": 3635,
   "role": "curator",
   "intent": "honest:execute:3",
-  "hash": "0xb2358e5883bc91c3de78d824340ad2c643e167e39a6a81c050985caa121356e2",
+  "hash": "0x93670f0fa56153f064b2b7ef5de3655d4fe6d5d65f76e34a9984b26e1f294a6b",
   "status": 1,
-  "gas": 647300,
+  "gas": 648918,
   "revert": ""
  },
  {
   "block": 3641,
   "role": "poker",
   "intent": "stay:sync:3640",
-  "hash": "0x5c453634fc49a7593f25e4209c0a26b0657ec7ac99b9faa70d2ea908907b0a00",
+  "hash": "0x50f1bb34aef38171099a878288d47a83eee4227177a22b13a69e0dd43dd2cc28",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1812,16 +1983,16 @@
   "block": 3641,
   "role": "poker",
   "intent": "scenario:sync:3640",
-  "hash": "0x0fda2dad680d40798fa67483390640ab9c7ff6c1e7be6550429ab2a11bd53164",
+  "hash": "0x9cbbf680e8b115fd00306d3e9d2a96344a7e361401629d50c14c1823cbe12758",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3681,
   "role": "poker",
   "intent": "stay:sync:3680",
-  "hash": "0x9c2d1943b2969c4cb09213fee71d545e9197021f0ab1e72b10eb4f4e059ad575",
+  "hash": "0xd0249e2ad570a81e184dbf2eb8e8723daa796f8c23bb08ff4af943632c510c6e",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1830,16 +2001,16 @@
   "block": 3681,
   "role": "poker",
   "intent": "scenario:sync:3680",
-  "hash": "0xbdf3a397e02c3b149af47d13a5918bca0cf9509460acd078f71254edb8447724",
+  "hash": "0xe7178a1a8c5553f20359f0cf6e9a86368be2bcaeb5c9f76c5511bf17881a441d",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3721,
   "role": "poker",
   "intent": "stay:sync:3720",
-  "hash": "0x465d1e63eedd413df7772186dfac73921493ae6ae99c2e28e8be680370b1b084",
+  "hash": "0x3673760e38f9dfa55de951b9c5d5a61c2e6f8177304e0b257d4ca740f4f1c2b3",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1848,16 +2019,16 @@
   "block": 3721,
   "role": "poker",
   "intent": "scenario:sync:3720",
-  "hash": "0xa026a09078ba09c19e2476e98c12a50aaab93e24a0d965f545cbc8fd82141345",
+  "hash": "0xe4dedaaebe3b6702d366051d53aa2a8ab36067647c01328c2e6a734abb69b909",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3761,
   "role": "poker",
   "intent": "stay:sync:3760",
-  "hash": "0xb74aad720a044a16b66a16bc570c89f0ebc87af332d9976997755d69ffabecb0",
+  "hash": "0xd84bca311830d72acaa4279be8ba8a3085c1010d10fc7568cb39d33cce60b226",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1866,43 +2037,52 @@
   "block": 3761,
   "role": "poker",
   "intent": "scenario:sync:3760",
-  "hash": "0x9df3be499818433108c720dcf05bbe8ad63f1d8eb044c5b2781aa11bd0fad359",
+  "hash": "0xed1882469bee2ddf8fa806d08f56f167ab82dd465101f48eaec3195fe7ccbd68",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 3767,
+  "block": 3800,
   "role": "poker",
-  "intent": "lazy:settle:1780387283",
-  "hash": "0xa42d62eacd16d32a556342a6e16bdb468e430295c663edeb9393bd0d043fd8b4",
+  "intent": "lazy:settle:1780387343",
+  "hash": "0xc49fe854f6cb4bc930b2fa4314536a3502329c3f1275e58fcd797a5862e55a57",
   "status": 1,
-  "gas": 181749,
+  "gas": 181737,
   "revert": ""
  },
  {
-  "block": 3767,
+  "block": 3800,
   "role": "poker",
-  "intent": "lazy:accrue:1780387283",
-  "hash": "0xb33b2936932e9b2aa2530cab07b7496f64ea9bb4afe2780b2abe3526993e8ba9",
+  "intent": "lazy:accrue:1780387343",
+  "hash": "0xe7d31060a899a51a993f2e18bb3c9a4b6f956b5af6758a8eb1a2ee404c9478f4",
   "status": 1,
-  "gas": 164139,
+  "gas": 171744,
   "revert": ""
  },
  {
-  "block": 3768,
+  "block": 3801,
   "role": "curator",
   "intent": "lazy:commit:6",
-  "hash": "0xffde201af93ddbb9f3a707c64d9074c64e84e2ff1d3b164d9b1050ebff49b94f",
+  "hash": "0xb34153aa03d2fdc1be5fbe67734bc2b391584d7667a63aff9f59460006164fd6",
   "status": 1,
-  "gas": 84045,
+  "gas": 86187,
+  "revert": ""
+ },
+ {
+  "block": 3801,
+  "role": "poker",
+  "intent": "lazy:sync:3800",
+  "hash": "0x9c85f03f96959f7a3e257bd3ef4532cfb89efd490967c4abeef4fab3420f021f",
+  "status": 1,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3801,
   "role": "poker",
   "intent": "stay:sync:3800",
-  "hash": "0x30316af6b37514dcd012a54470201da0cc4a4707e9667710f0134c9854978011",
+  "hash": "0xc31ba3fbaf17965c8b3fc609881b47f0e1a4f7f946eeb5d1654354029ae7ebf8",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1911,16 +2091,16 @@
   "block": 3801,
   "role": "poker",
   "intent": "scenario:sync:3800",
-  "hash": "0x5bcf31ac99b957fb0d62cf6073e3577a1c6156dca7510ee034d577bdb6599096",
+  "hash": "0xd19be0589298389f005999fc6ea1122a7c25247fe392cd8fb1afe9a606263798",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3841,
   "role": "poker",
   "intent": "stay:sync:3840",
-  "hash": "0xc5ecbe27eacd424e5808ed2eacd02e6f3e7f8fe4afe0aa886cdeb8e7f14dfa86",
+  "hash": "0xd66cbfd3a0ce957f01b8123350fd50381dca35463bc300472e532b203a1cb816",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1929,16 +2109,16 @@
   "block": 3841,
   "role": "poker",
   "intent": "scenario:sync:3840",
-  "hash": "0xedc55990fc84181996c133e33e9b5b7440318f25771f545a2fe6c82d7f46540d",
+  "hash": "0x6c1ebe35e38c1e871f4c4cc43ef9521ec259b3786282b3b6c462aa646a9f079d",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3881,
   "role": "poker",
   "intent": "stay:sync:3880",
-  "hash": "0xdbfab1c23fd7f83c36ac98e3d6f3feae6d329ef8e1a399d1d6ac5c95b436895d",
+  "hash": "0x75f56ca37abf4c628acecc6949cfb34fe060f5088709af2a8e690a9ecf72eeb6",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1947,16 +2127,16 @@
   "block": 3881,
   "role": "poker",
   "intent": "scenario:sync:3880",
-  "hash": "0x4eaa548d9ad04666cf69982c806aee29da3fd22c4582bca91c4d5dd4233a8359",
+  "hash": "0x4637cba8c90c5f2a365f69452f3a27a5281015a12c12c6c01ebefd461a0a2a27",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3921,
   "role": "poker",
   "intent": "stay:sync:3920",
-  "hash": "0xf1f52045ef0fbea4e8afb6730005415bfe4088b56d4fd0e956daf41cdedc5ef2",
+  "hash": "0x5bad092ff3558bdbdc40834e7f204c36ee9b1dc3f3e165a9d844ea6692ccf33f",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1965,16 +2145,16 @@
   "block": 3921,
   "role": "poker",
   "intent": "scenario:sync:3920",
-  "hash": "0x251602f075a247208c416df55072b3907ab830b472ff47f2a5fe1e84654868d2",
+  "hash": "0xad769ac0b78652f3a038f2e7eaa51452ec82219e8a1c8e33b0bed05a40743695",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 3961,
   "role": "poker",
   "intent": "stay:sync:3960",
-  "hash": "0x76fddf49956f51b96f2d4b2c5f115f7841a4fd2d8d7bd1de733111d36bb9061d",
+  "hash": "0xd28b0f15b4cabb8991156117bed43d105967a177a8b30a9935a0c3a4816d6f66",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -1983,25 +2163,16 @@
   "block": 3961,
   "role": "poker",
   "intent": "scenario:sync:3960",
-  "hash": "0xce4306ac135fea82787644e5a749115db3d966da92c93e7562b3216a53a3bb3b",
+  "hash": "0xbad51c9593f29d9162499cf0fb84467fcff26e09bf5d9e5576e33ac2a5c343b0",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 3999,
-  "role": "poker",
-  "intent": "lazy:lapse:6",
-  "hash": "0xa20df1ed4d545e0a74476ded6f5e3234d499f40a4787d2a3de4864c48ba49ee4",
-  "status": 1,
-  "gas": 136190,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4001,
   "role": "poker",
   "intent": "stay:sync:4000",
-  "hash": "0x2a50f565d6313e1b60e1b8b705c6243c591784959145e9346309313b8b7bc715",
+  "hash": "0x96424f7d18392b83d0b4c9b22a07692dd3aef561693a33ee0b75d8a191e7f269",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2010,16 +2181,25 @@
   "block": 4001,
   "role": "poker",
   "intent": "scenario:sync:4000",
-  "hash": "0x279a892c465b82742d6316cd9dd2dff3661ac4b57e0be721935441dc8eef89ec",
+  "hash": "0xb399efc72a24bcd383f8e71ee7bd482ff380269ebc067203512e7739ecd69e79",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 4032,
+  "role": "poker",
+  "intent": "lazy:lapse:6",
+  "hash": "0xa02df467a4053ec390bb9bb52dc03d33def33ec29a779fe550bcf25f19855ec3",
+  "status": 1,
+  "gas": 136323,
   "revert": ""
  },
  {
   "block": 4041,
   "role": "poker",
   "intent": "stay:sync:4040",
-  "hash": "0xa85e5fe1322389804c881eb15a0aed23891b7541abbd79db69d9934ed95243a4",
+  "hash": "0x9124004072a8c9b0f33735f72c3697d16f7a242294c655273882f33feb0e7599",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2028,16 +2208,16 @@
   "block": 4041,
   "role": "poker",
   "intent": "scenario:sync:4040",
-  "hash": "0x916a132f991788c2decd23899b2e50fece30fa1ee8d377134e6bcef47d21c2ac",
+  "hash": "0x9c90926ec66b2af36d3df721f4d1eb7bec1cdaba5ab11912d9ac73a1d1112f62",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4081,
   "role": "poker",
   "intent": "stay:sync:4080",
-  "hash": "0xe0808abf04262d59e4cfababdde624187bf7165e00357777af62677e61eb3a93",
+  "hash": "0x4cd2b061fd8ddf7b7650f7601318cfb8d29cfe3adbad7ca14261ae79f2e42c56",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2046,16 +2226,16 @@
   "block": 4081,
   "role": "poker",
   "intent": "scenario:sync:4080",
-  "hash": "0x6349187d25acc69531de768b069bb379fafb6b42391c651aeed68cd6f5cb3a02",
+  "hash": "0x504a573c85bc56b8e3660dc03740915b03084b47d42bb7f5e3290717392842f2",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4121,
   "role": "poker",
   "intent": "stay:sync:4120",
-  "hash": "0xe51b599dfae8fba8ce6fbe00c9b958eabef85ae18784e719a75049f3fbf0f3e4",
+  "hash": "0xc30abd366587ff16de9d85cd8db584afa916baeb0187ab00b908a3e3ae98d822",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2064,16 +2244,16 @@
   "block": 4121,
   "role": "poker",
   "intent": "scenario:sync:4120",
-  "hash": "0xecef142d5d594d091fdbb2952d48732df30d2c59cc70e132c32462c690a3446d",
+  "hash": "0x3517ffd4623c9e144693bf5278de9c761dc093ffa5bdcb932357a0ea260a5c1b",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4161,
   "role": "poker",
   "intent": "stay:sync:4160",
-  "hash": "0x56cf4469f649c8c026cf0928e00a916c7e9a1c1ad0e77558a5423f1ad5d78e0a",
+  "hash": "0xed32df1c1dd6123ca8355ee3a78c7285d2b6b2215cc85d6384254c3e34ecacfa",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2082,43 +2262,16 @@
   "block": 4161,
   "role": "poker",
   "intent": "scenario:sync:4160",
-  "hash": "0xf7ca385c80ec82aaf3c599b0acc86112b27bbda2d2b3c6c4c9ee6325697213ed",
+  "hash": "0xd3cfa2343fb4d63fed504a944535b6b52fb4be9e30bb67b1d2f062dba6a7bf02",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 4199,
-  "role": "poker",
-  "intent": "foresight:settle:1780437723",
-  "hash": "0x974ce9e8dd507560277cb030660029a5741cc4e5bb569fbed6bc1144dbab040b",
-  "status": 1,
-  "gas": 185024,
-  "revert": ""
- },
- {
-  "block": 4199,
-  "role": "poker",
-  "intent": "foresight:accrue:1780437723",
-  "hash": "0x35b3f87887545e7d80a90d65d8387e9063bae40b0633d0cb0c3ab42a20d7f042",
-  "status": 1,
-  "gas": 176931,
-  "revert": ""
- },
- {
-  "block": 4200,
-  "role": "curator",
-  "intent": "foresight:commit:8",
-  "hash": "0x6d96b3b6f3e545ff6ec3cdd77688dbba38d15d37637caaaab462380f95e1671a",
-  "status": 1,
-  "gas": 86845,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4201,
   "role": "poker",
   "intent": "stay:sync:4200",
-  "hash": "0xaf904f3cab68d49cf30c332439dc4b24b0fb996dc079d6e78cc77ac415988d43",
+  "hash": "0x00f08f2c81542aa1ff2d64b9fc7cd2edd3e47b2e53a0ca7f96cec9df1d2c21f2",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2127,43 +2280,43 @@
   "block": 4201,
   "role": "poker",
   "intent": "scenario:sync:4200",
-  "hash": "0x36af8b10ca0a9a50a8fdbadbb869a507d6b26e00f59679b95c512814da664da4",
+  "hash": "0x462a7139b90eb04e4bf89da0b20cf9036d76b3e265243d62ce1b23e29559946b",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 4210,
-  "role": "curator",
-  "intent": "foresight:execute:8",
-  "hash": "0x493ec396a7dfd134939b793a245722748410f10c30b77fd55ce255549f9251e5",
+  "block": 4232,
+  "role": "poker",
+  "intent": "foresight:settle:1780437783",
+  "hash": "0xa8896a4649b882e2e15781d58efd1c319ddf495c4a0364d4b8824074c74084fb",
   "status": 1,
-  "gas": 408956,
+  "gas": 185012,
+  "revert": ""
+ },
+ {
+  "block": 4232,
+  "role": "poker",
+  "intent": "foresight:accrue:1780437783",
+  "hash": "0xdae33f77c91d5675c07c17acfb6349aa2d6d6b8dbdc970cb3e730d4f3938286c",
+  "status": 1,
+  "gas": 192809,
   "revert": ""
  },
  {
   "block": 4233,
-  "role": "book",
-  "intent": "book:move:4232",
-  "hash": "0x3680bbf274f7dc07c24c37bba713fd05a6ed09a6059d8eb769fbb2c66976b433",
+  "role": "curator",
+  "intent": "foresight:commit:8",
+  "hash": "0x3f4cfccd59a2b67bee96a6a62e2f60ac928ba824c7c03085b80d1b6c063da56d",
   "status": 1,
-  "gas": 507811,
-  "revert": ""
- },
- {
-  "block": 4234,
-  "role": "book",
-  "intent": "book:sync:4233",
-  "hash": "0x1d359fbbdd9451717ba3c4fba1d28234c2762da1a66c158a3480b56e3342b959",
-  "status": 1,
-  "gas": 198222,
+  "gas": 88987,
   "revert": ""
  },
  {
   "block": 4241,
   "role": "poker",
   "intent": "stay:sync:4240",
-  "hash": "0xa5c98066c6efb597da7cc6e97bc51c6ca2daf3b626c6d195a815ef03879933c6",
+  "hash": "0x5ff50a3dda0d2e4ca8c6670397aa592aa8c646e7d9fb31fa08e78ad1d926ddf1",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2172,43 +2325,43 @@
   "block": 4241,
   "role": "poker",
   "intent": "scenario:sync:4240",
-  "hash": "0xa39d37f2e9f05051a8ef1a55b7826e045edf4825176aa3d714508e930e12424d",
+  "hash": "0x0ad24cf8e2a94d9aa7c75be96480b74c8e97c97815fe1e2e3b6f815ac1fddc14",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 4252,
-  "role": "poker",
-  "intent": "honest:settle:1780447185",
-  "hash": "0xe69c340bbea03a47f775592c9363b02ee5f03d70ad2de337b30ec51ce24e0741",
+  "block": 4243,
+  "role": "curator",
+  "intent": "foresight:execute:8",
+  "hash": "0x0a15425c2f0ab286fc888989e54e4b686643caad5083ad737d00ad94149bee44",
   "status": 1,
-  "gas": 190918,
+  "gas": 410248,
   "revert": ""
  },
  {
-  "block": 4252,
-  "role": "poker",
-  "intent": "honest:accrue:1780447185",
-  "hash": "0x4c5b452665b1b5aba4ea16a58d4b6bc67f6939818fab1eaf911c54117cb0308d",
+  "block": 4266,
+  "role": "book",
+  "intent": "book:move:4265",
+  "hash": "0x3680bbf274f7dc07c24c37bba713fd05a6ed09a6059d8eb769fbb2c66976b433",
   "status": 1,
-  "gas": 185391,
+  "gas": 507811,
   "revert": ""
  },
  {
-  "block": 4281,
-  "role": "poker",
-  "intent": "honest:sync:4280",
-  "hash": "0x8275d371412ec0cd34342561eed68291cea89f3aed21e67b38138515120b65de",
+  "block": 4267,
+  "role": "book",
+  "intent": "book:sync:4266",
+  "hash": "0x1d359fbbdd9451717ba3c4fba1d28234c2762da1a66c158a3480b56e3342b959",
   "status": 1,
-  "gas": 37869,
+  "gas": 198222,
   "revert": ""
  },
  {
   "block": 4281,
   "role": "poker",
   "intent": "stay:sync:4280",
-  "hash": "0xa1f4bf50a5e18473087c308b9123bd403ff433f213dac67a3e9b21a2d3362f17",
+  "hash": "0x0d22e76f466e9985ad58fdd8ff45529bef7cffc31376c79f6f50b23fa7ec15c9",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2217,16 +2370,34 @@
   "block": 4281,
   "role": "poker",
   "intent": "scenario:sync:4280",
-  "hash": "0x628254f04eada7c9fd910cb7a0c6c5ad14f3846b13d25703b38dd4c2667155e2",
+  "hash": "0xfa97a64382015ff9f19df42039d2ae953f9397a775b927ac2f54a163c123fb36",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 4285,
+  "role": "poker",
+  "intent": "honest:settle:1780447245",
+  "hash": "0x8202e1844a58218249c4b71940c3980aa7865f3ebf6d1dd0bd6ab20e71fca01f",
+  "status": 1,
+  "gas": 190918,
+  "revert": ""
+ },
+ {
+  "block": 4285,
+  "role": "poker",
+  "intent": "honest:accrue:1780447245",
+  "hash": "0x22a867c0bdb83457545f3a037ba0fbdf45adfad39c0e42907bcad9eb570ac28f",
+  "status": 1,
+  "gas": 201269,
   "revert": ""
  },
  {
   "block": 4321,
   "role": "poker",
   "intent": "honest:sync:4320",
-  "hash": "0x21092d96629e14d403f77c15fa2ea4e1f314b04d84dc98de70a57b94d535039a",
+  "hash": "0xa6412660e5fa479a3bcd0ab36fa3e5a8803cf62e84b985024db619bd4262cc65",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2235,7 +2406,7 @@
   "block": 4321,
   "role": "poker",
   "intent": "stay:sync:4320",
-  "hash": "0x846ac4753014287cb40cbf803ffb72abcc9207a5a527e37608ff92ea76e831a7",
+  "hash": "0x3cc2a7ce60f1346270c2a57dfce246d3dcd5906bddba8b2616444d0f1bfeab67",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2244,16 +2415,16 @@
   "block": 4321,
   "role": "poker",
   "intent": "scenario:sync:4320",
-  "hash": "0x82b1c7d9034003b1bb0506719c20303783ba87b96e41579427b1f05c6a240bbf",
+  "hash": "0x488ec2acb97e1d26b97a09fab77eb8c7ef03d32b0e2607c773c1b2c930f92059",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4361,
   "role": "poker",
   "intent": "honest:sync:4360",
-  "hash": "0xea1e69ca5c55a913c3f93d20d29aadcdb85ecd6ae172ca6c54cc85ab3f6d12fb",
+  "hash": "0x5e1af0af4c2aae5a4648631e92e23f1fb3666848ed78b8a8d61328255a30aa7d",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2262,7 +2433,7 @@
   "block": 4361,
   "role": "poker",
   "intent": "stay:sync:4360",
-  "hash": "0x9641d78155b6dd791b32d229baf46e4cb68d9aab0981efe988f9057d5b34fda1",
+  "hash": "0x9ff66a76282f2a6e59db6b4871ed7af73d812db3672b5237ea33d9ed6b0df382",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2271,16 +2442,16 @@
   "block": 4361,
   "role": "poker",
   "intent": "scenario:sync:4360",
-  "hash": "0x6cc42dfcb13db35fd442cfd8b69a925fec8bb7e043e36bf0a30d5144f8b87233",
+  "hash": "0xa1fe9d1b7c01e6240dac42affb47831384c024d7879fb2941587e4b29d8a6aec",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4401,
   "role": "poker",
   "intent": "honest:sync:4400",
-  "hash": "0xa8f775f7001dc2f86e8e224b3b5cd7c02c54e6dd60120eaaf85cc3217d16d117",
+  "hash": "0xfbfa41c0ae0bb3466a9698296439314e1bb82ace5a1433e41db18f96dd91be02",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2289,7 +2460,7 @@
   "block": 4401,
   "role": "poker",
   "intent": "stay:sync:4400",
-  "hash": "0x295f296f966f7a64541db05e2837e2c253d203a4af65ae3df2b9b2aae569f021",
+  "hash": "0xc9b7ab5ea1965db976c9a577cd3cc187c83a53e73d6d8da5c107d65e5dcec451",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2298,43 +2469,43 @@
   "block": 4401,
   "role": "poker",
   "intent": "scenario:sync:4400",
-  "hash": "0xe41f8446841e4b81f04d89650d14b0418aa3304ce8db2c2f8a8ff4a2f8dc832e",
+  "hash": "0x23ba493b5c52226078e37a24d172106a3975e93da9d2119b3d6b790ebe165968",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 4403,
+  "block": 4436,
   "role": "poker",
-  "intent": "lazy:settle:1780480621",
-  "hash": "0x699c05baba44715a8256bda65d8a06157ec23c69c34d0bc6be7e6503a1c670a2",
+  "intent": "lazy:settle:1780480681",
+  "hash": "0x98158f21a97fcfa778fd540a9435f5d0a97def52481fbba9dc389a844ee99222",
   "status": 1,
-  "gas": 177983,
+  "gas": 177971,
   "revert": ""
  },
  {
-  "block": 4403,
+  "block": 4436,
   "role": "poker",
-  "intent": "lazy:accrue:1780480621",
-  "hash": "0xd108fde1631f164ada050a3edc6c2a24d6dab51636225b80acf717bc68123028",
+  "intent": "lazy:accrue:1780480681",
+  "hash": "0xb9f04dac375e9bb9bcc5c0d59795fcd46eb69d4d52e341a619f8f249b283b22d",
   "status": 1,
-  "gas": 34546,
+  "gas": 34722,
   "revert": ""
  },
  {
-  "block": 4404,
+  "block": 4437,
   "role": "curator",
   "intent": "lazy:commit:7",
-  "hash": "0xdb1faa89c4ce0c691407d8c595144455521226ba20e437536b70aae80c9533c9",
+  "hash": "0x5c1df72e1e330a37e10be33100b46e5d6d6eec1889028a3d6d959aca0efaa656",
   "status": 1,
-  "gas": 84045,
+  "gas": 86187,
   "revert": ""
  },
  {
   "block": 4441,
   "role": "poker",
   "intent": "honest:sync:4440",
-  "hash": "0x7d33b4f16bd82ceada52f2fc4a1b4bd735dc3376589600c52be89e20690efffa",
+  "hash": "0xac6647fdc500f8daf0883fabf670d9c116daa32b5aa5cf1b12d9a1d40ceb5075",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2343,7 +2514,7 @@
   "block": 4441,
   "role": "poker",
   "intent": "stay:sync:4440",
-  "hash": "0x363cf4c252b11cc5a3e7b69321c54e72154b7bd332c33bc6b0a20b3ac3b47504",
+  "hash": "0x82befc66cb637257cb55fb34a50fb341b4ce2b61183e906afea6601930ffc721",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2352,16 +2523,16 @@
   "block": 4441,
   "role": "poker",
   "intent": "scenario:sync:4440",
-  "hash": "0x55fc5913500a76f57cdcddc767c1b29bc092ecfcefef0cfed899928775d176b0",
+  "hash": "0x94f30cf0a2df49cc75e56ad02f3f3efad0b8fcf098bed7839cf3c2f014d9e734",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4481,
   "role": "poker",
   "intent": "honest:sync:4480",
-  "hash": "0xf348afe1cafec3bb5b98e7ccef9dd8b0883dc0b7adce0c824e7d269e8ac975a8",
+  "hash": "0xf0674b288c8909f70d49cb7db06ade8b02ec2e7b68a60f0ff8efe93769817caf",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2370,7 +2541,7 @@
   "block": 4481,
   "role": "poker",
   "intent": "stay:sync:4480",
-  "hash": "0xb9fbf51df551b30738f018b6e5762e053e895414ba703fa0eee76a17779be2ec",
+  "hash": "0xa26d71c32ac15c78e9cfd21889e81230075db952b65328ad837d7edc3d05e2c3",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2379,16 +2550,16 @@
   "block": 4481,
   "role": "poker",
   "intent": "scenario:sync:4480",
-  "hash": "0x252a49374cb73d6be8a0c0f30d6f9787460871ea2c45fa7579eddbb032c9d450",
+  "hash": "0xe4e5bdbbffb10fe66c0c24f8a94c8a4b478f1a0484806301b06b3d6ff60ef118",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4521,
   "role": "poker",
   "intent": "honest:sync:4520",
-  "hash": "0x73bb0ef081e6bcc4656abe8c0bcf92fa3b03b46b4be02a9df1fd635701e2b660",
+  "hash": "0x053c9b6dbceb457988948386fabec51885d952077a288eb39db9af980aeb277b",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2397,7 +2568,7 @@
   "block": 4521,
   "role": "poker",
   "intent": "stay:sync:4520",
-  "hash": "0xbf261eefbb6d283e9a82e8c12b6af82c83e5dc26ef16b49752f086a0068592f4",
+  "hash": "0x7f3911a8b0eb5331a8d192ef5fda84775633076421ecfff7b885f2b4fd63529c",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2406,16 +2577,16 @@
   "block": 4521,
   "role": "poker",
   "intent": "scenario:sync:4520",
-  "hash": "0xd266e6e492681fa3bd66230e3ab6e6cc52b61cc36c26b939c2403ef1b9e52e76",
+  "hash": "0x945d7cbfd86d0a075b3031c4b3838ce2fd2453b78b88777e87ec4be5840840c0",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4561,
   "role": "poker",
   "intent": "honest:sync:4560",
-  "hash": "0xb764da9d27c6b4544013b6fc27834acc0a1eadbe16bc776f3e563b7bfc20f691",
+  "hash": "0x61d9f80d572869d4a6a272d0c532a26d7dd8a9d4c46978b4e70dbf60f9d4dc04",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2424,7 +2595,7 @@
   "block": 4561,
   "role": "poker",
   "intent": "stay:sync:4560",
-  "hash": "0x831a98d41b958e762dd5b8a7fd7207d422b9e391fe52a4db3eb0579ea1f750d4",
+  "hash": "0x34ebcdc2fcf7c6406034c2310d47cdda7e5d5bb4e3b785e961d1988f7e1a9673",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2433,16 +2604,16 @@
   "block": 4561,
   "role": "poker",
   "intent": "scenario:sync:4560",
-  "hash": "0x2c085903748ccd96007abbc801563d45b016b29b153f313c91400b205f04f6f2",
+  "hash": "0x17e582f6c83beaa32de7a8a8d650d037cf54953ced05dcf7d8de1fb2113685db",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4601,
   "role": "poker",
   "intent": "honest:sync:4600",
-  "hash": "0x33b89b13b55e136e54811f7bd155f931d8dbed71aa5fbc861581e4b459e8a944",
+  "hash": "0xc8c3635024c0cd2689d3062c0b0a87ca3055c184ff0ea4f715cc8605c41bea86",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2451,7 +2622,7 @@
   "block": 4601,
   "role": "poker",
   "intent": "stay:sync:4600",
-  "hash": "0x8c3acb1edef17f6557202d86c05408c045ac4b3a7765008751902f7d5a78174b",
+  "hash": "0x7d299a8087862a43f7f940b06d0c9df269a24f9ec5de7a329e2a2174e3a29cdf",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2460,25 +2631,16 @@
   "block": 4601,
   "role": "poker",
   "intent": "scenario:sync:4600",
-  "hash": "0x807e6ff56b1f44594f49b15bf67985e728bb0929bc57a6253c304815dea83723",
+  "hash": "0x1f5a6166ee164efc9cdba8a284272734dcabba0569a674d474b2ef14aef6bd85",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 4635,
-  "role": "poker",
-  "intent": "lazy:lapse:7",
-  "hash": "0xf5d6ebbf4e96cea7ede223e32f4fcf204be1612ac3c2f9ebfa1997367b651715",
-  "status": 1,
-  "gas": 136142,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4641,
   "role": "poker",
   "intent": "honest:sync:4640",
-  "hash": "0xad433c801e9a261696e5b5acc6c1e868424fe372c2faec58f08f6443ee510846",
+  "hash": "0x5737c7916ca593cc9953e8abe304e9889c11a47a8f508c526f6828a2195d2c67",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2487,7 +2649,7 @@
   "block": 4641,
   "role": "poker",
   "intent": "stay:sync:4640",
-  "hash": "0x8514787ae7c48d071975a0a9bf58ea5257d32d28dde2f23bad6340fcadd40b5d",
+  "hash": "0xbbd1fcd857f7745a0679440dcb87d46525699f85c4d373e895fa135ad291a6a4",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2496,16 +2658,25 @@
   "block": 4641,
   "role": "poker",
   "intent": "scenario:sync:4640",
-  "hash": "0x19ecf2079f4e0def129817bc016bb0a712a845a9ad95aded5b3fe10df9fe702e",
+  "hash": "0x4ec64d04bb4db525a31c1f52171d83dd2d76c297663cb2c5db9e154c9188a534",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 4668,
+  "role": "poker",
+  "intent": "lazy:lapse:7",
+  "hash": "0x49d7bffea04efd8a1655d4d0cf0c9553203934f297fd164b980246446ba125c4",
+  "status": 1,
+  "gas": 136275,
   "revert": ""
  },
  {
   "block": 4681,
   "role": "poker",
   "intent": "honest:sync:4680",
-  "hash": "0xc374fb6572b65e4444fa06d45d320def1bb6f1ac51ac4fd29492aa37df534250",
+  "hash": "0xa2d01eadcca6e1a87ab179c9fdab4fc4fe1f66b0ab3613b15b85b4af542f1d16",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2514,7 +2685,7 @@
   "block": 4681,
   "role": "poker",
   "intent": "stay:sync:4680",
-  "hash": "0x08498b13aaa92a80081479bcd7d76a9fa2c161e22401405bf613b97f32cd16d6",
+  "hash": "0x88c9d15259387297cd0b506b461433b79ea7d9d2b2f11d7ed8be7fcdfe18c719",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2523,16 +2694,16 @@
   "block": 4681,
   "role": "poker",
   "intent": "scenario:sync:4680",
-  "hash": "0x2c392679355ecbedd9973536f645b09cb6dc4095f4100455773f509bddf099c9",
+  "hash": "0x55c6bc0bd7ada0a17f50c7b6206b07a0809037cb186cc199953154d34d0c45de",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4721,
   "role": "poker",
   "intent": "honest:sync:4720",
-  "hash": "0xa2d15f5a4acbe4e65e53fcffdf7e1bb536c6ea65b4ffa885823e71004efe033a",
+  "hash": "0xd6b4ba493f5f8d2750fcfbf61af388ce1389c7f7541d0c737f1c1e3e46ab52e7",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2541,7 +2712,7 @@
   "block": 4721,
   "role": "poker",
   "intent": "stay:sync:4720",
-  "hash": "0x717b7e49bbc65743753d9910349e8fddf7fe1e8f232d36027edaca43d16dbb42",
+  "hash": "0x48e1807dd0f401ff6f906a5c1c4e2b8edfe800352c6fcc7cd36b037c27d75b6b",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2550,16 +2721,16 @@
   "block": 4721,
   "role": "poker",
   "intent": "scenario:sync:4720",
-  "hash": "0xc8873234c70eec97116b28fef4293cf704b14c96ae61f48740191334df9dfbd7",
+  "hash": "0xe2ec40e77116ead9770d575bcaeffbdd6f67f4b3b5a29f0bb04748324bb9c59f",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4761,
   "role": "poker",
   "intent": "honest:sync:4760",
-  "hash": "0xe08f29467af8642502552699471a10529c6601b78d02001d6e7462dcf74e9fce",
+  "hash": "0xaa746b0088751aa4fe69d1bf6933a1c702d9bd13fdb288b0774852d780383c87",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2568,7 +2739,7 @@
   "block": 4761,
   "role": "poker",
   "intent": "stay:sync:4760",
-  "hash": "0x0382d192684bc98a9474bf32fc9f31364b372e6074632f03a11c318d2b80e76b",
+  "hash": "0x6fe9e1d06f217acd57cf9a5fd02d70a1b0ae1ecd045cc34e9a2e7ba888944c3e",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2577,16 +2748,16 @@
   "block": 4761,
   "role": "poker",
   "intent": "scenario:sync:4760",
-  "hash": "0xd7b1b1660fbcee1b2c385cb22acb17b04281c2563627c9c3795b9918cb4d9f37",
+  "hash": "0x7599ea4a59e5b5fd274700279e70b84802f8cfe3be4d145c4f060326069e79bf",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4801,
   "role": "poker",
   "intent": "honest:sync:4800",
-  "hash": "0xce9b3a35a1945b2da43f7391f849bf5887b13c0a46942e05ccfbc926050404fe",
+  "hash": "0x2e8329d515b5774cb1a49742597829c2befb2cfeefa4e83d7f4fec63cc2c9f5e",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2595,7 +2766,7 @@
   "block": 4801,
   "role": "poker",
   "intent": "stay:sync:4800",
-  "hash": "0x8f116c88169ac62fedc3a2c46173b9ce7097f3fdc1614b134cb80a83c9865f81",
+  "hash": "0xae7af429dc8481c4d80009f2c98450fd0f4e6febb258d9d88539664e6dc07673",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2604,61 +2775,25 @@
   "block": 4801,
   "role": "poker",
   "intent": "scenario:sync:4800",
-  "hash": "0x428c6af4e16bbf950b87d399e103125324d185d39435e1d23aee972ae9c2a16c",
+  "hash": "0x0e9ce5de642d631db97e331f7498596f2ca0ce9f7bb8d041dac2c0e28c97390d",
+  "status": 1,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 4841,
+  "role": "poker",
+  "intent": "honest:sync:4840",
+  "hash": "0x1a11103a19bcb6c04fccd3736e75bfa37c0a5cd0c73e00d77ce5972378cb144d",
   "status": 1,
   "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 4820,
-  "role": "poker",
-  "intent": "foresight:settle:1780524723",
-  "hash": "0x3b09465fe0c7ab5bbc4b8afa1c0f4c736a05936e596a625f4e01e88df2fc9e59",
-  "status": 1,
-  "gas": 182060,
-  "revert": ""
- },
- {
-  "block": 4820,
-  "role": "poker",
-  "intent": "foresight:accrue:1780524723",
-  "hash": "0xd5883619854d7bc813949f7de25f362747097d4160614794ef9958cc8abbe7b1",
-  "status": 1,
-  "gas": 180982,
-  "revert": ""
- },
- {
-  "block": 4821,
-  "role": "curator",
-  "intent": "foresight:commit:9",
-  "hash": "0xa5a10344766c310db838f74258008a2e2e638b7a81afa69af1871429ac213785",
-  "status": 1,
-  "gas": 86833,
-  "revert": ""
- },
- {
-  "block": 4831,
-  "role": "curator",
-  "intent": "foresight:execute:9",
-  "hash": "0xd49a8708c585fdb3ac6aaaae0153ee15a321e98997e2082067c1d1e93f71b39d",
-  "status": 1,
-  "gas": 606669,
-  "revert": ""
- },
- {
-  "block": 4833,
-  "role": "curator",
-  "intent": "honest:commit:4",
-  "hash": "0x7d8d1f25bce063f1a42cb0aec14cfde2de2f26faaf23847f2b1669583244bf62",
-  "status": 1,
-  "gas": 86845,
   "revert": ""
  },
  {
   "block": 4841,
   "role": "poker",
   "intent": "stay:sync:4840",
-  "hash": "0x89323fd0a6964edbd6d54f44891c6d6aaef39fccdee8fb62ca5cb2bf21ab3041",
+  "hash": "0xc44ff1c40727ff58cf9cb18905512fa865426746d46c7d6abc2c7b6feddc2a32",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2667,34 +2802,70 @@
   "block": 4841,
   "role": "poker",
   "intent": "scenario:sync:4840",
-  "hash": "0x6f089a137d18603f1339302d4f894e71c0240d3b33a55e81837d123ea56cfb83",
+  "hash": "0x93a56cefa4c2f8693c9ca7213a1e05efb6f011145eaeee690540a9845ec3f6db",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 4844,
-  "role": "curator",
-  "intent": "honest:execute:4",
-  "hash": "0xd250effe33bd2a280078bdcef19fbb6239afb4770a14a8678ac6be440821a8c2",
+  "block": 4853,
+  "role": "poker",
+  "intent": "foresight:settle:1780524783",
+  "hash": "0x1f652684a905571ee24a912f621a26e581da89945cd01c74cc1765a4768e1e32",
   "status": 1,
-  "gas": 702244,
+  "gas": 182048,
+  "revert": ""
+ },
+ {
+  "block": 4853,
+  "role": "poker",
+  "intent": "foresight:accrue:1780524783",
+  "hash": "0xff6a0b42068676b9e1dda55a0f2f8c2a234954d22bb921b8055c9b661a6e5255",
+  "status": 1,
+  "gas": 196860,
+  "revert": ""
+ },
+ {
+  "block": 4854,
+  "role": "curator",
+  "intent": "foresight:commit:9",
+  "hash": "0xf2d05dac5fd3629c9a33de94eb6cb0382c8a7dca7b423f1834b0eefa3eb6ea55",
+  "status": 1,
+  "gas": 88975,
   "revert": ""
  },
  {
   "block": 4864,
-  "role": "book",
-  "intent": "book:settle:1780529750",
-  "hash": "0xb45531e8aca5ee9abf1c36389185836e38529c4d9f95153ae7ed344e2f06aeb3",
+  "role": "curator",
+  "intent": "foresight:execute:9",
+  "hash": "0x7d1f5cbded99801e575423a3111212ab084482793c223fe1c892e11e53f92fd3",
   "status": 1,
-  "gas": 188926,
+  "gas": 608305,
+  "revert": ""
+ },
+ {
+  "block": 4866,
+  "role": "curator",
+  "intent": "honest:commit:4",
+  "hash": "0x2244e62c70a9e1e6c4de5acba09244f13c4151d2a30fe433ec92ea82fdb3f0f7",
+  "status": 1,
+  "gas": 88987,
+  "revert": ""
+ },
+ {
+  "block": 4877,
+  "role": "curator",
+  "intent": "honest:execute:4",
+  "hash": "0x4f989c3ae40a6980623f74fb3b168f70b892f15277c40b37e12e86104ce0bfbd",
+  "status": 1,
+  "gas": 703862,
   "revert": ""
  },
  {
   "block": 4881,
   "role": "poker",
   "intent": "stay:sync:4880",
-  "hash": "0xc82659663c94ba5bd022515005eb640a19b5afaf83dca14e895a840110cee521",
+  "hash": "0xeea2cd9701c3c7abfa46820533d8124255bd3d3d305d2a0d4ddd65a0c64b6a31",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2703,16 +2874,25 @@
   "block": 4881,
   "role": "poker",
   "intent": "scenario:sync:4880",
-  "hash": "0x00e222a37769cf974463938790ada2f0eb900f5f3887741db106e6dec3cfe666",
+  "hash": "0x9cea6b39bb38c3a9e0bdcfd0013f49ba488035c875bec2b6e018e594630ac200",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 4897,
+  "role": "book",
+  "intent": "book:settle:1780529810",
+  "hash": "0xb45531e8aca5ee9abf1c36389185836e38529c4d9f95153ae7ed344e2f06aeb3",
+  "status": 1,
+  "gas": 188926,
   "revert": ""
  },
  {
   "block": 4921,
   "role": "poker",
   "intent": "stay:sync:4920",
-  "hash": "0x6214c2f7f2d37e4ef366919b630e7bdda46fa5a8d25feb9566f973f254a31243",
+  "hash": "0xdb90ef3743f430e9931241c4bbd799e6453340f8a81151dcabfc744e48c92a0e",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2721,16 +2901,16 @@
   "block": 4921,
   "role": "poker",
   "intent": "scenario:sync:4920",
-  "hash": "0xee1529d64dcbc263ca999207220c8e748afd39ec55475b5af37e88cd8d65d8ce",
+  "hash": "0x1a7cb75800d137e2e46d6c499eb457f4149a68b83f32d63c4999e33b5c1f12a2",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 4961,
   "role": "poker",
   "intent": "stay:sync:4960",
-  "hash": "0x70b8c658c7c2735148466d8dc73abe64614a695427e6428b8eeb46e5c68e8f2e",
+  "hash": "0x033eae7688c53d11f090f2c99cb2184649c0ba71c9a38fc225e5f0faf29ff596",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2739,16 +2919,16 @@
   "block": 4961,
   "role": "poker",
   "intent": "scenario:sync:4960",
-  "hash": "0x656e7b7d243f0b0a181dcf7cf214c8ec2ced8b6a6d611d12335b556aa1f8567c",
+  "hash": "0x8cfb5ec57243593a28e4464716a737da0fe9d354a44e271975c5b71b62249e27",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5001,
   "role": "poker",
   "intent": "stay:sync:5000",
-  "hash": "0x643707aa51b9c536b0fb61164e9d47955a9646f8f1a2adfd5aa0f7927ae5ec64",
+  "hash": "0x4d92dab2d91d3af880a7c47a36d117e540b224cd98c11dfd52063ca2a2462e07",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2757,16 +2937,16 @@
   "block": 5001,
   "role": "poker",
   "intent": "scenario:sync:5000",
-  "hash": "0xa9332b93737b162b5f5ff774e1989a6e10555e2c11bf8dab74259b9234df04dd",
+  "hash": "0x7fea2a046d44cc661b3b859647ea162f1542c2e3e734395963d68d8b390028ed",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5041,
   "role": "poker",
   "intent": "stay:sync:5040",
-  "hash": "0x247b4292e25625bd5e765adcce3ca53f3c17ae0eff903f729da6dc0916ac64e0",
+  "hash": "0x1bb3ae74d0ae41ef43a656a5c6336beb27a1224c4e4d2859d58397b2af12e686",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2775,43 +2955,16 @@
   "block": 5041,
   "role": "poker",
   "intent": "scenario:sync:5040",
-  "hash": "0xfb3a4db8b8c12de993906bbb2a3e5f223dc63076ad4062f890aaa8c2cdf8011e",
+  "hash": "0x7ee2c150831ab0a234cf12e2af285b878cf363a6e1e157ae494ef55743c4c054",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 5072,
-  "role": "poker",
-  "intent": "lazy:settle:1780574177",
-  "hash": "0xb3620f75a32a135ab372c865830f66af469e75f064c74138d8597a8cab4fb4ca",
-  "status": 1,
-  "gas": 177983,
-  "revert": ""
- },
- {
-  "block": 5072,
-  "role": "poker",
-  "intent": "lazy:accrue:1780574177",
-  "hash": "0x46ba26c32f0aad36f9a7c2c167cbf9d916560e429363bbeeb5f078df74f91b8d",
-  "status": 1,
-  "gas": 34546,
-  "revert": ""
- },
- {
-  "block": 5073,
-  "role": "curator",
-  "intent": "lazy:commit:8",
-  "hash": "0x14d5a2a1f512e3946379118a276102810b85490a0c5119c9d8c3673f34efd85e",
-  "status": 1,
-  "gas": 84045,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5081,
   "role": "poker",
   "intent": "stay:sync:5080",
-  "hash": "0x126fae864fa28cf25eb292c96dc6466469b571acaf2374056ef2993e95387c96",
+  "hash": "0xca2db72e8d4e242edb5f5a6136acf5ef6877094676faaa18dd45eae450522672",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2820,16 +2973,43 @@
   "block": 5081,
   "role": "poker",
   "intent": "scenario:sync:5080",
-  "hash": "0x81ac192e3897031188f7080c7ee71fb2e8d0343d71195f3ae4bc695b9367e111",
+  "hash": "0xe4f442c3ccb41ce0de747eecfc23e04f80dae134ead794f43508013b0983acfb",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 5105,
+  "role": "poker",
+  "intent": "lazy:settle:1780574237",
+  "hash": "0x96112668d1a78ed5f96456571ad73fde6c05e7b1eae9b0c972966a1f7e691e8d",
+  "status": 1,
+  "gas": 177971,
+  "revert": ""
+ },
+ {
+  "block": 5105,
+  "role": "poker",
+  "intent": "lazy:accrue:1780574237",
+  "hash": "0xd9dd8ca3ddae2e70be1cda8c23607a9a556e8dcbbea1588a95e13c9a920d4985",
+  "status": 1,
+  "gas": 34722,
+  "revert": ""
+ },
+ {
+  "block": 5106,
+  "role": "curator",
+  "intent": "lazy:commit:8",
+  "hash": "0x989c061884d55e8fb6543381f08d8c39dadf210b1f83d3352f709f251005fa06",
+  "status": 1,
+  "gas": 86187,
   "revert": ""
  },
  {
   "block": 5121,
   "role": "poker",
   "intent": "stay:sync:5120",
-  "hash": "0x6f355d6fbb6710c8bba85436d9ec383d5c80e68a4724b7ac4b5314989de993ba",
+  "hash": "0x5a39be85082f15c23480dd7c82eed220c97d586f86f2317b4e65fe78bfeac86c",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2838,16 +3018,16 @@
   "block": 5121,
   "role": "poker",
   "intent": "scenario:sync:5120",
-  "hash": "0x2a34ac37702cd1a10bf036669007d196426c42015c5507432a416af7a04a7fb9",
+  "hash": "0xba0c70f342b8c12cffd22b6b7797221616f13055a45a6c79b7a4278aa6ce3d9b",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5161,
   "role": "poker",
   "intent": "stay:sync:5160",
-  "hash": "0x3be89bbde916fa200c8b93213ce099517efbbb389655a265deb01f1ab15a2f76",
+  "hash": "0x0b099741ce083fc141340370f554b6ae8d9bb4835757a30c228169cdbe751b41",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2856,16 +3036,16 @@
   "block": 5161,
   "role": "poker",
   "intent": "scenario:sync:5160",
-  "hash": "0xfe94374ff7ef3963f66362fc4888e82f180d591a256636843f81873af492d9d7",
+  "hash": "0xab1775940ce7dd86b1a3c9ea46b06160adac0074a013aca3fdebba116112f030",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5201,
   "role": "poker",
   "intent": "stay:sync:5200",
-  "hash": "0x0235d3abd3de2f4235123af93b44d79e970b0fce519d292ba56ff5a91200ceca",
+  "hash": "0x0b92411bf5048c24a7518968109751e64ff190bd020efe4a3ddae3ea7a030045",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2874,16 +3054,16 @@
   "block": 5201,
   "role": "poker",
   "intent": "scenario:sync:5200",
-  "hash": "0x18ff5b4205856e76f373ab553a0207ef4ab69d77db259cd5e4c8e41c8143b6ee",
+  "hash": "0x28b50a7ca4043c66aad62b8259bd07909c7938bb858acce28b4766bfc3571b19",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5241,
   "role": "poker",
   "intent": "stay:sync:5240",
-  "hash": "0x2640a226f00aee4e503dd2a16ebc921bb9f919a6c2c53a6d6dfbb7a667365bd1",
+  "hash": "0x0013f96321d6c81609f87ccc3f7ef565cac033f4b39a507b3f360947a6db1fe5",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2892,16 +3072,16 @@
   "block": 5241,
   "role": "poker",
   "intent": "scenario:sync:5240",
-  "hash": "0x3e9451333564bcb00b00a89e8190856df7e7aea0683f4266767992cb82a9b204",
+  "hash": "0x47d096b09613df616e0254acf0163853cbb9d421076e426d0f0671e36aa99330",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5281,
   "role": "poker",
   "intent": "stay:sync:5280",
-  "hash": "0x602247cb2f97d9d1680c4ede5407e84d2201c3ff607378aca9fe0311052fa406",
+  "hash": "0xcecb1065c1622a67e9aab268dbb1a35eec4ab39930d28828eddb163d34b07dc6",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2910,25 +3090,16 @@
   "block": 5281,
   "role": "poker",
   "intent": "scenario:sync:5280",
-  "hash": "0x89022deec8f48add8a5942ffb430c96d783d7036643d2fc21d8c60ffefe0b807",
+  "hash": "0x6ec30aa827dc0883e6b7f693aee7c889cd5051d8048866df481aa483c809da09",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 5304,
-  "role": "poker",
-  "intent": "lazy:lapse:8",
-  "hash": "0x40abd1459c30f3e6be75cb34b5251de7061df2ea3cfcb1c5fec68b34a2786fc2",
-  "status": 1,
-  "gas": 47617,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5321,
   "role": "poker",
   "intent": "stay:sync:5320",
-  "hash": "0xb6d74912912a98f979c6d5abfc1834e566d142d8cbd9313e4641db9309ced70c",
+  "hash": "0xc13fdc4b9a01df580f92560e2fd98ec09ebe2d03f772a12f2c80503fbda52add",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2937,16 +3108,25 @@
   "block": 5321,
   "role": "poker",
   "intent": "scenario:sync:5320",
-  "hash": "0x6e3c731657702ab42c7050033b95b2d2d832cfba0f0ce633985b53aab747a421",
+  "hash": "0x6e8379a33dc58f14f29b8aa73b1711f311305a0df4d61c271a6d14f0eb0e9100",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 5337,
+  "role": "poker",
+  "intent": "lazy:lapse:8",
+  "hash": "0xeb4fd2331fb96873e3ebdf4c7aed60b87b15356b747a069bd1406d3337901c6a",
+  "status": 1,
+  "gas": 47750,
   "revert": ""
  },
  {
   "block": 5361,
   "role": "poker",
   "intent": "stay:sync:5360",
-  "hash": "0x89acea0598edded47d9a14150ace482eea63c5562458e967f60bb539ca3fd79b",
+  "hash": "0x7311272d8502613c6d478dd521e08b54a577e2da2b905bededc59fad120804bc",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2955,16 +3135,16 @@
   "block": 5361,
   "role": "poker",
   "intent": "scenario:sync:5360",
-  "hash": "0x43f656a298caa0637646ec6ae4471de2edeb38b9fffe5618b0d0487d882e3160",
+  "hash": "0x8ef0706cd2d5fbcc3a8dca9767e43b54a32b4ef5d980286b0ef81ec818703153",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5401,
   "role": "poker",
   "intent": "stay:sync:5400",
-  "hash": "0xf77eaa23f9babd00c67cfc7e7f49706827386c91ebe2e35e8cb94e183252a683",
+  "hash": "0x60aa2f7d764810864aa740e93b5a0cea21af2b7b1d65487744b8fe8bc1890f56",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2973,16 +3153,16 @@
   "block": 5401,
   "role": "poker",
   "intent": "scenario:sync:5400",
-  "hash": "0x8c0975a6a38bf52e2a21cabdbc1f8e9e726044d8d47532cdd5f6ad08985e324c",
+  "hash": "0x16768d82a1b5bd392c297ce626fce83bc970a972ad0b5f0c8719372267108fb7",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5441,
   "role": "poker",
   "intent": "stay:sync:5440",
-  "hash": "0xf999714dd718e7a51bebbb8cfb73b5eac683d25c27d9eb200ef72f3d18e4c2bd",
+  "hash": "0x535c0d1fa7e07c5898529df1494da3f389bca7af65a301fc563a2d0fe76ed5bb",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -2991,70 +3171,16 @@
   "block": 5441,
   "role": "poker",
   "intent": "scenario:sync:5440",
-  "hash": "0x821ec28f7866db6322c8a495e7afa82c13d32be345e30a0ee64f3d7bc6e29f38",
+  "hash": "0x95026938da6db67c46b11ed06259e03e9c3715adf35bde29b4a1582cb8958b50",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 5470,
-  "role": "poker",
-  "intent": "foresight:settle:1780611681",
-  "hash": "0x510309dee2d9bbf7cd082e15a3e075c23b6f677230272c18190458529118fad4",
-  "status": 1,
-  "gas": 199833,
-  "revert": ""
- },
- {
-  "block": 5470,
-  "role": "poker",
-  "intent": "foresight:accrue:1780611681",
-  "hash": "0x7d881f614dc82b993d5657b6b20e2619ed0276fc49ac52037ea612df3b821286",
-  "status": 1,
-  "gas": 52179,
-  "revert": ""
- },
- {
-  "block": 5473,
-  "role": "poker",
-  "intent": "honest:settle:1780612157",
-  "hash": "0x9bb27f6b788f1e9c5ae644c00509b2cb7a9c9746d78c31960fb748f750717926",
-  "status": 1,
-  "gas": 188667,
-  "revert": ""
- },
- {
-  "block": 5473,
-  "role": "poker",
-  "intent": "honest:accrue:1780612157",
-  "hash": "0x7de79eb693fd9beeff7b7fa9c880659c53dfb9cce437a0141a96286c01ca1ed9",
-  "status": 1,
-  "gas": 185391,
-  "revert": ""
- },
- {
-  "block": 5474,
-  "role": "curator",
-  "intent": "foresight:commit:10",
-  "hash": "0xe480c84c8528a99240ed46156528a3bbb31f7906d9916f4200dd9a5ee33f7772",
-  "status": 1,
-  "gas": 84045,
-  "revert": ""
- },
- {
-  "block": 5481,
-  "role": "poker",
-  "intent": "honest:sync:5480",
-  "hash": "0xd402301b523cf62c8b2311b86a44f67c756f0bcd807fd06e6718bee48f121528",
-  "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5481,
   "role": "poker",
   "intent": "stay:sync:5480",
-  "hash": "0x68492d4d1fd8f5b1efebbf525996aa131febe4c6afaf548ab57a1dac50b9569c",
+  "hash": "0x5b21404f2df025c362f7687ec36a6f6c40a314e4f7d0aa0d8042480f60a142e9",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3063,43 +3189,70 @@
   "block": 5481,
   "role": "poker",
   "intent": "scenario:sync:5480",
-  "hash": "0x674a55e9a01ad92169311337c133b93ed2233606a5b81d34fd0f9a8ec7d947df",
+  "hash": "0x30c8bb153f55d7c83b659e517c45aedea33c470eee5aec2a9c6afd9613f29401",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 5484,
+  "block": 5503,
+  "role": "poker",
+  "intent": "foresight:settle:1780611741",
+  "hash": "0x2a6b9302021d34f9eb3a33a4bee47db54fe343aed6147bf05f89d36b50ac3f0e",
+  "status": 1,
+  "gas": 199821,
+  "revert": ""
+ },
+ {
+  "block": 5503,
+  "role": "poker",
+  "intent": "foresight:accrue:1780611741",
+  "hash": "0x5485c85edbb4c8f3227f7cf4e03049ac51e06cae9dcd37931a3a818b8b53ec9c",
+  "status": 1,
+  "gas": 62562,
+  "revert": ""
+ },
+ {
+  "block": 5506,
+  "role": "poker",
+  "intent": "honest:settle:1780612217",
+  "hash": "0xefd40681a5e57b71aa496b683cd94aa9955170a7d3d6a77bf237de335177fb8f",
+  "status": 1,
+  "gas": 188667,
+  "revert": ""
+ },
+ {
+  "block": 5506,
+  "role": "poker",
+  "intent": "honest:accrue:1780612217",
+  "hash": "0x305589317705b6048d8d58201dee77b9cfca6060f3095e48321fed8848f6281c",
+  "status": 1,
+  "gas": 201269,
+  "revert": ""
+ },
+ {
+  "block": 5507,
+  "role": "curator",
+  "intent": "foresight:commit:10",
+  "hash": "0x1fdcfd1fa0828daf9e615d928b19e8a397b6d145d793d7a5cfb304b77ad0809e",
+  "status": 1,
+  "gas": 86187,
+  "revert": ""
+ },
+ {
+  "block": 5517,
   "role": "curator",
   "intent": "foresight:execute:10",
-  "hash": "0x848221fe42beed435936a3d625d058a72c4111779cb159256b107ab1c174d2e9",
+  "hash": "0x311846386bdef68d5172c26afe492a37bea0c9a4f9ad51e5e69fddcfc4fc1aa6",
   "status": 1,
-  "gas": 626841,
-  "revert": ""
- },
- {
-  "block": 5501,
-  "role": "book",
-  "intent": "book:move:5500",
-  "hash": "0xfe597ec5f2f88e6e4df9c2182690fdb2c4c2867cec224e508ca3936b7aab56fd",
-  "status": 1,
-  "gas": 502224,
-  "revert": ""
- },
- {
-  "block": 5502,
-  "role": "book",
-  "intent": "book:sync:5501",
-  "hash": "0x589055a63802f699a37375f3b760c450690dddf6210c1742fcadde27fc3280e5",
-  "status": 1,
-  "gas": 198715,
+  "gas": 628459,
   "revert": ""
  },
  {
   "block": 5521,
   "role": "poker",
   "intent": "honest:sync:5520",
-  "hash": "0x4452146aa457052c3e6541cb33e7a8e02d37a2a56d07edaa4ce9a35f01d95cad",
+  "hash": "0x7df4e678a24145261fe1f24cb15219f3087442b6cfbcac2cba70ad6e38abf030",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3108,7 +3261,7 @@
   "block": 5521,
   "role": "poker",
   "intent": "stay:sync:5520",
-  "hash": "0xc881ae130c0173076808e239110de6ce45a2c32666ed1bf3eb177f7d4e1b7110",
+  "hash": "0x2c6e91189f8395e8dae165b255c73ef1f6128a1441d76d335708bd55ab27f900",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3117,16 +3270,34 @@
   "block": 5521,
   "role": "poker",
   "intent": "scenario:sync:5520",
-  "hash": "0x7009fbafaea4dc6b57e5df3863b73fadbee9abdba3dae2ece2a9d0768e5ba415",
+  "hash": "0x77184ce2646b1c5877d8b60256deb31fbc9e4da9cbb66c4a4d96e81939c9e59c",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 5534,
+  "role": "book",
+  "intent": "book:move:5533",
+  "hash": "0xfe597ec5f2f88e6e4df9c2182690fdb2c4c2867cec224e508ca3936b7aab56fd",
+  "status": 1,
+  "gas": 502224,
+  "revert": ""
+ },
+ {
+  "block": 5535,
+  "role": "book",
+  "intent": "book:sync:5534",
+  "hash": "0x589055a63802f699a37375f3b760c450690dddf6210c1742fcadde27fc3280e5",
+  "status": 1,
+  "gas": 198715,
   "revert": ""
  },
  {
   "block": 5561,
   "role": "poker",
   "intent": "honest:sync:5560",
-  "hash": "0x24c10e3b64ac7b1053db290b8b60f3a78aeae7110268621990c12db0f1372278",
+  "hash": "0x568fb9233ade5372565e50ed78c0e52add3a0dae00b379010e38b9a6d70cadd5",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3135,7 +3306,7 @@
   "block": 5561,
   "role": "poker",
   "intent": "stay:sync:5560",
-  "hash": "0xdb352610b1f3e4eb1ed9499adc3add13d9a37d2ad182b2af5e5ff90fbd2ab0db",
+  "hash": "0xcef2d3fa35fd5c86ebe1db9fc9f259a2695a0c93a368e17d1274609321a10c73",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3144,16 +3315,16 @@
   "block": 5561,
   "role": "poker",
   "intent": "scenario:sync:5560",
-  "hash": "0xdb1fef6ac8d8983c827dc132a643897960a0a9762d5b2ad7276b3e54b05007ee",
+  "hash": "0xae9497dfe5ed2537546034072caf2f8c551e2b869e4c998ab7f36f1e3aef68b3",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5601,
   "role": "poker",
   "intent": "honest:sync:5600",
-  "hash": "0xc681ba483b6cd3b883aa6928b60450bc205b327451d8f9d971faac0908dfca51",
+  "hash": "0x62ffaf099216d7576ed0ca827d745ec96077aac4378482517f794e9e5971f2dd",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3162,7 +3333,7 @@
   "block": 5601,
   "role": "poker",
   "intent": "stay:sync:5600",
-  "hash": "0x78860d20a066d8449e2effdc9093c9da549a5f2dd47790a99ab0cf532c2b73be",
+  "hash": "0xe06dce05482b98b0e9702954d467d19cd954b830800509cf33de2be9108ae04a",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3171,16 +3342,16 @@
   "block": 5601,
   "role": "poker",
   "intent": "scenario:sync:5600",
-  "hash": "0x6ed069ceb789cef58f1c65014c264315bec9f97478158697013f59760cd88d02",
+  "hash": "0x8db2f2a003557f79368aa4ab8e578018b988cbdce14f66eb88a7bb9a7cc345f7",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5641,
   "role": "poker",
   "intent": "honest:sync:5640",
-  "hash": "0x90546dae07b6cbe652f169fba6feb7294fb0901a1aa1f193bd170b56f9f1a703",
+  "hash": "0x2d1f699d1f325b755678cb2fae42c78a685d700805ed1adc948b4502ed974e02",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3189,7 +3360,7 @@
   "block": 5641,
   "role": "poker",
   "intent": "stay:sync:5640",
-  "hash": "0x5ef8dc6d0fd89241855fd0d5912d89f882897691687d2cacb1651eee4f2530ab",
+  "hash": "0xc512182c6e79de72ab86dc96f3354bd8b5fb8b35132eff592de0ea72c7b36396",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3198,16 +3369,16 @@
   "block": 5641,
   "role": "poker",
   "intent": "scenario:sync:5640",
-  "hash": "0xb6c11231c43242193aae0dfbb891bbc3ae3d96c8b861a65cff0018e31ab2d08f",
+  "hash": "0x41e4417a2c8d9bceb3376a34e7168c10dfbbad58e53e3047702951343a645b4c",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5681,
   "role": "poker",
   "intent": "honest:sync:5680",
-  "hash": "0x8479f81a0234c96d56a325b6818fdbbcdf35ae5c039811241c1abdf2fbd09bae",
+  "hash": "0xdac7892dead9a27750e6df41e95329cd8578b7ef3ec6a5a518b70110e5283ac9",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3216,7 +3387,7 @@
   "block": 5681,
   "role": "poker",
   "intent": "stay:sync:5680",
-  "hash": "0x7dfcdf6018d26e5b113d9bc7a854fc32e94e6a3bab941ddd5438e30d7800e78d",
+  "hash": "0xb553696f7fd4865f2f41ff5c021be6431ee260d41ae68bf6c32c9f568d1aa74c",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3225,16 +3396,16 @@
   "block": 5681,
   "role": "poker",
   "intent": "scenario:sync:5680",
-  "hash": "0x621d3488f8b476f9c84359d1398c177a9a3c8df09656114bdb103ebbe2c8ffc9",
+  "hash": "0x0a431554dee806ded266e21fbdbdc51586a7f949c404d93e362074471665379e",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5721,
   "role": "poker",
   "intent": "honest:sync:5720",
-  "hash": "0x669589ce28b538baab108b5b989d2f80ffa4877ba0d65432aa38d76ac80ef104",
+  "hash": "0xe37b4024abc8e11ad7f72708175ad57436875b88bb1b572916ddd09b8320a72d",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3243,7 +3414,7 @@
   "block": 5721,
   "role": "poker",
   "intent": "stay:sync:5720",
-  "hash": "0x251aeeb2f9937abc0158b9f26bc46711bbc0e0cbdf3e5699be2327efc78de75f",
+  "hash": "0x15b6e3babbbca71ad4a3ceeab9783c38d76dc1c4620788b47b70db03550ca855",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3252,43 +3423,16 @@
   "block": 5721,
   "role": "poker",
   "intent": "scenario:sync:5720",
-  "hash": "0xd6c4326e997525996d1a5ca3d93808f0f513bf1ab63bd3c176714676c969c282",
+  "hash": "0x49532b6efa486ec24f88993ab6ae6b4af31f85906948830c4f6771780d7ace88",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 5754,
-  "role": "poker",
-  "intent": "lazy:settle:1780667807",
-  "hash": "0xe95a53e11161ddf5cceb1656cfbefb4b0992c425f426597f52ccdf41e8ee258b",
-  "status": 1,
-  "gas": 181845,
-  "revert": ""
- },
- {
-  "block": 5754,
-  "role": "poker",
-  "intent": "lazy:accrue:1780667807",
-  "hash": "0x9327f8e0a28c504edfcb9917a1ade2b436acfe3d99e0bc1a140d2fe217c3e60b",
-  "status": 1,
-  "gas": 164143,
-  "revert": ""
- },
- {
-  "block": 5755,
-  "role": "curator",
-  "intent": "lazy:commit:9",
-  "hash": "0x5ac9f2350c0ffb9a095fd833787e2a18666ed04d97d0d28517ae553d3728d7f3",
-  "status": 1,
-  "gas": 84045,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5761,
   "role": "poker",
   "intent": "honest:sync:5760",
-  "hash": "0x42b2d4ec75a98ddb41a41d5f111328d4326a4ebad79bdde5f79e48de213c6f02",
+  "hash": "0x0bda40a06805c4396b73d3565d122a226475a3a941fbb2e6ef976899de7de41c",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3297,7 +3441,7 @@
   "block": 5761,
   "role": "poker",
   "intent": "stay:sync:5760",
-  "hash": "0x2aeba9165abc40a1e72357b9bdb04ff34b8654da7fdf430055a19a10a6ce74e8",
+  "hash": "0x66cd9a90f5c712242fc369526643e45a1543e06bcc5b7963c2fa696d99a8abfa",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3306,16 +3450,43 @@
   "block": 5761,
   "role": "poker",
   "intent": "scenario:sync:5760",
-  "hash": "0xbc7bd17e977edf21f0adddaac1953e99a48f171b4a56be5bafde41da8941436a",
+  "hash": "0x3da3d2b97b808e3437142a506076701b50d90c8dcda6f400c1517f032cdf038d",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 5787,
+  "role": "poker",
+  "intent": "lazy:settle:1780667867",
+  "hash": "0x9071fc91fde0f036de38dc1ff09921bae8a2eb3d1ddad17aee2898f04ebd411b",
+  "status": 1,
+  "gas": 181833,
+  "revert": ""
+ },
+ {
+  "block": 5787,
+  "role": "poker",
+  "intent": "lazy:accrue:1780667867",
+  "hash": "0x6a12c576d5bfc9da2e55fdb6022fc0d262890cfafe600c7e3bad307c099c083d",
+  "status": 1,
+  "gas": 173763,
+  "revert": ""
+ },
+ {
+  "block": 5788,
+  "role": "curator",
+  "intent": "lazy:commit:9",
+  "hash": "0xee339bba1bc6b91b3131df741143cbd3c2a584749ceaacfed74671cb2b640f7c",
+  "status": 1,
+  "gas": 86187,
   "revert": ""
  },
  {
   "block": 5801,
   "role": "poker",
   "intent": "honest:sync:5800",
-  "hash": "0xa702405d39f42a5fd317405e2222ed671b750f71d0bbbd193860fb4000febda3",
+  "hash": "0x327e9d282c3826cd0647740b63dfd226141e629dce3fd35be2ba81dd94eb78a1",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3324,7 +3495,7 @@
   "block": 5801,
   "role": "poker",
   "intent": "stay:sync:5800",
-  "hash": "0x226117e2a2602178797d59ecabdbdc628c4dddac142ad3ddd82fa428a1088aa5",
+  "hash": "0xc494623321793512993823f0cff6ec2016197f0e68b27660a4d20d39ff79cd56",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3333,16 +3504,16 @@
   "block": 5801,
   "role": "poker",
   "intent": "scenario:sync:5800",
-  "hash": "0x97c2edac50fdcb412c11406abad79aa79b197e1d5d4a78b9c4eede62cf59ff2a",
+  "hash": "0xcd561c6d4afe1f933d4dd55cc267611103e290fb9301b9fce9c63c6cd55124e6",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5841,
   "role": "poker",
   "intent": "honest:sync:5840",
-  "hash": "0x29a02f40d728926526d2f0bea1aa42b66d9d44f1c54f874b1286961768ffc201",
+  "hash": "0x3f8db8a00c73436bed2783ffafbf396953693d150c43b08e6095fa956dad1588",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3351,7 +3522,7 @@
   "block": 5841,
   "role": "poker",
   "intent": "stay:sync:5840",
-  "hash": "0xb84bc2c5b8a8d47930c0ef8a95b24598e650e89dc5ffd13e750208eb44ebcd21",
+  "hash": "0xf008bbab17900ed9e0d5bda190ba3c2583984cc73cc14d3cdb430ee7fe504794",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3360,16 +3531,16 @@
   "block": 5841,
   "role": "poker",
   "intent": "scenario:sync:5840",
-  "hash": "0x5ee2efc5ba305ecfb5ecc96cfd5d394df321eac658d7307c0fcc1977ae9c8dbc",
+  "hash": "0x6ef6932d3d7cae2813118757bd974fcae99fe65635a33840e89ddc8ce27a1ea4",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5881,
   "role": "poker",
   "intent": "honest:sync:5880",
-  "hash": "0x3a543e40263ac7e3a49d3d77208f3e37b591adb2bd25dc2e95b3cc121dac044f",
+  "hash": "0x281d8b19fc608f1fc1c4ed2b7365215ce884a0f91447e3c095dc3eabc59e703b",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3378,7 +3549,7 @@
   "block": 5881,
   "role": "poker",
   "intent": "stay:sync:5880",
-  "hash": "0x58855737bcaaf7b6d10d8a726f6130500121c312fd01cbb1d9f4fd4ce4a44128",
+  "hash": "0xa8aad2ffa9dc0c48ec71988be48a0fe86ae1da450d8364d5272aefc3162fd27a",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3387,16 +3558,16 @@
   "block": 5881,
   "role": "poker",
   "intent": "scenario:sync:5880",
-  "hash": "0x40c4f57592384107207dc0f9310f7af6683a95222d8d75ab71e1bffed608dd83",
+  "hash": "0xd75fd3ef043e28ec0635f54c767d9b8f6eac9199f573172f66837cfc55c5098c",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5921,
   "role": "poker",
   "intent": "honest:sync:5920",
-  "hash": "0xbaac3fab957349286f3e85679eeae7e58ff3c30fd6a214c3bd23a0c41b62cd0e",
+  "hash": "0xf1c0d02f446e0308fe570b4911b85bbd0a04aa659f3baee9694b87399349a09f",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3405,7 +3576,7 @@
   "block": 5921,
   "role": "poker",
   "intent": "stay:sync:5920",
-  "hash": "0xcedf2e3591294d04a43fe6a5d3d579637bfa631b8f25cbc722222e0d966800aa",
+  "hash": "0x67ee68b7eef829a73b4f22e76a5c86e82baa131992ee558117bb4c666bbf4b02",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3414,16 +3585,16 @@
   "block": 5921,
   "role": "poker",
   "intent": "scenario:sync:5920",
-  "hash": "0x1d143912133763d517a9f9f574e6986558b6987f2443fe882a25cbe2d97c6374",
+  "hash": "0xece0aac7fea8ff3da71e0934699687f1517ba999669bcc105af61a43edb29da0",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 5961,
   "role": "poker",
   "intent": "honest:sync:5960",
-  "hash": "0x917586ffa5452940c2ee268f57709d9c5b5f487286bb77dce95128bfcd6296b1",
+  "hash": "0x9b4dc8179e3652546d1d12e2c761cf621da752c2356d0138a11c031333cc279d",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3432,7 +3603,7 @@
   "block": 5961,
   "role": "poker",
   "intent": "stay:sync:5960",
-  "hash": "0xd25fbd0fb74e88190799bc8e8eb461b13fcf20f916708d3a44d3cc02aed5d86e",
+  "hash": "0x55d0be006153e0e71395db714b4c07ff3a037ab6456d36c4b8a89fb6949405cc",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3441,25 +3612,16 @@
   "block": 5961,
   "role": "poker",
   "intent": "scenario:sync:5960",
-  "hash": "0xddd9d0840f70ffac77044764ea688191f00376d7ce7b2ae03c4ec0809c0ea062",
+  "hash": "0x59031677ae49ba2ce66d1060744c8802c0c9b580c4e87452fd0b02f8c3097239",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 5986,
-  "role": "poker",
-  "intent": "lazy:lapse:9",
-  "hash": "0x3a6c4cfba2626bc3289dbc2c5acbfb67a2fef20f38634da0dbfbf4ab23988578",
-  "status": 1,
-  "gas": 136190,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6001,
   "role": "poker",
   "intent": "honest:sync:6000",
-  "hash": "0x8b574c39a68895910607d78531b860b07aff32db9139a142b6d335f2f3fe52e6",
+  "hash": "0xede2a9ffdeb9ddb04f149266412c20b9a864fe51260dd675e77adcb38035611d",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3468,7 +3630,7 @@
   "block": 6001,
   "role": "poker",
   "intent": "stay:sync:6000",
-  "hash": "0x757b7a93c057b8a545396e8b6fea29f8355764f276dab5f4720565fbe18212b8",
+  "hash": "0x4592b24ced55be037f607812ea4a06900d41920fd9b1b1e49c3d29e4df6e4ea9",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3477,16 +3639,25 @@
   "block": 6001,
   "role": "poker",
   "intent": "scenario:sync:6000",
-  "hash": "0xa03e0d0c2bda0c799a9c7c16cced15cd604b5766d104388deb9324a4291d1502",
+  "hash": "0x9557e740fc757efb6ecfcaf5b214277fe6c08dc18ff0e7dbb9c0d90288cdf50b",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 6019,
+  "role": "poker",
+  "intent": "lazy:lapse:9",
+  "hash": "0x3aa0743c7ba1cfe043fecc4e7fdf14d386157555d58977eb9e10a3ac0d08fbfe",
+  "status": 1,
+  "gas": 136323,
   "revert": ""
  },
  {
   "block": 6041,
   "role": "poker",
   "intent": "honest:sync:6040",
-  "hash": "0x57a48c3644be66e66c485c88385f0e1e9f9c2000beb0e0fc9d25ad4091c41d71",
+  "hash": "0x4545245167c620eb5fec33290e3fe74485646e95ac067b471cc034de8316af89",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3495,7 +3666,7 @@
   "block": 6041,
   "role": "poker",
   "intent": "stay:sync:6040",
-  "hash": "0x7e292af9f34a3ec37ced36548c6319a64ce82ef74b4a22d33dcfbef1ee8fdcf5",
+  "hash": "0xb0b92dc4b2b0e1d2a9c42449a5b7dc137021b63ba94955a3b123980752fa3ec6",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3504,16 +3675,16 @@
   "block": 6041,
   "role": "poker",
   "intent": "scenario:sync:6040",
-  "hash": "0x0a4fbd78e295ba1bb121d4c03d427b7b5b9ec254f7868239f55dc00caa4f6b91",
+  "hash": "0x789cbe937618f35b237d69a2df6988afb5db690c87f4368ee31ac8dd0103f86e",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6081,
   "role": "poker",
   "intent": "honest:sync:6080",
-  "hash": "0x5cf79ae4f817f2e868cf4a64d1d175961ee1a273567b6d5aadf613972a95dffb",
+  "hash": "0x2c79ffc6efc92a7f7d65110640d81d86f977fcdf095420d4a311a8fe802ca547",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3522,7 +3693,7 @@
   "block": 6081,
   "role": "poker",
   "intent": "stay:sync:6080",
-  "hash": "0x9e072a4f23bc5073f6f9f472d51cd9e22b66dc7e0dfef00dd00c9966fafc1c42",
+  "hash": "0x3652d75ab0fe6b9410140fd952cb28174de5f4b78c6c1766b2b55bc2ab30ccd8",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3531,52 +3702,16 @@
   "block": 6081,
   "role": "poker",
   "intent": "scenario:sync:6080",
-  "hash": "0x218da111826bbd368562294208fa3e781294cb71f8487b469c7d0183a7891b03",
+  "hash": "0xf49d10eed677b7dc8985a522015cca0da9dc0cca505eb2b35964fd3f3d492d46",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 6106,
-  "role": "poker",
-  "intent": "foresight:settle:1780698877",
-  "hash": "0xbe900826c19fc4e801cc3fa5528f5bc51cba8bb5e854cd9968e7ed9d9f878db1",
-  "status": 1,
-  "gas": 206881,
-  "revert": ""
- },
- {
-  "block": 6106,
-  "role": "poker",
-  "intent": "foresight:accrue:1780698877",
-  "hash": "0x90b141211e860d6f6e4588d1f4802b78476e78c53a6f3b21732ecc8a6ea49a6b",
-  "status": 1,
-  "gas": 52179,
-  "revert": ""
- },
- {
-  "block": 6107,
-  "role": "curator",
-  "intent": "foresight:commit:11",
-  "hash": "0x365b566d9163b937876373560ec4f02bb7744239395c458b9687411aed2bb89e",
-  "status": 1,
-  "gas": 84045,
-  "revert": ""
- },
- {
-  "block": 6117,
-  "role": "curator",
-  "intent": "foresight:execute:11",
-  "hash": "0x004451b290cac1d43abbd5d766c6924f6928d90c3330ae1068506b142b730c24",
-  "status": 1,
-  "gas": 684077,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6121,
   "role": "poker",
   "intent": "honest:sync:6120",
-  "hash": "0x3c801c35c4957be1c11bacf933c237b54d4b1f37a723a9e043658278370c70a7",
+  "hash": "0x2e3a8d003638065a8742672fa7ba2679f4be75d03bcb4cf0544f3896c4575028",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3585,7 +3720,7 @@
   "block": 6121,
   "role": "poker",
   "intent": "stay:sync:6120",
-  "hash": "0x8bf8d734603973e41d63554e09e925e45fdae4918defda1b8c34baf10c9b9683",
+  "hash": "0xa067ab31059126f0a71e5306711e871592585d45e317a96456fdf2c797bf2eb3",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3594,25 +3729,52 @@
   "block": 6121,
   "role": "poker",
   "intent": "scenario:sync:6120",
-  "hash": "0x3ccbd758cf867a5f2e64574e43bd35b6d9da8e02f0c88ebc174e88803f5343f1",
+  "hash": "0xcada496a2d1f10a3b29f5dba53de7ef9a6e6ff1690fbeb307b964d7cebe3768e",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 6132,
-  "role": "book",
-  "intent": "book:settle:1780702997",
-  "hash": "0x0b2afa09615463f68fa3feff38c04f23da162ba0e0ed1ea69b0141e830eaa920",
+  "block": 6139,
+  "role": "poker",
+  "intent": "foresight:settle:1780698937",
+  "hash": "0x23377831deb1493d11b18aca43c207034aaa55321fcca4d5375c045a38c006c9",
   "status": 1,
-  "gas": 186358,
+  "gas": 206869,
+  "revert": ""
+ },
+ {
+  "block": 6139,
+  "role": "poker",
+  "intent": "foresight:accrue:1780698937",
+  "hash": "0x7793e20fc068a7a21a66c9b1ad5a3bfe70939acd98c88a525a954ae055d25af0",
+  "status": 1,
+  "gas": 62562,
+  "revert": ""
+ },
+ {
+  "block": 6140,
+  "role": "curator",
+  "intent": "foresight:commit:11",
+  "hash": "0x376c45aa84ddcc60c794ad7110b1b2704cbee883d0b4aeaadb49135b28ae579f",
+  "status": 1,
+  "gas": 86187,
+  "revert": ""
+ },
+ {
+  "block": 6150,
+  "role": "curator",
+  "intent": "foresight:execute:11",
+  "hash": "0x657f321d6671b89e6142d144ad3f4a297599c611d0d3028604a0bc79a074b189",
+  "status": 1,
+  "gas": 685695,
   "revert": ""
  },
  {
   "block": 6161,
   "role": "poker",
   "intent": "honest:sync:6160",
-  "hash": "0x8b3b390ae1b39c8e4f9666333733761d6babde6ebc3787aa36ebcdf165b59685",
+  "hash": "0x0f674d43feab5d26b0dc9c26efd837c463c66b471b932c2d54b8ad35ca970fe5",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3621,7 +3783,7 @@
   "block": 6161,
   "role": "poker",
   "intent": "stay:sync:6160",
-  "hash": "0x4e5dac261c9cdb07904eb69d60a3f6186fde20cea911f2d5cc0102fe90e6c3b8",
+  "hash": "0x4bcabf08ddd112cbb51f510597ba12e5b422552f37b329a2d4bee27108b8ec00",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3630,16 +3792,25 @@
   "block": 6161,
   "role": "poker",
   "intent": "scenario:sync:6160",
-  "hash": "0x5de6b897afc07a526e86c3a0ddd25189ff16bda33c24af3c3f0c278cf7c6e7d9",
+  "hash": "0x4d3a3f96f2d52d6bbb0259e6ec37978590d9fae8bae75e34a4b9a6d29ccdbdf6",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 6165,
+  "role": "book",
+  "intent": "book:settle:1780703057",
+  "hash": "0x0b2afa09615463f68fa3feff38c04f23da162ba0e0ed1ea69b0141e830eaa920",
+  "status": 1,
+  "gas": 186358,
   "revert": ""
  },
  {
   "block": 6201,
   "role": "poker",
   "intent": "honest:sync:6200",
-  "hash": "0x4ad1381759f219cccd8eeb53aaf763cda5bd2aa13b2f63de13c8dce67625bc2f",
+  "hash": "0xedca389ba92ef2651c860b5a830ea2fb6470b9e4f049924170a9469a1f62b057",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3648,7 +3819,7 @@
   "block": 6201,
   "role": "poker",
   "intent": "stay:sync:6200",
-  "hash": "0xd4e7e8f6694de422c778b3a047a7cb2c7cdc6b89bd650dc07b39ab4278922b1a",
+  "hash": "0x540835f755c9ee6ea6fb899c25880084ce679c3623964862a3628f43d922d14b",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3657,16 +3828,16 @@
   "block": 6201,
   "role": "poker",
   "intent": "scenario:sync:6200",
-  "hash": "0xb2b8010d17f6bf126050e0cc29e43712101e07155dd9b07d8d898f4889791e5a",
+  "hash": "0x9987d12adc7a303e4c82cc3f4c5608e972b83e35ad9d1fd5321f040a8b81ce20",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6241,
   "role": "poker",
   "intent": "honest:sync:6240",
-  "hash": "0xf4802fe34b7e91fb80c49f461dc74549e187dd61960eb936b0db4ba074381bb1",
+  "hash": "0xf94cae8f618ec3670e4d4eb824b5d342b12241b56bdea07c786193b60438443a",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3675,7 +3846,7 @@
   "block": 6241,
   "role": "poker",
   "intent": "stay:sync:6240",
-  "hash": "0x5f7a0ee3d9bc2fc50c03f3af38626bed72485c6ca9337b59392f6a94d6c13e6f",
+  "hash": "0x380f2b16b8fa23db1447ebd0fec84ee9d887f72fc3f08cb198c303c4b9f13c11",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3684,16 +3855,16 @@
   "block": 6241,
   "role": "poker",
   "intent": "scenario:sync:6240",
-  "hash": "0xb52a9bfd6da87fcf43116686b4b6815472e9828178b190747dcccadc0ab8c3a3",
+  "hash": "0x660f11ab5188438a0891b05c66d61447535b88ba7407250f80a9d926f3478f24",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6281,
   "role": "poker",
   "intent": "honest:sync:6280",
-  "hash": "0xeccbabd7b2e1673970a6edbe9be3e7f22f76c879b091bc66342ecd6fd4e0a4be",
+  "hash": "0xd3c0a521f8493c7077f73c1fe5d18fb39177b057f0e7dc0e0892e66b8c9871e4",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3702,7 +3873,7 @@
   "block": 6281,
   "role": "poker",
   "intent": "stay:sync:6280",
-  "hash": "0xa4559b0fdc3b8f9a8a389062327c72d8037770ce1127165ef0d97f36687c024a",
+  "hash": "0x1f7d61945cb40cead270041c3d189d54cfcb35a950e62cbced3b5915712ed66f",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3711,16 +3882,16 @@
   "block": 6281,
   "role": "poker",
   "intent": "scenario:sync:6280",
-  "hash": "0x5138d76d74f6ff3fb675d844fd354c92b012d396a46e14e246cc03038082b810",
+  "hash": "0xbe6b3e39139669b96e24bd34527e033c2b3427ac0f8d9be87ea494fd0886ac0f",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6321,
   "role": "poker",
   "intent": "honest:sync:6320",
-  "hash": "0x3c509bdef06e086770b193ae8f48853122d84b6d80cf17144a19159d3ac0db17",
+  "hash": "0x43509ad21b2d215d17356925e117b67ac5b3e134ff131a7110c3bb362e2617a5",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3729,7 +3900,7 @@
   "block": 6321,
   "role": "poker",
   "intent": "stay:sync:6320",
-  "hash": "0xebbe3f9e166ca27c7c8ad4b1d5dc32ed9c7d694a1c5dbc3933f69ea6d6e73672",
+  "hash": "0xf968e6f334a5a61879e80af281acf35727cee3dbc67832fdc518731e2d5508de",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3738,16 +3909,16 @@
   "block": 6321,
   "role": "poker",
   "intent": "scenario:sync:6320",
-  "hash": "0xb8311197ce72321dbaad8c5b14677b884e02c6ecc95bfb3ad6482e7bed2de338",
+  "hash": "0x4393cbe2680dba749e5dfffc71b62db7936f36cc364d484409377bf024650fb7",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6361,
   "role": "poker",
   "intent": "honest:sync:6360",
-  "hash": "0x7a89161920fd137e1cb58141abd0ecdfc41a80ca16e759e38d7fbdfce9b33c1e",
+  "hash": "0x37e9cd00962e90656742cc569aaf95a025b83953f0c54bb57fe67500f0abe63c",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3756,7 +3927,7 @@
   "block": 6361,
   "role": "poker",
   "intent": "stay:sync:6360",
-  "hash": "0x1db64a1e210d45ea18563521ca7b63d53a1bb218854f6a8e6deaecb201688e73",
+  "hash": "0xbcb0c58f7592936d48ca54e701e96d55aaf2542bedff138ac781b947dfa8dde4",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3765,16 +3936,16 @@
   "block": 6361,
   "role": "poker",
   "intent": "scenario:sync:6360",
-  "hash": "0x27990594604d68bc0ccd8147b8a54c724ef5a5508e93f2d35c68734f8f6ad364",
+  "hash": "0xd14f5c44fde4c957fc0f8885b7b90dd8a3cddd72a87b9295ea0395d234dba3d6",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6401,
   "role": "poker",
   "intent": "honest:sync:6400",
-  "hash": "0x13b947ed027e5b4ff3602e32f704ee506f6ce6088b5002607d9f2496d33f1b3d",
+  "hash": "0xadae63f0ca75bd9be6a4eb9c46b96fd46390e5ba355f98bf3068c5b2d648ab51",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3783,7 +3954,7 @@
   "block": 6401,
   "role": "poker",
   "intent": "stay:sync:6400",
-  "hash": "0xc0bafdd4cc62f36859d28220b55ee27b64c311c8c09dfc1f4779cf30b104e89a",
+  "hash": "0x8cd828677bed6aa024b04d29ab1d71c3c05cb90252c1cb05c21c0081412a2554",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3792,43 +3963,43 @@
   "block": 6401,
   "role": "poker",
   "intent": "scenario:sync:6400",
-  "hash": "0xec9583a488214d6b2f1d56554f011fd66316e251c3f682a74597083ff40d96b4",
+  "hash": "0xd75f79a1a823e7c8975124473e0d08aebd4c56dba91efbfdef41b626c312dffe",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 6403,
+  "block": 6436,
   "role": "poker",
-  "intent": "lazy:settle:1780761252",
-  "hash": "0x6708aff93e7c7f61169c2d0821fb103a26bafd86a9c8ed37645f332ce6804370",
+  "intent": "lazy:settle:1780761312",
+  "hash": "0x5a779925f720c81246bba6498eb1034288be4bbda8e6791c675d3fa113df32e2",
   "status": 1,
-  "gas": 181541,
+  "gas": 181529,
   "revert": ""
  },
  {
-  "block": 6403,
+  "block": 6436,
   "role": "poker",
-  "intent": "lazy:accrue:1780761252",
-  "hash": "0x275ae38c595439770e6aa8c9f08634733a9c1ec5ea45f3a9cf9dbd153194b49d",
+  "intent": "lazy:accrue:1780761312",
+  "hash": "0xae540952be369f53aca21b94f89be8011308a4f41cfd6ebecb51934edfa8960a",
   "status": 1,
-  "gas": 164139,
+  "gas": 171744,
   "revert": ""
  },
  {
-  "block": 6404,
+  "block": 6437,
   "role": "curator",
   "intent": "lazy:commit:10",
-  "hash": "0x1dcc337485b2e7b61b54ba221462883f78f0b7a2a86923900cbaf4af36a2f64b",
+  "hash": "0x5e6fb03db373da537bbe75684f4a1b6b296766f097bf0d40cb6a1051d66d9833",
   "status": 1,
-  "gas": 83997,
+  "gas": 86139,
   "revert": ""
  },
  {
   "block": 6441,
   "role": "poker",
   "intent": "honest:sync:6440",
-  "hash": "0xb478aa54e12bd5721882ef2b53daa24c2a534bf8d3d399540c58bb7c7a6807b3",
+  "hash": "0xbaa96d9edecee01179405a988cd76673155c6c2381d902587a94d01541d5568c",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3837,7 +4008,7 @@
   "block": 6441,
   "role": "poker",
   "intent": "stay:sync:6440",
-  "hash": "0x288ab68412a0c59096a2679461b7f1874a058a26fc1002ceb432e07274558204",
+  "hash": "0x962882fa9b82fb90b731cf20b018bf68ce54f621e19921153bcf2cb155a6b70f",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3846,16 +4017,16 @@
   "block": 6441,
   "role": "poker",
   "intent": "scenario:sync:6440",
-  "hash": "0xcb137650d9ad7b2c3014bedc74235637329bb0dda7452444b48986c9635f6a84",
+  "hash": "0xa811887f6500f52c75122242d5f367e066537a88e592ec2b7809dea0b0448cb0",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6481,
   "role": "poker",
   "intent": "honest:sync:6480",
-  "hash": "0x0cec1f918e9fb8549d4950f6565c9c8648a454a316eb0d7df48bee4214bc2c04",
+  "hash": "0x3676a01158d4efa7398632e9d44fa861382583403d47074cf5ab43c2bb09044d",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3864,7 +4035,7 @@
   "block": 6481,
   "role": "poker",
   "intent": "stay:sync:6480",
-  "hash": "0xc2fd3fbd2c2d9fdbccbcec59a8963aae044e5d6e57c4dabd56bedd57366d4298",
+  "hash": "0xe5564db57433493605caa043c677087c899c1f8c35bccd3cee7a051201adcdc9",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3873,16 +4044,16 @@
   "block": 6481,
   "role": "poker",
   "intent": "scenario:sync:6480",
-  "hash": "0xa5bc6d8b38b4a955e91338eedd5b0839ff0cf5a04e0f1438db5f0a3b4b92abca",
+  "hash": "0x3fa22cc35ee3d5fd95b517cbe982c00c784d1d7d94ec330f9f5d35e054fb067b",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6521,
   "role": "poker",
   "intent": "honest:sync:6520",
-  "hash": "0x834dc61ce499264c5ab91d3588bff0686f05e2f86205ad8311f1b35e1bec09b7",
+  "hash": "0x4ab72cfed6faf0a05237434f5fb990e39a59dc50440f82f42a0ab655fa5a403a",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3891,7 +4062,7 @@
   "block": 6521,
   "role": "poker",
   "intent": "stay:sync:6520",
-  "hash": "0x5710061c8b84c76f57fc7180663492fe05ba16a0d2cb78a23cb44e6dedbc0dcd",
+  "hash": "0x44bc3e51f87a9ad6b777372a88234d10b0ce90f25a4d2fc020ea83bb54679ebc",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3900,16 +4071,16 @@
   "block": 6521,
   "role": "poker",
   "intent": "scenario:sync:6520",
-  "hash": "0x104d1060ec7f829a2cb64613fde3fd23271986878412501f9f0e5ee8b2186ffd",
+  "hash": "0x9eaa90077b551d4f3a17a867aba29ab33d94bf724abeb19d320ad40c31c14ebf",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6561,
   "role": "poker",
   "intent": "honest:sync:6560",
-  "hash": "0xae1b3fdb08716178c7513567059a2d1a1f819f27a431fa0434ab92e6d832badc",
+  "hash": "0x6b4d0cf8706e91d1d557c1d00098bc67321127656936270f70ea651b9ed34245",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3918,7 +4089,7 @@
   "block": 6561,
   "role": "poker",
   "intent": "stay:sync:6560",
-  "hash": "0x061242b4744cc8ed21714dfa22ee0f50a735a76fe3db96ca6f2b8144621c30ca",
+  "hash": "0xac112f2cdcfa4f3a9c59d348e0d57b98ba7a5387ee1df467d2783e0ab9f57336",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3927,16 +4098,16 @@
   "block": 6561,
   "role": "poker",
   "intent": "scenario:sync:6560",
-  "hash": "0x1051590c86824085cc783c5821e1a40170b7fdf5c678e2e25ebd09c693b6fad2",
+  "hash": "0x40238e535202bf65a253d5e38066443d8e3ca6424f4e6d2843a0713257b96aab",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6601,
   "role": "poker",
   "intent": "honest:sync:6600",
-  "hash": "0x96c3bab9e2500dea7a86bcec5b6093bdb129d529f2379840abec436b34ee6803",
+  "hash": "0x94459c1c1f38cdae8ffb2da9ca62f8027fc61d8c2db063463392f8fc9b835752",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3945,7 +4116,7 @@
   "block": 6601,
   "role": "poker",
   "intent": "stay:sync:6600",
-  "hash": "0x4129ff9ee1a3680900ae7ccb7f6b9b092a1ba8ff088a748e38ef66f6b05c223d",
+  "hash": "0x31fec7c1199d447742bc3f515847179f62dc0f240e4b09a47bf9883aac6f94ce",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3954,25 +4125,16 @@
   "block": 6601,
   "role": "poker",
   "intent": "scenario:sync:6600",
-  "hash": "0xb32a2ba90a5602f476f1fec3d782bab03327e85bd4b546f581f2e3226a9ccdf0",
+  "hash": "0xa211b6b612b494fee4a227d7a8e44ed2f35d22bded96d071ccfd4f682ef417cd",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 6635,
-  "role": "poker",
-  "intent": "lazy:lapse:10",
-  "hash": "0x7a115e721a69a0e138f6af3d90e335c8695bfb601bf3b08b17886566c830d240",
-  "status": 1,
-  "gas": 136110,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6641,
   "role": "poker",
   "intent": "honest:sync:6640",
-  "hash": "0x71354a0a7ab93010d0e9090ea5055d79bb4a21dfdfcfadfabe62de00585df9cc",
+  "hash": "0xa3bca419a0035317b0362597a3856f54865368254c056428f25fccfa64f03767",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3981,7 +4143,7 @@
   "block": 6641,
   "role": "poker",
   "intent": "stay:sync:6640",
-  "hash": "0xef56a51499ce79075c9080cf51edfabedb15cabbe1e0a0323f5886eab8c86173",
+  "hash": "0x90f3eb7b23662900fd78c83562cf57899ec0a19923eb5ee733fe02049c65dd5b",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -3990,16 +4152,25 @@
   "block": 6641,
   "role": "poker",
   "intent": "scenario:sync:6640",
-  "hash": "0xdfb0660ef585d435bf863ad80a9b5da1b435a1887757e66377438d0b9f2065b0",
+  "hash": "0xe46db249c759c943ea8042299f8a446c14870382e39c9737d0d2ace49963cb66",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 6668,
+  "role": "poker",
+  "intent": "lazy:lapse:10",
+  "hash": "0x8bdf3484f59916960e511ebc27d88f8ca5b4382994445e13a652dd229cf7d3c2",
+  "status": 1,
+  "gas": 136243,
   "revert": ""
  },
  {
   "block": 6681,
   "role": "poker",
   "intent": "honest:sync:6680",
-  "hash": "0x872c475f7c764f0a48d9d9f6201b886a091fcd25040a100735e3db3e0273fcfa",
+  "hash": "0xb2f9a245001094829c72a9c070a209f2db2e2ced5832f804f41f8dcb17cb6338",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -4008,7 +4179,7 @@
   "block": 6681,
   "role": "poker",
   "intent": "stay:sync:6680",
-  "hash": "0x950d4bfbb6aecc65fdd41c9148e7b1d2947509929e62361e2cc371579dde2d1c",
+  "hash": "0x98fcf78bdbadfefffc0665ce1e6de6cbb62d72964d16b86cb821884576a839c6",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -4017,43 +4188,16 @@
   "block": 6681,
   "role": "poker",
   "intent": "scenario:sync:6680",
-  "hash": "0x20130c5ff86ef7f1aa094c8fb02e02809e56cd0ae7ae0fbf2a6fabba550f606f",
+  "hash": "0x86f58801da903db1bd47475b5850e84822a7ea5189fa72b32f378c07e4f911d7",
   "status": 1,
-  "gas": 37869,
-  "revert": ""
- },
- {
-  "block": 6717,
-  "role": "poker",
-  "intent": "foresight:settle:1780785699",
-  "hash": "0x1bea327f0304668124630b2e72d6a416c4d74a5c56a5e96b86bb7a6a76bdd7fe",
-  "status": 1,
-  "gas": 206670,
-  "revert": ""
- },
- {
-  "block": 6717,
-  "role": "poker",
-  "intent": "foresight:accrue:1780785699",
-  "hash": "0x1e61337a65098b1762d2936bddf489df2eceba2db43f119dc1e15e95caec5b50",
-  "status": 1,
-  "gas": 128266,
-  "revert": ""
- },
- {
-  "block": 6718,
-  "role": "curator",
-  "intent": "foresight:commit:12",
-  "hash": "0x9dbcf8df119d5d879edc1bcbdf6e70919c55af86ff43acce1c5ea6dab415700c",
-  "status": 1,
-  "gas": 86845,
+  "gas": 37857,
   "revert": ""
  },
  {
   "block": 6721,
   "role": "poker",
   "intent": "honest:sync:6720",
-  "hash": "0x67991b7dbe1766cf6af6fa6bdece79b554d3d499b246d48ebc6882c6a30292a8",
+  "hash": "0xe0e0117742ae7062c4f783d3f0c2fe87ff501045222ee54af950c95a4c1fee37",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -4062,7 +4206,7 @@
   "block": 6721,
   "role": "poker",
   "intent": "stay:sync:6720",
-  "hash": "0x1b7678731a16ca89ec1ef3a83b27dcf6eb40bc9e895560babd442c71c9478080",
+  "hash": "0x0db2212125be99cc372def16b07300519bee9825f791d6bc371755815555679b",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -4071,43 +4215,52 @@
   "block": 6721,
   "role": "poker",
   "intent": "scenario:sync:6720",
-  "hash": "0x22228b82efa783e9cb9cc96f4be32e23dddc2d9a6017b1f5ef0b2c8f2f3d0f20",
+  "hash": "0x163a390fe42b29fd4e106f2015b08e1af5bd1aed6730a424ad275e3fdac975de",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  },
  {
-  "block": 6728,
+  "block": 6750,
+  "role": "poker",
+  "intent": "foresight:settle:1780785759",
+  "hash": "0x0dbb96486490665b41e74c71689bbe899846e67fadc013da7aebf1b1b28aa58a",
+  "status": 1,
+  "gas": 206658,
+  "revert": ""
+ },
+ {
+  "block": 6750,
+  "role": "poker",
+  "intent": "foresight:accrue:1780785759",
+  "hash": "0xbc41fbbcad0acda03838e749bb7c3d6d8ea9dba8227d30317cb0f9e15f6b68d1",
+  "status": 1,
+  "gas": 143841,
+  "revert": ""
+ },
+ {
+  "block": 6751,
+  "role": "curator",
+  "intent": "foresight:commit:12",
+  "hash": "0xd7556874976ec6905ba3f4a57eec0fe819601d5d07bb4d8d589de7496dd49003",
+  "status": 1,
+  "gas": 88987,
+  "revert": ""
+ },
+ {
+  "block": 6761,
   "role": "curator",
   "intent": "foresight:execute:12",
-  "hash": "0x340bdca3f8a4ea5b3e8c145ee41b2db184ee2eef7d5ddf6e71a918ff44122698",
+  "hash": "0x7a98c71ca32179c641a4926ec12830fa1aec68d36f0f1f6169d408e143d291b3",
   "status": 1,
-  "gas": 663157,
-  "revert": ""
- },
- {
-  "block": 6745,
-  "role": "book",
-  "intent": "book:move:6744",
-  "hash": "0x3ace9596625af1841d597bbdc94861c840009ac7f8b076791f922010cb897e53",
-  "status": 1,
-  "gas": 505904,
-  "revert": ""
- },
- {
-  "block": 6746,
-  "role": "book",
-  "intent": "book:sync:6745",
-  "hash": "0x7b779297e5ad1e552946c9fb50b8dd98dc1f56a99a86d4423753d746e1e8cc8b",
-  "status": 1,
-  "gas": 198551,
+  "gas": 664775,
   "revert": ""
  },
  {
   "block": 6761,
   "role": "poker",
   "intent": "honest:sync:6760",
-  "hash": "0xb8fd2c2dc8718ed1eae038fb2268b41dbb36bfbc2874ef03014c95aa71dc27e0",
+  "hash": "0xb06597bef57fa215f41824263c7c9119207525fba62feb4ddf4588f5e708e539",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -4116,7 +4269,7 @@
   "block": 6761,
   "role": "poker",
   "intent": "stay:sync:6760",
-  "hash": "0x9c795af5c340b5855105f46ebea4984ae5d3c6d0a1d1bd1b228a54e89cf402d4",
+  "hash": "0xc0c8615aa3e4fe0c0ee268968348d5f62a3027e386b4824a20c3426099c692be",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -4125,16 +4278,34 @@
   "block": 6761,
   "role": "poker",
   "intent": "scenario:sync:6760",
-  "hash": "0xb70021a458e76fae6c62465e96c97d68e8d8b8730ff0d2bcd9ec4fceab3d57fb",
+  "hash": "0x082f4d8964419f7d5912cf4df5b0d007c1c1e21d1d9e95991bdb07608bd06286",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
+  "revert": ""
+ },
+ {
+  "block": 6778,
+  "role": "book",
+  "intent": "book:move:6777",
+  "hash": "0x3ace9596625af1841d597bbdc94861c840009ac7f8b076791f922010cb897e53",
+  "status": 1,
+  "gas": 505904,
+  "revert": ""
+ },
+ {
+  "block": 6779,
+  "role": "book",
+  "intent": "book:sync:6778",
+  "hash": "0x7b779297e5ad1e552946c9fb50b8dd98dc1f56a99a86d4423753d746e1e8cc8b",
+  "status": 1,
+  "gas": 198551,
   "revert": ""
  },
  {
   "block": 6801,
   "role": "poker",
   "intent": "honest:sync:6800",
-  "hash": "0x1a1da225b9030a266456f32cf6e54960f8dac1a7ffd90518821aa2028f4058d5",
+  "hash": "0x828dc06bcc12eccf01caa7a01b41b73c7bab75e818a56bece88a5cb85720c8b6",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -4143,7 +4314,7 @@
   "block": 6801,
   "role": "poker",
   "intent": "stay:sync:6800",
-  "hash": "0x708d5c73b88c18908e77a9c3c1b6d9934feb780e2372f02a769eb6596cc8aba4",
+  "hash": "0xbae344cfe1d53a510df50ed1bd744c07ad83e005955caa66d2b716bfdd912307",
   "status": 1,
   "gas": 37869,
   "revert": ""
@@ -4152,9 +4323,9 @@
   "block": 6801,
   "role": "poker",
   "intent": "scenario:sync:6800",
-  "hash": "0xd248ad50b3100f87ba8993eaf32928e7bdaf2fb3f5d5484b7850afcc114ae4c4",
+  "hash": "0x58934478f354d668299f52c82bdf0c7f181c1873a86ac2a5ae26e14198b7dd77",
   "status": 1,
-  "gas": 37869,
+  "gas": 37857,
   "revert": ""
  }
 ]
