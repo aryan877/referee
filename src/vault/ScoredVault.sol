@@ -54,6 +54,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     error CommitPending();
     error Fired();
     error NotFired();
+    error OverCap();
 
     struct Config {
         IPoolManager poolManager;
@@ -117,6 +118,10 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     uint256 public constant PAY_PIPS = PayMath.PAY_PIPS;
     /// @notice The drawdown at which the curator is fired: 3% of the holding (1e18 is the whole holding).
     uint256 public constant FIRE_DRAWDOWN = 3e16;
+    /// @notice Capacity per launch share: an unproven curator manages at most ten times its own seed.
+    uint256 public constant CAP_PER_SEED = 10;
+    /// @notice Capacity per pay share kept: a counted gain opens twenty times its size in capacity.
+    uint256 public constant CAP_PER_PAY = 100;
     uint256 internal constant DEAD_SHARES = 1e6;
     address internal constant DEAD = address(0xdEaD);
     uint256 internal constant PIPS = 1e6;
@@ -180,6 +185,9 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     uint64 public drawdown;
     /// @notice Whether `fire` has burned both ranges into idle claims.
     bool public parked;
+    uint128 internal capBase;
+    /// @notice Pay shares minted less pay shares clawed back: vesting keeps them, a claw-back takes them away.
+    uint128 public payKept;
 
     constructor(Config memory c) {
         if (
@@ -271,6 +279,12 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         return drawdown >= FIRE_DRAWDOWN;
     }
 
+    /// @notice The most shares a deposit may take the supply to: ten times the launch shares plus a hundred for each pay
+    ///         share the curator has earned and kept. Exits never read it.
+    function capacity() public view returns (uint256) {
+        return uint256(capBase) + CAP_PER_PAY * uint256(payKept);
+    }
+
     /// @notice Whether a commit is pending: from the commit, across any queued fresh draw, until the move or the lapse
     ///         block.
     function commitPending() public view returns (bool) {
@@ -326,6 +340,8 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         shares = liquidity - DEAD_SHARES;
         totalSupply = liquidity;
         commitSupply = liquidity;
+        uint256 cap = CAP_PER_SEED * uint256(liquidity);
+        capBase = cap > type(uint128).max ? type(uint128).max : uint128(cap);
         balanceOf[DEAD] = DEAD_SHARES;
         balanceOf[payer] = shares;
         IRefereeHook(hook).recordMove(sqrtPriceX96, 0);
@@ -338,7 +354,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     ///         from it. Refused while a commit is pending (`commitPending`), from the start of a race's mark window
     ///         until it closes, and with spot past 1 + min(fee / 4, 0.6%) / 2 in square-root price from this block's
     ///         opening price. A price held across a block boundary passes that check: `max0` and `max1` must come from
-    ///         a fresh quote. Refused once the curator is fired.
+    ///         a fresh quote. Refused once the curator is fired, and past `capacity`.
     function deposit(uint256 shares, uint256 max0, uint256 max1)
         external
         payable
@@ -356,6 +372,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         _payFrom(cum);
         if (fired()) revert Fired();
         uint256 supply = totalSupply;
+        if (supply + shares > capacity()) revert OverCap();
         (amount0, amount1) = abi.decode(
             poolManager.unlock(abi.encode(ACTION_DEPOSIT, abi.encode(msg.sender, shares, supply, max0, max1))),
             (uint256, uint256)
@@ -782,6 +799,8 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         uint256 unvested = trancheShares[slot];
         uint256 meta = trancheMeta[slot];
         bool same = unvested != 0 && uint16(meta >> 160) == week;
+        uint256 kept = payKept + shares;
+        payKept = kept > type(uint128).max ? type(uint128).max : uint128(kept);
         uint256 paid = FullMath.mulDivRoundingUp(shares, PayMath.ONE, supply + shares);
         if (paid > fraction) paid = fraction;
         totalSupply += shares;
@@ -820,6 +839,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         if (burned != 0) {
             balanceOf[address(this)] -= burned;
             totalSupply -= burned;
+            payKept = burned < payKept ? payKept - uint128(burned) : 0;
             emit PayClawedBack(got, burned);
         }
     }

@@ -4,9 +4,9 @@ Your LP manager gets paid whether its moves help you or not. Referee pays it onl
 
 A curator moves a vault's Uniswap position from one price range to another, and is usually paid a flat share of the
 fees whatever its moves did. Depositors cannot see, on chain, whether a move helped them. Over five months of real
-ETH/USDC swaps replayed through this repo, a flat 20% fee would have paid an honest re-centring curator $35,547 while its
-moves left depositors $130,448 behind simply holding. Referee paid that curator $549: over the same five months, its
-depositors would have kept $34,998 more than under a flat 20% performance fee ([`evidence/RESULTS.md`](evidence/RESULTS.md)).
+ETH/USDC swaps replayed through this repo, a flat 20% fee would have paid an honest re-centring curator $35,935 while its
+moves left depositors $129,188 behind simply holding. Referee paid that curator $723: over the same five months, its
+depositors would have kept $35,212 more than under a flat 20% performance fee ([`evidence/RESULTS.md`](evidence/RESULTS.md)).
 
 Referee is a Uniswap v4 hook that scores each move on chain. When a curator moves, the hook keeps a copy of the range it
 left, the twin, which holds no money, and credits the real position and the twin on the same swaps. When the race ends,
@@ -50,6 +50,7 @@ What a hostile curator cannot do, and the test that pins each line:
 | Sandwich a deposit | A deposit is refused at a price more than a quarter of the fee from its block's opening price | [`test_aDepositSandwichedInItsOwnBlock_isRefused`](test/attack/DepositSandwich.t.sol) |
 | Pick the moment of its move | It commits first, and a block hash draws the window it may move in, from the commit block + 10 | [`test_window_ignoresDueHashesBeforeMinWait`](test/vault/DrawWindow.t.sol) |
 | Move at a price it pushed | Bounded, not prevented: the guards hold a push at the commit to 60 ticks and its choice of moment in the window to the fee. The outside-price check runs in the curator's own keeper, so against a hostile curator only the on-chain guards and the other LPs' arbitrage apply ([`docs/SECURITY.md`](docs/SECURITY.md)) | [`test_whatStaysOfTheHeldPush_*`](test/attack/PushGuards.t.sol), keeper [`GateTests`](bots/tests/test_keeper.py) |
+| Manage far more than it has earned | Deposits stop at ten times its own seed plus a hundred shares for each pay share it has earned and kept; exits never check it | [`test_aPaidWin_raisesCapacityByAHundredTimesItsPay`](test/vault/RecordCapital.t.sol) |
 | Keep managing after losing | Fired once its record is 3% below its best, three losing races at the least: its commits and new deposits revert, and anyone can take both ranges out of the pool as idle claims | [`test_aRecklessCurator_losingThreeRaces_isFired_andDepositorsExitAtFullValue`](test/attack/RecordAttacks.t.sol) |
 
 **Fired.** The vault keeps one number for its curator: its drawdown, how far its record sits below its best. Each race
@@ -110,22 +111,22 @@ Five months of real ETH/USDC swaps (2026-06-01 to 2026-10-31) replayed through t
 | Curator | A flat 20% of fees would take ($) | 20% of fees above full-range par ($) | Referee paid ($) | Depositor against doing nothing ($) |
 |---|---:|---:|---:|---:|
 | Does nothing | 12,084 | 9,175 | 0 | 0 |
-| Honest re-centre | 35,547 | 32,639 | 549 | -130,448 |
-| Perfect foresight, tightest range | 107,364 | 104,456 | 13,134 | +32,401 |
+| Honest re-centre | 35,935 | 33,027 | 723 | -129,188 |
+| Perfect foresight, tightest range | 107,535 | 104,627 | 11,112 | +34,093 |
 
-- Depositors: for re-centring that did not beat holding, a flat fee takes $35,547, about 3.2% of $1,122,052, and
-  Referee $549, about 0.05%. A curator that does nothing costs them $12,084 under a flat fee and nothing under Referee.
+- Depositors: for re-centring that did not beat holding, a flat fee takes $35,935, about 3.2% of $1,122,052, and
+  Referee $723, about 0.06%. A curator that does nothing costs them $12,084 under a flat fee and nothing under Referee.
 - Curators: pay follows the score. The honest re-centring curator won more races than it lost but did not beat the
   ranges it left by much over the run, so much of its pay was clawed back. The perfect-foresight curator, whose moves left
-  depositors $32,401 ahead, was paid $13,134 (8 draws, $10,104 to $14,047). Every result is on chain for anyone to read.
-- What it does not change: pay is a transfer. The honest curator's depositors are still $130,448 behind doing nothing;
+  depositors $34,093 ahead, was paid $11,112 (8 draws, $9,864 to $13,877). Every result is on chain for anyone to read.
+- What it does not change: pay is a transfer. The honest curator's depositors are still $129,188 behind doing nothing;
   Referee stops paying for that, it does not undo it. [Who got paid](#who-got-paid-on-real-prices) has every strategy.
 
 Against a full-range benchmark, on the same five months: a passive full-range LP of the same capital earned $14,542 in
 fees, and the vault's starting range earned $60,418 without moving. Paying 20% of fees above full-range par pays that
-idle curator $9,175 and the losing re-centre $32,639. Paying 20% of value above full range pays the losers nothing but
-still pays the idle curator $2,374. Referee pays it $0 and pays perfect foresight $13,134. In a thin pool, with other
-liquidity 2x the vault, Referee pays perfect foresight $0 and fires it at races 51 to 52, while value above par pays $3,951.
+idle curator $9,175 and the losing re-centre $33,027. Paying 20% of value above full range pays the losers nothing but
+still pays the idle curator $2,374. Referee pays it $0 and pays perfect foresight $11,112. In a thin pool, with other
+liquidity 2x the vault, Referee pays perfect foresight $0 and fires it at races 51 to 55, while value above par pays $3,400.
 
 ## Gas
 
@@ -218,22 +219,22 @@ Independent liquidity 10x the vault. Figures are means over 8 draws, range in br
 | Curator | Wins / losses / no calls | Net pay to the curator ($) | Depositor against doing nothing ($) | Attacker's net ($) |
 |---|---|---|---:|---:|
 | Do nothing | 0 / 0 / 0 | 0 | 0 | 0 |
-| Honest re-centre | 13.0 / 7.0 / 1.4 | 549 (3 to 998) | -130,448 | 0 |
+| Honest re-centre | 12.6 / 7.5 / 0.9 | 723 (0 to 917) | -129,188 | 0 |
 | Commits and abandons (every race a lapse) | 77.0 / 73.0 / 0.0 | 0 | 0 | 0 |
-| Moves every 2 days | 36.0 / 38.0 / 1.0 | 0 | -109,552 | 0 |
-| Wash, second wallet | 13.8 / 5.8 / 1.2 | 514 (0 to 956) | -107,717 | -580,056 |
-| Flash deposit, own LP, wash | 15.0 / 5.8 / 0.0 | 495 (0 to 948) | -116,181 | -359,152 |
-| Griefer, flash LP in the twin | 9.6 / 9.9 / 1.0 | 2 (0 to 4) | -46,526 | -1,178,769 |
-| Perfect foresight, tightest range | 79.6 / 62.5 / 8.9 | 13,134 (10,104 to 14,047) | +32,401 | 0 |
-| Perfect foresight, same width | 8.9 / 2.2 / 0.9 | 748 (518 to 1,416) | -39,890 | 0 |
+| Moves every 2 days | 36.0 / 38.0 / 1.0 | 0 | -109,649 | 0 |
+| Wash, second wallet | 12.9 / 6.9 / 1.1 | 597 (0 to 1,012) | -105,454 | -678,562 |
+| Flash deposit, own LP, wash | 14.0 / 6.9 / 0.0 | 535 (0 to 1,008) | -113,983 | -426,998 |
+| Griefer, flash LP in the twin | 7.8 / 11.6 / 1.2 | 2 (0 to 5) | -41,986 | -1,206,230 |
+| Perfect foresight, tightest range | 79.6 / 62.8 / 8.6 | 11,112 (9,864 to 13,877) | +34,093 | 0 |
+| Perfect foresight, same width | 8.0 / 2.0 / 1.0 | 669 (654 to 687) | -22,787 | 0 |
 
-Normal re-centring earned little. It won more races than it lost, but summed over the run it barely beat the positions it had left (+0.23% in Referee's running record at 10x, +0.06% at 2x), so much of what it was paid was clawed back: 0.0757% of 0.1305% minted.
+Normal re-centring earned little. It won more races than it lost, but summed over the run it barely beat the positions it had left (-0.02% in Referee's running record at 10x, -0.20% at 2x), so much of what it was paid was clawed back: 0.0933% of 0.1653% minted.
 
-Perfect foresight is an upper bound, not a strategy. It sees the future tape, earned $13,134, and left depositors $32,401 ahead of doing nothing. The same-width foresight curator earned $748 while its depositors ended $39,890 behind doing nothing. The score compares a move with the position it left, so a curator can lose to simply holding and still earn pay.
+Perfect foresight is an upper bound, not a strategy. It sees the future tape, earned $11,112, and left depositors $34,093 ahead of doing nothing. The same-width foresight curator earned $669 while its depositors ended $22,787 behind doing nothing. The score compares a move with the position it left, so a curator can lose to simply holding and still earn pay.
 
-The shallow pool is the case Referee refuses. At 2x depth the perfect-foresight curator earned $0, and was fired in 8 of 8 draws, at races 51 to 52 of 151: in a shallow pool its gains are cut by the thin-step rule and its losses are not, so its record fell 3% below its best and a keeper parked the vault. Its depositors still ended $7,889 ahead of doing nothing. In 18.5 of the 51.2 races it ran the other liquidity was too thin to credit the twin fairly. The same-width foresight curator, which mostly stayed clear of thin steps (0.6 a run), still earned $702 at 2x.
+The shallow pool is the case Referee refuses. At 2x depth the perfect-foresight curator earned $0, and was fired in 8 of 8 draws, at races 51 to 55 of 151: in a shallow pool its gains are cut by the thin-step rule and its losses are not, so its record fell 3% below its best and a keeper parked the vault. Its depositors still ended $1,853 ahead of doing nothing. In 18.4 of the 51.6 races it ran the other liquidity was too thin to credit the twin fairly. The same-width foresight curator, which mostly stayed clear of thin steps (0.0 a run), still earned $625 at 2x.
 
-Wash trading costs far more than it pays. At 10x the wash wallet lost $580,056 and the curator's net pay was $514; at 2x it lost $135,653 and the curator's net pay was $119. Across 88 named attack configurations nothing made a profit ([`test/attack/AttackGrid.t.sol`](test/attack/AttackGrid.t.sol)). That is a grid of chosen attacks, not a proof. Pay on a race is at most that race's real fees.
+Wash trading costs far more than it pays. At 10x the wash wallet lost $678,562 and the curator's net pay was $597; at 2x it lost $155,535 and the curator's net pay was $99. Across 88 named attack configurations nothing made a profit ([`test/attack/AttackGrid.t.sol`](test/attack/AttackGrid.t.sol)). That is a grid of chosen attacks, not a proof. Pay on a race is at most that race's real fees.
 
 ## How it compares
 
@@ -275,12 +276,12 @@ Numbers come from [`docs/TESTING.md`](docs/TESTING.md) and [`evidence/`](evidenc
 
 | Check | Result | Command |
 |---|---|---|
-| Tests | 746 pass, 0 fail (682 unit, 49 fuzz, 15 invariant), fork suite run separately | `forge test` |
-| Fuzz | 49 property tests; 64 runs per property by default, about 2,050 under `deep`, all pass | `FOUNDRY_PROFILE=deep forge test --match-test testFuzz` |
-| Invariants | 15 named properties, including custody against the PoolManager's positions and claims, that no outside owner's action moves a vault's supply, escrow, marks or drawdown, and that past the firing floor no race opens and no deposit lands; default 64 runs x 64 calls, `deep` 256 x 128, all pass | `FOUNDRY_PROFILE=deep forge test --match-path 'test/invariant/*'` |
+| Tests | 756 pass, 0 fail (689 unit, 51 fuzz, 16 invariant), fork suite run separately | `forge test` |
+| Fuzz | 51 property tests; 64 runs per property by default, about 2,050 under `deep`, all pass | `FOUNDRY_PROFILE=deep forge test --match-test testFuzz` |
+| Invariants | 16 named properties, including custody against the PoolManager's positions and claims, that no outside owner's action moves a vault's supply, escrow, marks or drawdown, that past the firing floor no race opens and no deposit lands, and that no deposit takes the supply past the capacity; default 64 runs x 64 calls, `deep` 256 x 128, all pass | `FOUNDRY_PROFILE=deep forge test --match-path 'test/invariant/*'` |
 | Fork | 7 of 7 pass at block 26,300,541: the hook reading a live Arrakis module | `forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541` |
 | Symbolic | 6 of 6 Halmos proofs pass on the deployed libraries; the proofs are bounded, at 8-bit to 128-bit widths | `test/symbolic/run.sh` |
-| Mutants | 333 of 333 planted mutants killed: 302 in one complete run before the seat-squat fix, the 14 rows it added or changed after it, and the 17 firing rows ([`docs/MUTANTS.md`](docs/MUTANTS.md)) | `python3 -I test/mutants/run.py` |
+| Mutants | 342 of 342 planted mutants killed: 302 in one complete run before the seat-squat fix, the 14 rows it added or changed after it, the 17 firing rows and the 9 capacity rows ([`docs/MUTANTS.md`](docs/MUTANTS.md)) | `python3 -I test/mutants/run.py` |
 | End to end | 7 of 7 pass on the final code, 14 days, seeds 0 to 5 and seed 0 again with the same digest: in every seed a win paid, a loss clawed back, a no call, a lapse, a window refused, re-drawn and then moved, and an outside NFT owner scored, unpaid ([`evidence/e2e/RESULTS.md`](evidence/e2e/RESULTS.md)) | `scripts/e2e.sh --seeds "0 1 2 3 4 5 0" --days 14` |
 
 ## Trust and assumptions

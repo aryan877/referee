@@ -24,7 +24,7 @@ the lens and the two adapters for outside owners. Core imports nothing from the 
 | `RefereeReplay` | Read-only replay of a crossing swap's steps | EIP-170, and so that a failing replay cannot revert a swap |
 | `RefereeReader` | Reads an owner's positions and plans an enrol | EIP-170 |
 | `RefereeLens` | Read interface over the packed storage | Keeps views out of the hook |
-| `ScoredVault` | Reference vault: one curator, in-kind deposits and exits, commit and drawn window, pay in shares, firing | The client; its guards and schedules live in `VaultPlanner` |
+| `ScoredVault` | Reference vault: one curator, in-kind deposits and exits, commit and drawn window, pay in shares, firing and a deposit cap | The client; its guards and schedules live in `VaultPlanner` |
 | `VaultPlanner` | The vault's guards, ranges, vesting and claw-back schedules, and the loss each new card adds to the drawdown; read-only | EIP-170 |
 | `VaultFactory` | Deploys vaults from pinned creation code and launches each pool in the same call | Only factory vaults can initialize a pool |
 | `ArrakisAdapter` | Lets the hook read an Arrakis module as an outside owner, read-only | Keeps protocol-specific code out of the hook |
@@ -71,6 +71,14 @@ which settles, accrues, then burns both ranges and keeps everything as ERC-6909 
 holder exits with its share of the claims, and unvested pay keeps vesting on its schedule. `withdraw` never reads the
 drawdown. The hook is not told and needs no change: every race needs a commit and every commit accrues first, so once
 the floor is crossed no race opens again, `sync(vault)` only closes and `settle(vault)` reverts `NotDue`.
+
+## Capacity
+
+A vault takes deposits until its supply reaches its capacity: ten times its launch shares, dead shares included, plus a
+hundred for each pay share the curator has earned and kept. `payKept` rises by each pay mint and falls by each claw-back
+burn; vesting moves pay from escrow to the curator and leaves it alone. A deposit past the capacity reverts `OverCap`,
+exactly at it passes. Nothing else reads it: `withdraw`, `commit`, `execute`, `accrue`, `releasePay` and `fire` are
+unchanged by the cap.
 
 ## The replay limit and the tail
 
@@ -151,6 +159,8 @@ THIN and the clip are mirror images of the same comparison, with different treat
 | Span share | 1/8 | Dust that does not widen the span |
 | Per-race pay cap | 1% of supply | A guardrail, not a pay model; an honest curator never reaches it; per race, not per unit of time |
 | Firing drawdown | 3% of the holding | 2.7 times the most any honest, washing, flash-washing, griefed or lazy curator reached below its best over the five months of the evidence tape, 1.10% |
+| Capacity per launch share | 10 | An unproven curator manages at most ten times its own seed |
+| Capacity per pay share | 100 | Twenty shares of capacity per share of counted gain: a washed gain has paid the vault at least its size in fees, about what a rogue could take with the capacity it opens before it is fired |
 | Loss counted per race | 1% of the holding | No single race, faked or real, fires a curator; on the tape the honest re-centre's worst single fair loss is 0.19%, a lazy curator's 1.31% |
 
 ## Storage

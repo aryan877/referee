@@ -120,6 +120,7 @@ contract RefereeHandler is Test {
         (int256 pm1, int256 pl) = vault.payState();
         (int256 cum, int256 mk) = lens.series(address(vault));
         t = abi.encode(t, pm1, pl, cum, mk, vault.position(0), vault.position(1), vault.drawdown());
+        t = abi.encode(t, vault.payKept(), vault.capacity());
         for (uint256 i; i < 14; i++) {
             (uint256 sh, uint256 fr, uint256 last, uint256 wk) = vault.tranche(i);
             t = abi.encode(t, sh, fr, last, wk);

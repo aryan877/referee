@@ -269,7 +269,7 @@ contract RefereeInvariantTest is VaultBase {
         assertEq(
             handler.outsideMovedVault(),
             0,
-            "no outside action moved the vault's supply, balances, escrow, marks or drawdown"
+            "no outside action moved the vault's supply, balances, escrow, marks, drawdown or capacity"
         );
     }
 

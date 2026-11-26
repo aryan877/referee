@@ -18,8 +18,13 @@ contract RecordInvariantTest is VaultBase {
     RecordHandler handler;
 
     function setUp() public {
-        _bootVault(-600, 600, 10e18);
+        _bootEnv();
+        vault = _createCapped(CURATOR, hkey, -600, 600, 10e18);
         _fund(CURATOR);
+        _others(hkey);
+        _lp(hkey, -2400, 2400, 60e18, bytes32(uint256(14)));
+        _fund(ALICE);
+        _fund(BOB);
         _next(HZN + 1);
         handler = new RecordHandler(manager, hook, lens, vault, swapRouter, hkey);
         MockERC20(Currency.unwrap(currency0)).transfer(address(handler), 1e30);
@@ -45,6 +50,10 @@ contract RecordInvariantTest is VaultBase {
         assertEq(handler.raceAfterFire(), 0, "past the floor no race opens and no commit is pending");
         assertEq(handler.commitWhileFired(), 0, "no commit lands");
         assertEq(handler.depositWhileFired(), 0, "no deposit lands");
+    }
+
+    function invariant_aDepositNeverTakesSupplyPastCapacity() public view {
+        assertEq(handler.overCap(), 0, "no deposit took the supply past the capacity");
     }
 
     function invariant_withdrawNeverRevertsButForBadSharesOrSlippage() public view {

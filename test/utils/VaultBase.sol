@@ -32,6 +32,8 @@ abstract contract VaultBase is RefereeBase {
     address constant BOB = address(0xB0B);
     address constant EXEC = CURATOR;
     int24 constant MAXW = 2400;
+    uint256 constant CAP_SLOT = 37;
+    uint256 constant CAP_SHIFT = 120;
 
     ScoredVault vault;
     VaultPlanner planner;
@@ -119,7 +121,30 @@ abstract contract VaultBase is RefereeBase {
         return _createWith(cur, _params(k, lo, hi, l), 0);
     }
 
+    function _createCapped(address cur, PoolKey memory k, int24 lo, int24 hi, uint128 l)
+        internal
+        returns (ScoredVault v)
+    {
+        return _createCappedWith(cur, _params(k, lo, hi, l), 0);
+    }
+
+    /// Lifts a vault's deposit cap, so tests of everything else can deposit many times its seed.
+    function _uncap(ScoredVault v) internal {
+        uint256 word = uint256(vm.load(address(v), bytes32(CAP_SLOT)));
+        uint256 field = uint256(type(uint128).max) << CAP_SHIFT;
+        vm.store(address(v), bytes32(CAP_SLOT), bytes32((word & ~field) | field));
+        require(v.capacity() == type(uint128).max && v.payKept() == 0, "the capacity slot moved");
+    }
+
     function _createWith(address cur, VaultFactory.Params memory p, uint256 value) internal returns (ScoredVault v) {
+        v = _createCappedWith(cur, p, value);
+        _uncap(v);
+    }
+
+    function _createCappedWith(address cur, VaultFactory.Params memory p, uint256 value)
+        internal
+        returns (ScoredVault v)
+    {
         bytes memory code = type(ScoredVault).creationCode;
         address at = factory.predict(cur, code, p);
         bool native = p.currency0.isAddressZero();
@@ -363,6 +388,26 @@ abstract contract VaultBase is RefereeBase {
         (int256 cum,) = lens.series(address(vault));
         _setCum(cum + delta);
         vault.accrue();
+    }
+
+    /// A card ending now, with `trade` against the fair share and `delta` on the series as its stricter result, then
+    /// accrued.
+    function _cardOf(uint256 verdict, uint256 flags, int256 trade, int256 delta) internal {
+        _next(1 hours);
+        _cardWith(verdict, flags, trade);
+        uint256 n = lens.cards(address(vault)) - 1;
+        vm.store(
+            address(hook),
+            bytes32(Layout.cardSlot(address(vault)) + 2 + 3 * n),
+            bytes32(uint256(uint128(int128(trade))) | (uint256(uint128(int128(delta))) << 128))
+        );
+        (int256 cum,) = lens.series(address(vault));
+        _setCum(cum + delta);
+        vault.accrue();
+    }
+
+    function _winOf(int256 gain) internal {
+        _cardOf(Layout.WIN, 0, gain, gain);
     }
 
     function _lose(int256 trade) internal {

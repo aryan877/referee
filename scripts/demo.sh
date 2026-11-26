@@ -42,7 +42,7 @@ for _ in $(seq 1 50); do
 done
 
 $FORGE build --skip test > "$DEMO/build.log" 2>&1
-SEED_LIQUIDITY=2000000000000000 $FORGE script script/Deploy.s.sol \
+SEED_LIQUIDITY=20000000000000000 $FORGE script script/Deploy.s.sol \
   --rpc-url "http://127.0.0.1:$PORT" --broadcast \
   --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
   --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 > "$DEMO/deploy.log" 2>&1

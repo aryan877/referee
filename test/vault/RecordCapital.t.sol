@@ -25,25 +25,6 @@ contract FiringTest is VaultBase {
         _next(HZN + 1);
     }
 
-    function _cardOf(uint256 verdict, uint256 flags, int256 trade, int256 delta) internal {
-        _next(1 hours);
-        _cardWith(verdict, flags, trade);
-        uint256 cb = Layout.cardSlot(address(vault));
-        uint256 n = lens.cards(address(vault)) - 1;
-        vm.store(
-            address(hook),
-            bytes32(cb + 2 + 3 * n),
-            bytes32(uint256(uint128(int128(trade))) | (uint256(uint128(int128(delta))) << 128))
-        );
-        (int256 cum,) = lens.series(address(vault));
-        _setCum(cum + delta);
-        vault.accrue();
-    }
-
-    function _winOf(int256 gain) internal {
-        _cardOf(Layout.WIN, 0, gain, gain);
-    }
-
     function _twoRanges() internal {
         _raceTheLaunch();
         _move(-120, 120);
@@ -295,6 +276,130 @@ contract FiringTest is VaultBase {
         (uint256 e0, uint256 e1) = _expectedExit(sh);
         (uint256 o0, uint256 o1) = _withdraw(who, sh);
         assertEq(o0, e0, "an exit pays its slice, fired, parked or not");
+        assertEq(o1, e1);
+    }
+}
+
+/// A vault takes deposits until its supply reaches ten times its launch shares plus a hundred for each pay share the
+/// curator has earned and kept. Exits never read it.
+contract CapacityTest is VaultBase {
+    function setUp() public {
+        _bootEnv();
+        vault = _createCapped(CURATOR, hkey, -600, 600, 10e18);
+        _fund(CURATOR);
+        _others(hkey);
+        _fund(ALICE);
+        _fund(BOB);
+        _next(HZN + 1);
+    }
+
+    function _room() internal view returns (uint256) {
+        uint256 cap = vault.capacity();
+        uint256 supply = vault.totalSupply();
+        return cap > supply ? cap - supply : 0;
+    }
+
+    function test_capacity_startsAtTenTimesTheLaunch() public view {
+        assertEq(vault.totalSupply(), 10e18, "the launch shares, dead shares included");
+        assertEq(vault.capacity(), 100e18);
+        assertEq(vault.payKept(), 0);
+    }
+
+    function test_aDepositExactlyToCapacity_passes_oneMoreShareRevertsOverCap() public {
+        uint256 room = _room();
+        vm.prank(ALICE);
+        vm.expectRevert(ScoredVault.OverCap.selector);
+        vault.deposit(room + 1, type(uint256).max, type(uint256).max);
+        _deposit(ALICE, room);
+        assertEq(vault.totalSupply(), vault.capacity(), "exactly at capacity passes");
+        vm.prank(BOB);
+        vm.expectRevert(ScoredVault.OverCap.selector);
+        vault.deposit(1, type(uint256).max, type(uint256).max);
+    }
+
+    function test_aPaidWin_raisesCapacityByAHundredTimesItsPay() public {
+        uint256 cap = vault.capacity();
+        uint256 supply = vault.totalSupply();
+        _winOf(0.5e16);
+        uint256 pay = vault.totalSupply() - supply;
+        assertGt(pay, 0, "the win paid");
+        assertEq(vault.payKept(), pay);
+        assertEq(vault.capacity(), cap + 100 * pay, "twenty shares of capacity per share of counted gain");
+    }
+
+    function test_vesting_keepsCapacity_aClawBackLowersIt() public {
+        _winOf(0.5e16);
+        uint256 kept = vault.payKept();
+        uint256 cap = vault.capacity();
+        uint256 curator = vault.balanceOf(CURATOR);
+        _next(4 weeks);
+        vault.releasePay();
+        assertGt(vault.balanceOf(CURATOR), curator, "some pay vested");
+        assertEq(vault.payKept(), kept, "vested pay keeps its capacity");
+        assertEq(vault.capacity(), cap);
+        vm.recordLogs();
+        _lose(-0.3e16);
+        (, uint256 burned) = _clawed(vm.getRecordedLogs());
+        assertGt(burned, 0, "the loss clawed back unvested pay");
+        assertEq(vault.payKept(), kept - burned);
+        assertEq(vault.capacity(), cap - 100 * burned, "and took its capacity with it");
+    }
+
+    function test_overCapacity_depositsWait_exitsStayOpen() public {
+        _winOf(0.5e16);
+        _deposit(ALICE, _room());
+        _lose(-0.5e16);
+        assertGt(vault.totalSupply(), vault.capacity(), "a claw-back left the vault over its capacity");
+        vm.prank(BOB);
+        vm.expectRevert(ScoredVault.OverCap.selector);
+        vault.deposit(1e18, type(uint256).max, type(uint256).max);
+        uint256 sh = vault.balanceOf(ALICE);
+        (uint256 e0, uint256 e1) = _expectedExit(sh);
+        (uint256 o0, uint256 o1) = _withdraw(ALICE, sh);
+        assertEq(o0, e0, "exits never read the capacity");
+        assertEq(o1, e1);
+        _deposit(BOB, _room());
+    }
+
+    /// Random deposits, exits, wins and losses: a deposit lands exactly when it fits under the capacity.
+    function testFuzz_aDeposit_neverTakesSupplyPastCapacity(uint256 seed) public {
+        for (uint256 i; i < 10; i++) {
+            uint256 r = uint256(keccak256(abi.encode(seed, i)));
+            uint256 kind = r % 4;
+            if (kind == 0) {
+                uint256 shares = 1 + (r >> 8) % (2 * _room() + 1e18);
+                bool fits = vault.totalSupply() + shares <= vault.capacity();
+                vm.prank(ALICE);
+                try vault.deposit(shares, type(uint256).max, type(uint256).max) {
+                    assertTrue(fits, "a deposit past the capacity landed");
+                } catch (bytes memory reason) {
+                    assertFalse(fits, "a deposit that fits was refused");
+                    assertEq(bytes4(reason), ScoredVault.OverCap.selector);
+                }
+            } else if (kind == 1) {
+                _winOf(int256(1 + (r >> 8) % 2e16));
+            } else if (kind == 2) {
+                _lose(-int256(1 + (r >> 8) % 0.8e16));
+            } else if (vault.balanceOf(ALICE) != 0) {
+                _withdraw(ALICE, 1 + (r >> 8) % vault.balanceOf(ALICE));
+            }
+            _next(1);
+        }
+    }
+
+    function testFuzz_withdraw_neverRevertsOnTheCapOrTheFloor(uint256 seed) public {
+        _winOf(int256(1e15 + seed % 1e16));
+        _deposit(ALICE, _room());
+        uint256 losses = (seed >> 64) % 5;
+        for (uint256 i; i < losses; i++) {
+            _lose(-int256(0.5e16 + (seed >> (8 * (i + 9))) % 1e16));
+        }
+        if ((seed >> 72) % 2 == 0 && vault.fired()) vault.fire();
+        address who = (seed >> 80) % 2 == 0 ? ALICE : CURATOR;
+        uint256 sh = 1 + (seed >> 88) % vault.balanceOf(who);
+        (uint256 e0, uint256 e1) = _expectedExit(sh);
+        (uint256 o0, uint256 o1) = _withdraw(who, sh);
+        assertEq(o0, e0, "an exit pays its slice, over capacity, fired or parked");
         assertEq(o1, e1);
     }
 }

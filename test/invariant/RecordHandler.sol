@@ -41,6 +41,7 @@ contract RecordHandler is Test {
     uint256 public raceAfterFire;
     uint256 public fireMismatch;
     uint256 public seriesMovedTwice;
+    uint256 public overCap;
     mapping(bytes32 => uint256) public calls;
 
     int256 internal lastSeries;
@@ -131,11 +132,11 @@ contract RecordHandler is Test {
 
     function deposit(uint256 seed) external act("deposit") {
         _step(seed % 60);
-        if (vault.totalSupply() > 60e18) return;
         address a = (seed >> 8) % 2 == 0 ? ALICE : BOB;
         vm.prank(a);
-        try vault.deposit(1e15 + (seed >> 16) % 3e18, type(uint256).max, type(uint256).max) {
+        try vault.deposit(1e15 + (seed >> 16) % 4e19, type(uint256).max, type(uint256).max) {
             if (vault.fired()) depositWhileFired++;
+            if (vault.totalSupply() > vault.capacity()) overCap++;
         } catch {}
     }
 

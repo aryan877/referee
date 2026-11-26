@@ -12,7 +12,7 @@ from .client import PoolConfig
 from .tape import Q96
 
 LV = 200_000_000_000_000_000
-SEED = 2_000_000_000_000_000
+SEED = 20_000_000_000_000_000
 DEPTH_MULTIPLE = 10
 MAX_UINT = (1 << 256) - 1
 TOKENS_EACH = 10**24

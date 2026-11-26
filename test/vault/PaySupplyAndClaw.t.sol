@@ -160,6 +160,11 @@ contract CommitSupplyTest is PaySupplyBase {
         console2.logInt(cum);
         assertGt(cum, 2e16, "a record for almost no vault capital, with liquidity the curator owns: 2.9%");
         assertLe(_escrow(), 1e4, "sized on the shares that stayed: a hundredth of the dead shares at most");
+        assertLe(
+            vault.payKept() * vault.CAP_PER_PAY(),
+            vault.commitSupply(),
+            "the capacity it buys is at most its own supply"
+        );
     }
 
     function test_aVaultEmptiedAfterTheMove_isScoredAtItsSizeAtTheMove_soADustRigWritesDust() public {

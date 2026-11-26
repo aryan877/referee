@@ -390,6 +390,49 @@ contract RecordAttacksTest is AttackBase {
         vault.deposit(1e18, type(uint256).max, type(uint256).max);
     }
 
+    function _capped() internal {
+        _bootEnv();
+        vault = _createCapped(CURATOR, hkey, -600, 600, 10e18);
+        _fund(CURATOR);
+        _others(hkey);
+        _fund(ALICE);
+        _fund(BOB);
+        _next(HZN + 1);
+    }
+
+    /// Anyone can fill the cap with its own capital, but only while that capital stays in the vault: a deposit and an
+    /// exit in one block refuse only the deposits between them, and need ordering power over the victim's deposit.
+    function test_aFlashFillOfTheCap_refusesOnlyDepositsInItsOwnBlock_stated() public {
+        _capped();
+        uint256 room = vault.capacity() - vault.totalSupply();
+        _deposit(BOB, room);
+        uint256 fill = vm.lastCallGas().gasTotalUsed;
+        vm.prank(ALICE);
+        vm.expectRevert(ScoredVault.OverCap.selector);
+        vault.deposit(1e18, type(uint256).max, type(uint256).max);
+        _withdraw(BOB, room);
+        uint256 exit = vm.lastCallGas().gasTotalUsed;
+        _deposit(ALICE, 1e18);
+        console2.log("gas to fill the cap, and to leave it in the same block", fill, exit);
+        assertEq(vault.balanceOf(ALICE), 1e18, "the same block, once the filler leaves");
+    }
+
+    /// A forced claw-back, from a forced lapse or a fake loss in an empty region, burns at most the unvested pay and so
+    /// lowers capacity by at most a hundred times the escrow.
+    function test_aForcedClawBack_lowersCapacity_atMostAHundredTimesTheEscrow_stated() public {
+        _capped();
+        _winOf(1e16);
+        uint256 escrow = vault.balanceOf(address(vault));
+        uint256 cap = vault.capacity();
+        _cardOf(Layout.LOSS, Layout.F_LAPSE, -9e17, -9e17);
+        uint256 drop = cap - vault.capacity();
+        console2.log("escrow, capacity lost to a -90% forced loss", escrow, drop);
+        assertLe(drop, 100 * escrow, "at most a hundred times the escrow");
+        assertEq(vault.balanceOf(address(vault)), 0, "the whole escrow burned");
+        assertGe(vault.capacity(), 100e18, "the ten-seed base stays");
+        assertEq(vault.drawdown(), 0, "a lapse never moves the drawdown");
+    }
+
     /// A stranger's push refuses the drawn window and the commit queues a fresh draw: no race, no card, no drawdown.
     function test_aForcedRedraw_neverMovesTheDrawdown() public {
         _world(3000, 60, 1200, 20e18);

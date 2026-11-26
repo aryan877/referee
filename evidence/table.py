@@ -154,6 +154,8 @@ def main():
         print("of those fees above what a passive full-range LP of the same capital earned (next table).")
         print("Fired: runs whose curator the vault fired, three races' worth of losses below its record's best, and the")
         print("race at which it was fired; a keeper then parks the ranges as idle claims for the rest of the run.")
+        print("The harness lifts the deposit cap, since its depositor puts in 99 times the curator's seed: these runs")
+        print("measure the score, pay and firing, not the cap.")
         print()
         pay_schemes(found, depth, hold)
 

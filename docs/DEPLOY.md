@@ -48,6 +48,9 @@ takes no arguments, no value and no token approval.
   19%, 2% and 0.6% a day. Depositors should hold a vault only in a pool with independent liquidity and arbitrage.
   The same check keeps an honest curator from being pushed into executed losses, which count toward firing; skipped
   commits and lapses never do.
+- **A vault takes deposits up to ten times its seed** (`SEED_LIQUIDITY`, dead shares included) plus a hundred shares
+  for each pay share its curator has earned and kept; past that `deposit` reverts `OverCap`. Seed at least a tenth of
+  the capital the vault should take at launch: the demo and `scripts/e2e.sh` seed 2e16 of 2e17.
 - **A fired curator stays fired.** Once the vault's drawdown reaches 3% below the record's best, `commit` and `deposit`
   revert `Fired`. A keeper or anyone then calls `vault.fire()` once to take both ranges out of the pool as idle claims;
   a second call reverts `NotFired`. Exits keep working before and after.
