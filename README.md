@@ -168,12 +168,12 @@ from the score. The periphery only reads.
 | Part | Where | Lines |
 |---|---|---:|
 | The hook | [`src/core/RefereeHook.sol`](src/core/RefereeHook.sol) | 972 |
-| Races, scores, one step's credit, the storage map | [`src/core/libraries/`](src/core/libraries) (`RaceLib`, `ScoreLib`, `CreditMath`, `RangeMath`, `Layout`, `Transient`) and [`src/core/types/`](src/core/types) | 1,611 |
+| Races, scores, one step's credit, the storage map | [`src/core/libraries/`](src/core/libraries) (`RaceLib`, `ScoreLib`, `CreditMath`, `RangeMath`, `Layout`, `Transient`) and [`src/core/types/`](src/core/types) | 1,610 |
 | Read-only helpers the hook calls | [`src/core/RefereeReplay.sol`](src/core/RefereeReplay.sol) (a crossing swap, step by step) and [`src/core/RefereeReader.sol`](src/core/RefereeReader.sol) (an owner's positions, an enrol) | 931 |
-| The reference vault | [`src/vault/`](src/vault) (`ScoredVault`, `VaultPlanner`, `VaultFactory`, `DrawLib`, `PayMath`) | 1,354 |
+| The reference vault | [`src/vault/`](src/vault) (`ScoredVault`, `VaultPlanner`, `VaultFactory`, `DrawLib`, `PayMath`) | 1,434 |
 | Periphery | [`src/periphery/`](src/periphery) (`RefereeLens` views, `ArrakisAdapter`, `PositionAdapter`) | 599 |
 | Interfaces | [`src/interfaces/`](src/interfaces) | 129 |
-| Total | | 5,596 |
+| Total | | 5,675 |
 
 Ten minutes in the code:
 
@@ -261,13 +261,28 @@ The flow is simulated and the page says so: a bot replays real ETH/USDC swaps fr
 
 The page a few minutes into a local run: a paid win, a loss that clawed pay back, a lapse, first moves that cannot earn pay, and an outside LP's NFTs scored but unpaid.
 
-Needs Foundry and Python 3. Clone with `git clone --recurse-submodules`, or run `git submodule update --init --recursive` after a plain clone. [`docs/TESTING.md`](docs/TESTING.md#commands) has build notes for machines with little memory.
+Needs Foundry 1.3.2 (the version CI pins) and Python 3. Clone with `git clone --recurse-submodules`, or run
+`git submodule update --init --recursive` after a plain clone.
+
+The fast path checks the six claims in [`REVIEWERS.md`](REVIEWERS.md) without a full build. Sparse mode is on in
+`foundry.toml`, so `forge test --match-path` compiles only the files the matched tests need. From a fresh clone on an M4
+Pro laptop this compiled 133 files (the seven test files and all they import) in 132 seconds, peaked at 3.3 GB and
+ran 84 tests:
 
 ```sh
-forge build
+forge test --match-path 'test/{vault/Vault,differential/TwinEqualsMirrorLP,differential/ShadowFixture,unit/ScoreLib,attack/SeatSquat,hook/Enrol,attack/RecordAttacks}.t.sol'
+```
+
+The whole suite compiles every test file with via-IR, which is heavy: all at once it needs more than 14.8 GB of
+memory. One directory at a time it peaked at 12.0 GB and took about 33 minutes on the same laptop, and `forge test` then
+runs from the cache in under a minute. With less than 16 GB, build one file at a time instead: 5.8 GB at most, about an hour
+([`docs/TESTING.md`](docs/TESTING.md#commands) has each directory).
+
+```sh
+for d in unit differential invariant fork hook vault attack; do forge build "test/$d"; done
 forge test
-scripts/e2e.sh --seeds "0 1 2 3" --days 14    # headless, asserts a win paid, a loss clawed back, a no-call, a lapse and a re-draw
-evidence/run.sh                               # rebuilds evidence/RESULTS.md
+scripts/e2e.sh --seeds 0 --days 14    # headless, asserts a win paid, a loss clawed back, a no-call, a lapse, a re-draw and a firing
+evidence/run.sh                       # rebuilds evidence/RESULTS.md
 ```
 
 ### Deployment
@@ -285,7 +300,7 @@ Numbers come from [`docs/TESTING.md`](docs/TESTING.md) and [`evidence/`](evidenc
 | Invariants | 16 named properties, including custody against the PoolManager's positions and claims, that no outside owner's action moves a vault's supply, escrow, marks or drawdown, that past the firing floor no race opens and no deposit lands, and that no deposit takes the supply past the capacity; default 64 runs x 64 calls, `deep` 256 x 128, all pass | `FOUNDRY_PROFILE=deep forge test --match-path 'test/invariant/*'` |
 | Fork | 7 of 7 pass at block 26,300,541: the hook reading a live Arrakis module | `forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541` |
 | Symbolic | 6 of 6 Halmos proofs pass on the deployed libraries; the proofs are bounded, at 8-bit to 128-bit widths | `test/symbolic/run.sh` |
-| Mutants | 342 of 342 planted mutants killed: 302 in one complete run before the seat-squat fix, the 14 rows it added or changed after it, the 17 firing rows and the 9 capacity rows ([`docs/MUTANTS.md`](docs/MUTANTS.md)) | `python3 -I test/mutants/run.py` |
+| Mutants | 342 of 342 planted mutants killed. The 256 rows in files changed since the last complete run (5bf0fa6) ran again on f6d8f25; the 4 that survived there were killed on 5a207d4 by new tests. The other 86 rows keep their 5bf0fa6 result ([`docs/MUTANTS.md`](docs/MUTANTS.md) gives each row's commit) | `python3 -I test/mutants/run.py` |
 | End to end | 7 of 7 passed on the code before firing (67a3e99), 14 days, seeds 0 to 5 and seed 0 again with the same digest: in every seed a win paid, a loss clawed back, a no call, a lapse, a window refused, re-drawn and then moved, and an outside NFT owner scored, unpaid. On the firing and capacity code, one 6-day run of seed 0: a reckless curator lost three races, was fired, a public caller parked it with `fire()` and its depositor exited ([`evidence/e2e/RESULTS.md`](evidence/e2e/RESULTS.md)) | `scripts/e2e.sh --seeds "0 1 2 3 4 5 0" --days 14` |
 
 ## Trust and assumptions

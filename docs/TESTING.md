@@ -16,20 +16,47 @@
 
 ## Commands
 
+`foundry.toml` turns on sparse mode, so `forge test --match-path` compiles only the files the matched tests need:
+
 ```sh
-forge build
+forge test --match-path test/vault/Vault.t.sol
+```
+
+A cold via-IR build of the whole repo is heavy: every test file at once needs more than 14.8 GB of memory. Build one
+directory at a time with 16 GB or more, or one file at a time with less; `forge test` then runs everything from the
+cache in under a minute:
+
+```sh
+for d in unit differential invariant fork hook vault attack; do forge build "test/$d"; done
+for f in test/*/*.t.sol; do forge build "$f"; done    # the same, with less memory
 forge test
 ```
 
-A cold via-IR build is heavy. Every test file at once needs more than 6 GB of memory, and so does one of the larger test directories on its own. The largest single test file needs about 4.9 GB. On a small machine build one file at a time, which took about 45 minutes on a laptop, and `forge test` then runs from the cache:
+Measured from a cold cache on an M4 Pro laptop, each directory on its own, at `FOUNDRY_THREADS=2`:
+
+| Directory | Tests | One file at a time: peak, build | Whole directory: peak, build |
+|---|---:|---|---|
+| `test/unit` | 32 | 1.3 GB, 87 s | 2.1 GB, 54 s |
+| `test/differential` | 12 | 5.3 GB, 228 s | 5.4 GB, 195 s |
+| `test/invariant` | 16 | 2.0 GB, 77 s | 2.4 GB, 60 s |
+| `test/fork` | 7 | 1.3 GB, 24 s | 1.3 GB, 23 s |
+| `test/hook` | 269 | 5.7 GB, 892 s | 10.9 GB, 494 s |
+| `test/vault` | 257 | 5.5 GB, 1,211 s | 11.8 GB, 655 s |
+| `test/attack` | 174 | 5.8 GB, 970 s | 12.0 GB, 521 s |
+| Total | 767 | 5.8 GB, 58 minutes | 12.0 GB, 33 minutes |
+
+CI (`.github/workflows/ci.yml`) runs one job per test directory on GitHub's standard runner (4 vCPUs, 16 GB), with
+`FOUNDRY_THREADS=2`. Each job builds its directory one file at a time, so no compile needs more than about 6 GB, then
+runs its tests from the cache; the hook job also runs the gas tests with `--isolate`, and the unit and vault jobs print
+the size and gas lines. A check job runs `forge fmt --check`, the forbidden-opcode grep and `forge build src script
+--sizes`. Every command was run locally exactly as written, with the numbers in the table. The fork job reads block
+26,300,541 through the keyless public RPC `https://eth.drpc.org` and is allowed to fail on a rate limit without failing
+the run; locally, with no RPC cache, it passed 7 of 7 in 116 seconds.
+
+The fork suite needs an Ethereum mainnet RPC that serves old state in `ETH_RPC_URL`; the keyless public one works:
 
 ```sh
-for f in test/*/*.t.sol; do forge build "$f"; done
-```
-
-The fork suite needs `ETH_RPC_URL`:
-
-```sh
+export ETH_RPC_URL=https://eth.drpc.org
 forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541
 ```
 
@@ -66,7 +93,7 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 | Invariants | 16 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass |
 | Halmos | 6 of 6 proofs pass, bounded widths (see the specs) |
-| Planted mutants | 342 of 342 killed: 302 in one complete run on 5bf0fa6, the 14 rows the seat-squat fix added or changed on the code with the fix, and the 17 firing and 9 capacity rows, last run together on 44e326a. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
+| Planted mutants | 342 of 342 killed. The 256 rows in the seven `src` files changed since the last complete run on 5bf0fa6 were run again on f6d8f25: 252 killed, and the 4 that survived (M130, M131, M402, M431) were killed on 5a207d4 by new tests. The 86 rows in files unchanged since 5bf0fa6 keep their result from that run; `docs/MUTANTS.md` gives each row's commit. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
 | Bot unit tests | 62 pass |
 | End-to-end | 7 of 7 passed for 14 days on the code before firing (67a3e99), seeds 0 to 5 and seed 0 twice with the same digest, each with one window refused, re-drawn and then moved, and the outside NFT owner scored (`outside_scored`). On the firing and capacity code one 6-day run of seed 0 fired the reckless curator after three losses (`fired`); `evidence/e2e/RESULTS.md` |
 
