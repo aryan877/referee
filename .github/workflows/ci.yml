@@ -6,10 +6,12 @@ on:
 
 env:
   FOUNDRY_PROFILE: default
+  FOUNDRY_THREADS: 2
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,17 +24,71 @@ jobs:
       - name: fmt
         run: forge fmt --check
 
-      - name: build
-        run: forge build --sizes
-
-      - name: test (unit, fuzz, invariant; the fork suite skips without an RPC)
-        run: forge test
-
-      - name: size lines and opcode scan
-        run: forge test --match-contract 'SizeTest|VaultGasTest' -vv
-
-      - name: gas bounds with every swap its own transaction
-        run: forge test --match-contract GasTest --isolate
-
       - name: no forbidden opcodes in source
         run: "! grep -rnE 'delegatecall\\(|prevrandao|block\\.difficulty|Ownable|onlyOwner' src"
+
+      - name: build the contracts and scripts, with sizes
+        run: forge build src script --sizes
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [unit, differential, hook, vault, attack, invariant]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.3.2
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            out
+            cache
+          key: forge-${{ matrix.dir }}-${{ hashFiles('foundry.toml', 'remappings.txt', 'src/**', 'script/**', 'test/**', '.gitmodules') }}
+          restore-keys: forge-${{ matrix.dir }}-
+
+      - name: build test/${{ matrix.dir }}, one file at a time
+        run: for f in test/${{ matrix.dir }}/*.t.sol; do forge build "$f"; done
+
+      - name: test test/${{ matrix.dir }}
+        run: forge test --match-path "test/${{ matrix.dir }}/*"
+
+      - name: size lines and opcode scan
+        if: matrix.dir == 'unit'
+        run: forge test --match-path test/unit/ContractSizes.t.sol -vv
+
+      - name: vault gas lines
+        if: matrix.dir == 'vault'
+        run: forge test --match-path test/vault/VaultGas.t.sol -vv
+
+      - name: gas bounds with every swap its own transaction
+        if: matrix.dir == 'hook'
+        run: forge test --match-path test/hook/Gas.t.sol --isolate
+
+  fork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    env:
+      ETH_RPC_URL: https://eth.drpc.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.3.2
+
+      - name: build test/fork
+        run: forge build test/fork
+
+      - name: the hook reading a live Arrakis module at block 26300541, through a public RPC
+        run: forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541

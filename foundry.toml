@@ -16,6 +16,7 @@ gas_limit = 1000000000
 memory_limit = 134217728
 auto_detect_remappings = false
 skip = ["*/symbolic/*"]
+sparse_mode = true
 
 [profile.default.fuzz]
 runs = 64
