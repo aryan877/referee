@@ -525,8 +525,7 @@ library RaceLib {
         uint256 atMove = RangeMath.liquidityInRange(
             input.positionsWord, input.liquidity, count, int24(uint24(input.latch >> Layout.LATCH_CENTRE_SHIFT))
         );
-        uint256 atMark =
-            RangeMath.liquidityInRange(input.positionsWord, input.liquidity, count, int24(output.markTick));
+        uint256 atMark = RangeMath.liquidityInRange(input.positionsWord, input.liquidity, count, int24(output.markTick));
         return 2 * atMark < atMove ? Layout.F_ABSENT : 0;
     }
 
