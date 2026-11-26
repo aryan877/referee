@@ -361,7 +361,8 @@ contract CapacityTest is VaultBase {
         _deposit(BOB, _room());
     }
 
-    /// Random deposits, exits, wins and losses: a deposit lands exactly when it fits under the capacity.
+    /// Random deposits, exits, wins and losses: a deposit lands exactly when it fits under the capacity and the curator
+    /// is not fired.
     function testFuzz_aDeposit_neverTakesSupplyPastCapacity(uint256 seed) public {
         for (uint256 i; i < 10; i++) {
             uint256 r = uint256(keccak256(abi.encode(seed, i)));
@@ -369,12 +370,18 @@ contract CapacityTest is VaultBase {
             if (kind == 0) {
                 uint256 shares = 1 + (r >> 8) % (2 * _room() + 1e18);
                 bool fits = vault.totalSupply() + shares <= vault.capacity();
+                bool fired = vault.fired();
                 vm.prank(ALICE);
                 try vault.deposit(shares, type(uint256).max, type(uint256).max) {
+                    assertFalse(fired, "a fired curator took a deposit");
                     assertTrue(fits, "a deposit past the capacity landed");
                 } catch (bytes memory reason) {
-                    assertFalse(fits, "a deposit that fits was refused");
-                    assertEq(bytes4(reason), ScoredVault.OverCap.selector);
+                    if (fired) {
+                        assertEq(bytes4(reason), ScoredVault.Fired.selector, "a fired curator's deposit is refused");
+                    } else {
+                        assertFalse(fits, "a deposit that fits was refused");
+                        assertEq(bytes4(reason), ScoredVault.OverCap.selector);
+                    }
                 }
             } else if (kind == 1) {
                 _winOf(int256(1 + (r >> 8) % 2e16));
