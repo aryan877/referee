@@ -64,8 +64,13 @@ window to fake a loss costs the pusher over $1M per 1% of a $1M vault against an
 
 ## Hookathon window
 
-- Start commit: `cd64870`, 23 November 2026.
-- End commit: the final commit on main.
+- Start commit: `cd64870`, 23 November 2026, this repository's first commit. It is the code exactly as it stood before
+  the window opened on 16 November; every commit after it is window work.
+- End commit: the commit tagged `hookathon-end`, also given in the submission form.
+- Every change in the window, as one diff: `<repo-url>/compare/cd64870...hookathon-end` (replace `<repo-url>` with
+  this repository's URL).
+- Returning participant: the author was in UHI9 and UHI10. Referee shares no code with those submissions or any other
+  judged one.
 - What changed in the window:
   - Deposit guard: a deposit is refused when the price is more than a quarter of the fee from its block's opening
     price, so a push in the deposit's own block cannot sandwich it (`fb9cd0a`).
@@ -287,7 +292,7 @@ evidence/run.sh                       # rebuilds evidence/RESULTS.md
 
 ### Deployment
 
-Nothing is deployed to a public testnet yet. Hook, vault and lens addresses, and one transaction per outcome, go in this section when they are. [`docs/DEPLOY.md`](docs/DEPLOY.md) has the deploy steps and what a keeper must allow for.
+Nothing is deployed to a public testnet. [`docs/DEPLOY.md`](docs/DEPLOY.md) has the deploy steps and what a keeper must allow for.
 
 ## Evidence
 
@@ -295,10 +300,10 @@ Numbers come from [`docs/TESTING.md`](docs/TESTING.md) and [`evidence/`](evidenc
 
 | Check | Result | Command |
 |---|---|---|
-| Tests | 756 pass, 0 fail (689 unit, 51 fuzz, 16 invariant), fork suite run separately | `forge test` |
+| Tests | 760 pass, 0 fail (693 unit, 51 fuzz, 16 invariant); the 7 fork tests skip without an RPC | `forge test` |
 | Fuzz | 51 property tests; 64 runs per property by default, about 2,050 under `deep`, all pass | `FOUNDRY_PROFILE=deep forge test --match-test testFuzz` |
 | Invariants | 16 named properties, including custody against the PoolManager's positions and claims, that no outside owner's action moves a vault's supply, escrow, marks or drawdown, that past the firing floor no race opens and no deposit lands, and that no deposit takes the supply past the capacity; default 64 runs x 64 calls, `deep` 256 x 128, all pass | `FOUNDRY_PROFILE=deep forge test --match-path 'test/invariant/*'` |
-| Fork | 7 of 7 pass at block 26,300,541: the hook reading a live Arrakis module | `forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541` |
+| Fork | 7 of 7 pass at block 26,300,541 through the keyless public RPC `https://eth.drpc.org`: the hook reading a live Arrakis module | `forge test --match-path 'test/fork/*' --fork-url https://eth.drpc.org --fork-block-number 26300541` |
 | Symbolic | 6 of 6 Halmos proofs pass on the deployed libraries; the proofs are bounded, at 8-bit to 128-bit widths | `test/symbolic/run.sh` |
 | Mutants | 342 of 342 planted mutants killed. The 256 rows in files changed since the last complete run (5bf0fa6) ran again on f6d8f25; the 4 that survived there were killed on 5a207d4 by new tests. The other 86 rows keep their 5bf0fa6 result ([`docs/MUTANTS.md`](docs/MUTANTS.md) gives each row's commit) | `python3 -I test/mutants/run.py` |
 | End to end | On the final code, seed 0 for 14 days passed from a fresh clone in 691 seconds: a win paid, a loss clawed back, a no call, a lapse, a window refused, re-drawn and then moved, an outside NFT owner scored, unpaid, and a reckless curator that lost three races fired, parked by a public caller's `fire()` at block 2147, and its depositor exited. On 67a3e99, before firing, 7 of 7 passed for seeds 0 to 5 and seed 0 again with the same digest ([`evidence/e2e/RESULTS.md`](evidence/e2e/RESULTS.md)) | `scripts/e2e.sh --seeds 0 --days 14` |

@@ -88,10 +88,10 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 
 | Check | Result |
 |---|---|
-| Whole run, via-IR | 756 pass, 0 fail (689 unit, 51 fuzz, 16 invariant), built in batches of test files; fork suite run separately |
+| Whole run, via-IR | 760 pass, 0 fail, 7 skipped (693 unit, 51 fuzz, 16 invariant; the skipped 7 are the fork tests without an RPC), from a fresh clone on ca323d6, built one directory at a time |
 | Fuzz, default | 64 runs per property; `deep` profile about 2,050 runs per property, all pass |
 | Invariants | 16 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
-| Fork, block 26,300,541 | 7 of 7 pass |
+| Fork, block 26,300,541 | 7 of 7 pass, through the keyless `https://eth.drpc.org` |
 | Halmos | 6 of 6 proofs pass, bounded widths (see the specs) |
 | Planted mutants | 342 of 342 killed. The 256 rows in the seven `src` files changed since the last complete run on 5bf0fa6 were run again on f6d8f25: 252 killed, and the 4 that survived (M130, M131, M402, M431) were killed on 5a207d4 by new tests. The 86 rows in files unchanged since 5bf0fa6 keep their result from that run; `docs/MUTANTS.md` gives each row's commit. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
 | Bot unit tests | 62 pass |
