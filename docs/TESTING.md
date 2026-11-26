@@ -66,7 +66,7 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 | Invariants | 16 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass |
 | Halmos | 6 of 6 proofs pass, bounded widths (see the specs) |
-| Planted mutants | 342 of 342 killed: 302 in one complete run on 5bf0fa6, the 14 rows the seat-squat fix added or changed on the code with the fix, the 17 firing rows on 633da53 and the 9 capacity rows on 233ef91. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
+| Planted mutants | 342 of 342 killed: 302 in one complete run on 5bf0fa6, the 14 rows the seat-squat fix added or changed on the code with the fix, and the 17 firing and 9 capacity rows, last run together on 44e326a. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
 | Bot unit tests | 62 pass |
 | End-to-end | 7 of 7 passed for 14 days on the code before firing (67a3e99), seeds 0 to 5 and seed 0 twice with the same digest, each with one window refused, re-drawn and then moved, and the outside NFT owner scored (`outside_scored`). On the firing and capacity code one 6-day run of seed 0 fired the reckless curator after three losses (`fired`); `evidence/e2e/RESULTS.md` |
 

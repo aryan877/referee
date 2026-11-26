@@ -78,6 +78,10 @@ window to fake a loss costs the pusher over $1M per 1% of a $1M vault against an
   - Seat-squat fix: an outside owner keeps a racing seat only with liquidity in range that stays in the pool
     (`f59a265`).
   - Web RPC: the page reads pay logs from the deploy block in bounded pages (`ae7bd39`).
+  - Firing: a curator whose record falls 3% below its best is fired and anyone parks its ranges as idle claims
+    (`633da53`).
+  - Capacity: deposits stop at ten times the seed plus a hundred shares per pay share kept (`233ef91`).
+  - A reckless curator's firing, end to end (`44e326a`).
 
 ## Partner integrations and credits
 
