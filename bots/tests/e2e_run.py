@@ -23,7 +23,7 @@ from referee_bots.tape import Tape
 TAPE = ROOT / "evidence" / "tape" / "ethusdc_2026-06_2026-10.bin"
 WORK = ROOT / ".demo" / "e2e"
 DEPLOYER = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
-E2E_LABELS = ["foresight", "honest", "lazy", "wash", "stay", "scenario"]
+E2E_LABELS = ["foresight", "honest", "lazy", "wash", "stay", "scenario", "reckless"]
 E2E_DEPTH = {"stay": 0.1}
 BLOCKS_PER_DAY = 420
 PUSH_TICKS = 300
@@ -130,6 +130,8 @@ def assertions(found: dict, gate_skips: int, rows: list[dict]) -> list[str]:
         failures.append("no lapse")
     if not found["outside_scored"]:
         failures.append("no outside NFT position was scored, unpaid, over a seasoned race")
+    if "reckless" not in found["fired"]:
+        failures.append("the reckless curator was not fired after its losses, parked by anyone and exited")
     if gate_skips == 0:
         failures.append("price gate never skipped a pushed price")
     hashes = [r["hash"] for r in rows]
@@ -272,7 +274,7 @@ def run_seed(seed: int, days: float, warp: int, port: int) -> dict:
         bots = make_bots(config, state, tape, pace=0, chain=chain, echo=False, labels=E2E_LABELS, pin_draws=True)
         total_blocks = int(BLOCKS_PER_DAY * (tape.duration() / 86400 + 2))
         probe_label = "lazy"
-        probe_block = 1
+        probe_block = 0
 
         def run(n: int, probe: bool) -> None:
             for _ in range(n):

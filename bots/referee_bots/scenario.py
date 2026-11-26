@@ -75,6 +75,89 @@ class ScenarioStrategy:
         return Move(round_.lower, round_.upper)
 
 
+RECKLESS_DROP = 2400
+RECKLESS_RISE = 420
+RECKLESS_HOLD_AFTER = 3600
+
+
+def reckless_rest(cards_closed: int) -> int:
+    return RECKLESS_RISE * (cards_closed + 1)
+
+
+class RecklessStrategy:
+    """Concentrates the whole vault in the narrowest range at the price, one spacing each side, every race."""
+
+    name = "reckless"
+    executes = True
+
+    def __init__(self, client: VaultClient):
+        self.client = client
+
+    def decide(self, market: Market, last_commit_ts: int) -> Move | None:
+        if self.client.fired():
+            return None
+        return Move(-market.spacing, market.spacing)
+
+
+class RecklessFlow:
+    """The reckless pool's own market. Between races the price rests RECKLESS_RISE ticks above the last rest, inside one
+    step of the vault's last range, so each move leaves a twin lower down. An hour after each move the price falls
+    RECKLESS_DROP ticks below the rest and stays there to the close: the narrow range turns all its token1 into token0 at
+    the top of the fall and the twin lower down, so every race is a loss."""
+
+    def __init__(self, sender: Sender, router, client: VaultClient, pool: FlowPool, log: Log):
+        self.sender = sender
+        self.router = router
+        self.client = client
+        self.pool = pool
+        self.log = log
+        self.beat_key = f"recklessbeat:{pool.label}"
+
+    def step(self, view: View) -> None:
+        self.client.refresh(view.block)
+        race = self.client.race()
+        current, _ = self.client.slot0()
+        rest = reckless_rest(self.client.card_count())
+        if race.open:
+            if view.next_ts < race.start + RECKLESS_HOLD_AFTER:
+                return
+            target = sqrt_of(rest - RECKLESS_DROP)
+        else:
+            if view.ts < self.sender.counts.get(self.beat_key, 0):
+                return
+            self.sender.counts[self.beat_key] = view.ts + HEARTBEAT_SECONDS
+            at_rest = sqrt_of(rest) + 1
+            target = at_rest + 1 if current == at_rest else at_rest
+        if target != current:
+            n = self.sender.counts.get("recklessswap", 0)
+            self.sender.counts["recklessswap"] = n + 1
+            fn = self.router.functions.swap(self.pool.key, (target < current, AMOUNT_SPECIFIED, target), TEST_SETTINGS, b"")
+            self.sender.submit(f"flowswap:{self.pool.label}:r{n}", fn, GAS["swap"], sent_block=view.block)
+
+
+class FiredExit:
+    """Once a fired vault is parked, its depositor takes all its shares out of the idle claims."""
+
+    def __init__(self, sender: Sender, clients: list[VaultClient], log: Log):
+        self.sender = sender
+        self.clients = clients
+        self.log = log
+        self.done: set[str] = set()
+
+    def step(self, view: View) -> None:
+        for client in self.clients:
+            label = client.cfg.label
+            client.refresh(view.block)
+            if label in self.done or not client.parked():
+                continue
+            shares = client.shares_of(self.sender.key.address)
+            self.done.add(label)
+            if shares == 0:
+                continue
+            self.sender.submit(f"{label}:exit", client.withdraw_fn(shares), GAS["withdraw"], sent_block=view.block)
+            self.log("exit", vault=label, shares=shares, by="depositor")
+
+
 class OwnTick:
     name = "scripted"
 

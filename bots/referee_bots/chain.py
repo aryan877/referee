@@ -59,6 +59,8 @@ GAS = {
     "sync": 800_000,
     "lapse": 2_000_000,
     "redraw": 600_000,
+    "fire": 1_000_000,
+    "withdraw": 1_500_000,
     "deposit": 2_000_000,
     "approve": 120_000,
     "transfer": 120_000,

@@ -166,6 +166,21 @@ class VaultClient:
     def accrue_fn(self):
         return self.vault.functions.accrue()
 
+    def fired(self) -> bool:
+        return self._cached("fired", lambda: bool(self.chain.call(self.vault.functions.fired(), block="latest")))
+
+    def parked(self) -> bool:
+        return self._cached("parked", lambda: bool(self.chain.call(self.vault.functions.parked(), block="latest")))
+
+    def shares_of(self, owner: str) -> int:
+        return int(self.chain.call(self.vault.functions.balanceOf(owner), block="latest"))
+
+    def fire_fn(self):
+        return self.vault.functions.fire()
+
+    def withdraw_fn(self, shares: int):
+        return self.vault.functions.withdraw(shares, 0, 0)
+
     def settle_fn(self):
         return self.hook.functions.settle(self.cfg.vault)
 

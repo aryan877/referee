@@ -18,7 +18,24 @@ from referee_bots.client import Commitment, Plan, PoolConfig, Race, Window
 from referee_bots.flow import FlowBot, FlowPool
 from referee_bots.keeper import CommitSlot, Keeper, View
 from referee_bots.prices import ChainlinkExchangePrice, NoPrice, PriceGate, TapePrice, fee_ticks
-from referee_bots.scenario import DRAW_PARENT_OFFSET, P_DUE, REST_SQRT, ROUNDS, ScenarioStrategy, commit_id, round_of, swing_tick
+from referee_bots.poker import Poker
+from referee_bots.scenario import (
+    DRAW_PARENT_OFFSET,
+    P_DUE,
+    RECKLESS_DROP,
+    RECKLESS_HOLD_AFTER,
+    RECKLESS_RISE,
+    REST_SQRT,
+    ROUNDS,
+    FiredExit,
+    RecklessFlow,
+    RecklessStrategy,
+    ScenarioStrategy,
+    commit_id,
+    round_of,
+    sqrt_of,
+    swing_tick,
+)
 from referee_bots.sender import Recorder, Sender
 from referee_bots.strategies import Foresight, Honest, LazyAbandon, LazyEvery, Market, Stay, Wash
 from referee_bots.tape import Leg, Tape, TapeClock, tick_of
@@ -572,6 +589,75 @@ class ScenarioTests(unittest.TestCase):
         self.assertEqual(commit_id(vault, 3, 77), bytes(expected))
         self.assertEqual(P_DUE, ((1 << 256) - 1) // 24)
         self.assertEqual(DRAW_PARENT_OFFSET, 9)
+
+
+class FakeRouter:
+    def __init__(self):
+        self.functions = SimpleNamespace(swap=lambda key, params, settings, data: FakeFn(f"swap:{params[2]}"))
+
+
+class CountingSender(FakeSender):
+    def __init__(self, address: str = "0x" + "33" * 20):
+        super().__init__()
+        self.counts = {}
+        self.key = SimpleNamespace(address=address)
+
+
+class RecklessTests(unittest.TestCase):
+    def test_concentrates_the_whole_vault_at_the_price_until_fired(self):
+        state = {"fired": False}
+        client = SimpleNamespace(card_count=lambda: 2, fired=lambda: state["fired"])
+        strategy = RecklessStrategy(client)
+        move = strategy.decide(market(), 0)
+        self.assertEqual((move.lower, move.upper), (-SPACING, SPACING))
+        state["fired"] = True
+        self.assertIsNone(strategy.decide(market(), 0))
+
+    def _flow(self, race, cards, tick=0):
+        client = FakeClient()
+        client.race_value = race
+        client.tick = tick
+        client.card_count = lambda: cards
+        sender = CountingSender()
+        flow = RecklessFlow(sender, FakeRouter(), client, FlowPool("reckless", ("k",), b"\x01" * 32), logger())
+        return flow, sender
+
+    def test_the_market_falls_an_hour_after_the_move_and_holds(self):
+        race = Race(1000, 1000 + 86400, 1000 + 86400 - 1800, 1, 0)
+        flow, sender = self._flow(race, cards=1, tick=2 * RECKLESS_RISE)
+        flow.step(View(10, 1000 + RECKLESS_HOLD_AFTER - 60, 1000 + RECKLESS_HOLD_AFTER - 30))
+        self.assertEqual(sender.sent, [], "nothing in the first hour")
+        flow.step(View(11, 1000 + RECKLESS_HOLD_AFTER, 1000 + RECKLESS_HOLD_AFTER + 12))
+        self.assertEqual(sender.sent[0][1], f"swap:{sqrt_of(2 * RECKLESS_RISE - RECKLESS_DROP)}")
+
+    def test_between_races_the_price_rests_one_rise_higher_each_race(self):
+        flow, sender = self._flow(Race(0, 0, 0, 0, 0), cards=2, tick=-1000)
+        flow.step(View(20, 5000, 5012))
+        self.assertEqual(sender.sent[0][1], f"swap:{sqrt_of(3 * RECKLESS_RISE) + 1}")
+        self.assertLess(RECKLESS_RISE - SPACING, 480, "inside one step of the last range, so the move is not a bid")
+
+    def test_anyone_fires_a_fired_vault_once_and_the_depositor_then_exits(self):
+        state = {"fired": True, "parked": False}
+        client = FakeClient()
+        client.fired = lambda: state["fired"]
+        client.parked = lambda: state["parked"]
+        client.fire_fn = lambda: FakeFn("fire")
+        client.withdraw_fn = lambda shares: FakeFn(f"withdraw:{shares}")
+        client.shares_of = lambda owner: 7
+        poker_sender = CountingSender()
+        poker = Poker({"reckless": client}, poker_sender, "0x" + "44" * 20, logger())
+        poker.step(View(30, 9000, 9012))
+        self.assertEqual([s[1] for s in poker_sender.sent], ["fire"])
+        exits = FiredExit(CountingSender(), [client], logger())
+        exits.step(View(30, 9000, 9012))
+        self.assertEqual(exits.sender.sent, [], "no exit before the vault is parked")
+        state["parked"] = True
+        poker_sender.inflight.clear()
+        poker.step(View(31, 9012, 9024))
+        self.assertEqual(len(poker_sender.sent), 1, "a parked vault is not fired again")
+        exits.step(View(31, 9012, 9024))
+        exits.step(View(32, 9024, 9036))
+        self.assertEqual([s[1] for s in exits.sender.sent], ["withdraw:7"], "the depositor exits once")
 
 
 class CommitSlotTests(unittest.TestCase):

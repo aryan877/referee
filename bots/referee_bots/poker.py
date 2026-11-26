@@ -27,6 +27,10 @@ class Poker:
     def _poke(self, label: str, client: VaultClient, view: View) -> None:
         if view.next_ts < self._wake_ts.get(label, 0) or self.sender.busy(f"{label}:"):
             return
+        if client.fired():
+            if not client.parked():
+                self._send(label, f"{label}:fire", client.fire_fn(), "fire", view, client)
+            return
         commitment = client.commitment()
         if commitment.state == 1:
             window = client.window()

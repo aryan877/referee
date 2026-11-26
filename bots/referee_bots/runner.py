@@ -12,7 +12,7 @@ from .flow import FlowBot, FlowPool, WashTrader
 from .keeper import CommitSlot, Keeper
 from .poker import Poker
 from .prices import PriceGate, TapePrice
-from .scenario import DrawPin, OwnTick, ScenarioFlow, ScenarioStrategy
+from .scenario import DrawPin, FiredExit, OwnTick, RecklessFlow, RecklessStrategy, ScenarioFlow, ScenarioStrategy
 from .sender import Recorder, Sender
 from .strategies import build as build_strategy
 from .tape import Tape, TapeClock
@@ -86,10 +86,12 @@ def make_bots(
     flow_key = Key("flow", ANVIL_KEYS["flow"])
     poker_key = Key("poker", ANVIL_KEYS["poker"])
     wash_key = Key("wash", ANVIL_KEYS["wash"])
+    depositor_key = Key("depositor", ANVIL_KEYS["depositor"])
     curator_sender = Sender(chain, curator_key, state_dir / "journal_curator.json", recorder)
     flow_sender = Sender(chain, flow_key, state_dir / "journal_flow.json", recorder)
     poker_sender = Sender(chain, poker_key, state_dir / "journal_poker.json", recorder)
     wash_sender = Sender(chain, wash_key, state_dir / "journal_wash.json", recorder)
+    depositor_sender = Sender(chain, depositor_key, state_dir / "journal_depositor.json", recorder)
     gate = PriceGate(TapePrice(clock))
     manager = chain.contract("PoolManager", addresses["manager"])
     router = chain.contract("PoolSwapTest", addresses["router"])
@@ -97,7 +99,7 @@ def make_bots(
     keepers: dict[str, Keeper] = {}
     clients: dict[str, VaultClient] = {}
     washers: dict[str, WashTrader] = {}
-    scenario_flows: list[ScenarioFlow] = []
+    scenario_flows: list = []
     selected = [e for e in config["pools"] if labels is None or e["label"] in labels]
     commit_slot = CommitSlot() if pin_draws else None
     for entry in selected:
@@ -108,6 +110,10 @@ def make_bots(
             strategy = ScenarioStrategy(client)
             pool_gate = PriceGate(OwnTick(client))
             scenario_flows.append(ScenarioFlow(flow_sender, router, client, FlowPool(cfg.label, cfg.pool_key, cfg.pool_id), log))
+        elif cfg.strategy == "reckless":
+            strategy = RecklessStrategy(client)
+            pool_gate = PriceGate(OwnTick(client))
+            scenario_flows.append(RecklessFlow(flow_sender, router, client, FlowPool(cfg.label, cfg.pool_key, cfg.pool_id), log))
         else:
             strategy = build_strategy(cfg.strategy, clock=clock) if cfg.strategy == "foresight" else build_strategy(cfg.strategy)
             pool_gate = gate
@@ -129,7 +135,8 @@ def make_bots(
         book_sender = Sender(chain, Key("book", ANVIL_KEYS["book"]), state_dir / f"journal_{entry['label']}.json", recorder)
         book_senders.append(book_sender)
         books.append(BookLP(chain, book_sender, entry, addresses, log))
-    roles: list = [*keepers.values(), flow, *scenario_flows, *washers.values(), poker, *books]
+    exits = FiredExit(depositor_sender, list(clients.values()), log)
+    roles: list = [*keepers.values(), flow, *scenario_flows, *washers.values(), poker, exits, *books]
     wait_step = config.get("wait_step", 30)
 
     def waiting(block: int) -> bool:
@@ -153,7 +160,7 @@ def make_bots(
 
     conductor = Conductor(
         chain,
-        [flow_sender, wash_sender, curator_sender, poker_sender, *book_senders],
+        [flow_sender, wash_sender, curator_sender, poker_sender, depositor_sender, *book_senders],
         roles,
         config["warp"],
         wait_step,

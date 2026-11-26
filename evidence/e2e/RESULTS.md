@@ -1,5 +1,34 @@
 # End-to-end runs
 
+## A reckless curator, fired
+
+`scripts/e2e.sh --seeds 0 --days 6` on the firing and capacity code (233ef91 contracts, the bots with the `reckless`
+pool): the curator concentrates the whole vault in the narrowest range at the price each race, and its scripted market
+falls 2,400 ticks an hour after each move. Its three races were losses of -5.08%, -3.89% and -4.14% against the twin's
+fair share, each counted at 1%, so its drawdown reached exactly 3% when the third closed. In the next block a public
+caller sent `fire()`, and in the one after the depositor withdrew all its shares from the idle claims. The run found
+every outcome (a win paid, a loss clawed back, a no call, a lapse, an outside owner scored, `fired: reckless`) but one:
+its pushed-price probe landed in the same block as the lazy keeper's first commit, so the gate never saw it; the probe
+now goes out before the first block. The seven 14-day runs below were not repeated on this code.
+
+| Block | Transaction | Gas |
+|---:|---|---:|
+| 170 | curator `commit(-60, 60)` | 88,894 |
+| 180 | curator `execute()` | 590,172 |
+| 731 | anyone `hook.settle(vault)`, then `accrue()`: loss -5.08%, drawdown 1% | 189,690, 208,951 |
+| 739 | curator `commit(-60, 60)` | 86,094 |
+| 749 | curator `execute()` | 621,640 |
+| 1414 | anyone settle, then `accrue()`: loss -3.89%, drawdown 2% | 193,005, 174,751 |
+| 1422 | curator `commit(-60, 60)` | 86,094 |
+| 1432 | curator `execute()` | 619,512 |
+| 2086 | anyone settle, then `accrue()`: loss -4.14%, drawdown 3%, fired | 193,197, 174,751 |
+| 2087 | anyone `fire()`: both ranges out of the pool, `CuratorFired` | 242,239 |
+| 2088 | depositor `withdraw(all)` from the idle claims | 127,457 |
+
+`transactions_reckless_seed0.json` lists them with their hashes.
+
+## The seven 14-day runs, before firing
+
 `scripts/e2e.sh --seeds "0 1 2 3 4 5 0" --days 14` on local Anvil, on the final code (every step scored with the vault at its size at the move, deposits refused while a commit is pending, a refused window re-drawn, an outside race opened only in range and an absent seat sitting out): six 1-day vaults (one in a 0.1x pool, one the scripted `scenario` pool) and one outside owner holding ordinary PositionManager NFTs (`book`), real tape, keeper restarted halfway, a pushed price against the gate, and a probe that pushes the first drawn window it can reach past the guards. Run as `--seeds "0 1 2" --jobs 3` and `--seeds "3 4 5 0" --jobs 4`; the repeat of seed 0 gives the same digest, so a seed reproduces.
 
 | Seed | Tape start day | Passed | Failures | Win paid | Loss clawed | No call | Lapse | Re-drawn, then moved | Outside owner scored | Gate skips | Non-flow txs | Digest |

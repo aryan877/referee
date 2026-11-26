@@ -15,7 +15,8 @@ WINDOW = 30
 WAIT_ERRORS = {"AnchorYoung"}
 RETRY_ERRORS = {"AnchorFar", "Refused", "NotOpen"}
 SKIP_ERRORS = {
-    "RaceOpen", "Armed", "WindowClosed", "NoCommit", "NotCurator", "TooEarly", "MarkWindow", "BadRange", "NotRefused"
+    "RaceOpen", "Armed", "WindowClosed", "NoCommit", "NotCurator", "TooEarly", "MarkWindow", "BadRange", "NotRefused",
+    "Fired",
 }
 
 

@@ -84,6 +84,9 @@ def summarize(chain: Chain, config: dict) -> dict:
         accrued = _logs(chain, contract, "PayAccrued")
         clawed = _logs(chain, contract, "PayClawedBack")
         series, mark = chain.call(lens.functions.series(vault), block="latest")
+        fired = _logs(chain, contract, "CuratorFired")
+        fire_block = fired[0]["blockNumber"] if fired else None
+        exits = [e for e in _logs(chain, contract, "Withdrawn") if fire_block is not None and e["blockNumber"] > fire_block]
         out["vaults"][entry["label"]] = {
             "cards": [
                 {
@@ -101,6 +104,12 @@ def summarize(chain: Chain, config: dict) -> dict:
             "clawedBack": [{"fraction": int(e["args"]["fraction"]), "shares": int(e["args"]["shares"]), "block": e["blockNumber"]} for e in clawed],
             "series": int(series),
             "mark": int(mark),
+            "drawdown": int(chain.call(contract.functions.drawdown(), block="latest")),
+            "fired": [{"drawdown": int(e["args"]["drawdown"]), "block": e["blockNumber"]} for e in fired],
+            "exitsAfterFire": [
+                {"owner": e["args"]["owner"], "shares": int(e["args"]["shares"]), "block": e["blockNumber"]} for e in exits
+            ],
+            "parked": bool(chain.call(contract.functions.parked(), block="latest")),
         }
     out["outside"] = {}
     for entry in config.get("outside", []):
@@ -129,7 +138,7 @@ def summarize(chain: Chain, config: dict) -> dict:
 
 def outcomes(chain: Chain, config: dict) -> dict:
     summary = summarize(chain, config)
-    found = {"win_paid": [], "loss_clawed": [], "no_call": [], "lapse": [], "outside_scored": []}
+    found = {"win_paid": [], "loss_clawed": [], "no_call": [], "lapse": [], "outside_scored": [], "fired": []}
     for label, data in summary["vaults"].items():
         has_win_paid = any(c["verdict"] == "win" and not c["gainBlocked"] and not c["lapse"] for c in data["cards"]) and bool(data["payAccrued"])
         if has_win_paid:
@@ -140,6 +149,9 @@ def outcomes(chain: Chain, config: dict) -> dict:
             found["no_call"].append(label)
         if any(c["lapse"] for c in data["cards"]):
             found["lapse"].append(label)
+        losses = [c for c in data["cards"] if c["verdict"] == "loss" and not c["lapse"]]
+        if data["fired"] and data["parked"] and data["exitsAfterFire"] and len(losses) >= 3:
+            found["fired"].append(label)
     for label, data in summary["outside"].items():
         cards = data["cards"]
         seasoned = [c for c in cards if "UNSEASONED" not in c["flags"]]

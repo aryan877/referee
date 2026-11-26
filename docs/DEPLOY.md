@@ -53,7 +53,10 @@ takes no arguments, no value and no token approval.
   the capital the vault should take at launch: the demo and `scripts/e2e.sh` seed 2e16 of 2e17.
 - **A fired curator stays fired.** Once the vault's drawdown reaches 3% below the record's best, `commit` and `deposit`
   revert `Fired`. A keeper or anyone then calls `vault.fire()` once to take both ranges out of the pool as idle claims;
-  a second call reverts `NotFired`. Exits keep working before and after.
+  a second call reverts `NotFired`. Exits keep working before and after. The end-to-end bots script one such curator
+  (`reckless` in `bots/referee_bots/scenario.py`): pointed at a public deployment with its own pool, they produce the
+  commits, executes and settles of three losing races, the public `fire()` and the depositor's exit. A reverted
+  transaction, such as the fired curator's next `commit`, lands only with a fixed gas limit (`cast send --gas-limit`).
 - **The first commit waits 15 minutes after the launch.** Until then `commit` reverts `AnchorYoung`: both price
   checkpoints are seeded at the launch and the mean needs that long. A keeper should also retry `AnchorFar`: it means
   the block's opening tick is over 60 ticks from the 30-minute average price, and a griefer's push only makes the commit

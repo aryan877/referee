@@ -66,9 +66,9 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 | Invariants | 16 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass |
 | Halmos | 6 of 6 proofs pass, bounded widths (see the specs) |
-| Planted mutants | 342 of 342 killed: 302 in one complete run on 5bf0fa6, the 14 rows the seat-squat fix added or changed on the code with the fix, the 17 firing rows on 633da53 and the 9 capacity rows on 6e66499. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
-| Bot unit tests | 58 pass |
-| End-to-end, 14 days | 7 of 7 pass on the final code (seeds 0 to 5, seed 0 twice with the same digest), each with one window refused, re-drawn and then moved, and the outside NFT owner scored (`outside_scored`); `evidence/e2e/RESULTS.md` |
+| Planted mutants | 342 of 342 killed: 302 in one complete run on 5bf0fa6, the 14 rows the seat-squat fix added or changed on the code with the fix, the 17 firing rows on 633da53 and the 9 capacity rows on 233ef91. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
+| Bot unit tests | 62 pass |
+| End-to-end | 7 of 7 passed for 14 days on the code before firing (67a3e99), seeds 0 to 5 and seed 0 twice with the same digest, each with one window refused, re-drawn and then moved, and the outside NFT owner scored (`outside_scored`). On the firing and capacity code one 6-day run of seed 0 fired the reckless curator after three losses (`fired`); `evidence/e2e/RESULTS.md` |
 
 ## Gas (via-IR, overhead over an identical hookless swap)
 
@@ -146,6 +146,16 @@ A seed fixes the whole run:
 - Anvil puts a fresh random value in every block header, so a block hash cannot be fixed by inputs alone: the harness re-mines the empty block at the commit block + 9 until its hash draws the commit, so every execute window opens at the commit block + 10.
 
 The four outcomes do not depend on what the tape does. A separate pool, `scenario`, gets its own scripted swaps and three rounds, in order: a commit one spacing up with swings of 300 ticks (a no-call: the real arm lands between the twin's trade and conservative credit), a commit to a narrow range with swings of 180 ticks (a win, paid), a commit back to the wide range with the same swings (a loss, clawed back). The lapse comes from the lazy keeper, which commits and never executes.
+
+A seventh pool, `reckless`, has its own scripted market too. Its curator concentrates the whole vault in the narrowest
+range at the price, one spacing each side, every race. Between races the price rests 420 ticks higher each time, inside
+one step of the last range, so each move leaves a twin lower down; an hour after each move the price falls 2,400 ticks
+and stays there to the close. The narrow range turns all its token1 into token0 at the top of the fall and the twin lower
+down, so each race is a loss of over 1% against the twin's fair share and the curator is fired after its third. A public
+caller then sends `fire()`, which parks both ranges as idle claims, and the depositor withdraws all its shares. The run
+asserts all of it (`fired`): three losses, `CuratorFired`, the vault parked, and a `Withdrawn` after the firing block. The
+same roles pointed at a public deployment give the firing transactions in order: three commits, executes and settles,
+`fire()`, and the exit.
 
 ## Facts measured, not design limits
 

@@ -31,6 +31,7 @@ EXTRA_VAULTS = [
     ("stay", 3400, 60, 86400, 1800, 2400, "stay"),
 ]
 SCENARIO_VAULT = ("scenario", 3500, 60, 86400, 1800, 2400, "scenario")
+RECKLESS_VAULT = ("reckless", 3600, 60, 86400, 1800, 2400, "reckless")
 BOOK_POOL = "honest"
 BOOK_HALF_SPACINGS = 10
 BOOK_LABEL = "A third-party LP's PositionManager NFTs"
@@ -44,6 +45,7 @@ LABELS = {
     "wash": "Wash trader",
     "stay": "Nudger (shifts one tick spacing)",
     "scenario": "Scripted rounds",
+    "reckless": "Reckless (stakes each move on one side)",
 }
 
 
@@ -219,7 +221,7 @@ def bootstrap(
     created: list[tuple[str, tuple]] = []
     for addr, _, horizon in addresses["vaults"]:
         created.append((addr, SCRIPT_VAULTS[horizon]))
-    for cfg in [*EXTRA_VAULTS, *([SCENARIO_VAULT] if scenario else [])]:
+    for cfg in [*EXTRA_VAULTS, *([SCENARIO_VAULT, RECKLESS_VAULT] if scenario else [])]:
         addr = launch_extra_vault(chain, addresses["factory"], curator, addresses, cfg)
         created.append((addr, (cfg[0], cfg[1], cfg[2], cfg[4], cfg[5], cfg[6])))
 
