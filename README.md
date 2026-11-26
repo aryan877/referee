@@ -4,16 +4,16 @@ Your LP manager gets paid whether its moves help you or not. Referee pays it onl
 
 A curator moves a vault's Uniswap position from one price range to another, and is usually paid a flat share of the
 fees whatever its moves did. Depositors cannot see, on chain, whether a move helped them. Over five months of real
-ETH/USDC swaps replayed through this repo, a flat 20% fee would have paid an honest re-centring curator $35,929 while its
-moves left depositors $130,262 behind simply holding. Referee paid that curator $288: over the same five months, its
-depositors would have kept $35,641 more than under a flat 20% performance fee ([`evidence/RESULTS.md`](evidence/RESULTS.md)).
+ETH/USDC swaps replayed through this repo, a flat 20% fee would have paid an honest re-centring curator $35,547 while its
+moves left depositors $130,448 behind simply holding. Referee paid that curator $549: over the same five months, its
+depositors would have kept $34,998 more than under a flat 20% performance fee ([`evidence/RESULTS.md`](evidence/RESULTS.md)).
 
 Referee is a Uniswap v4 hook that scores each move on chain. When a curator moves, the hook keeps a copy of the range it
 left, the twin, which holds no money, and credits the real position and the twin on the same swaps. When the race ends,
 the hook writes whether the move beat the range it left. `ScoredVault`, the reference vault, pays the curator 20% of a
 counted gain and claws unvested pay back after a loss. Depositors can leave at any time.
 
-Built for the Uniswap Hook Incubator UHI11 hookathon, theme Active Management and Curated Liquidity. Reviewers: five
+Built for the Uniswap Hook Incubator UHI11 hookathon, theme Active Management and Curated Liquidity. Reviewers: six
 claims to check in a few minutes are in [`REVIEWERS.md`](REVIEWERS.md).
 
 ## Why it has to be a hook
@@ -50,6 +50,16 @@ What a hostile curator cannot do, and the test that pins each line:
 | Sandwich a deposit | A deposit is refused at a price more than a quarter of the fee from its block's opening price | [`test_aDepositSandwichedInItsOwnBlock_isRefused`](test/attack/DepositSandwich.t.sol) |
 | Pick the moment of its move | It commits first, and a block hash draws the window it may move in, from the commit block + 10 | [`test_window_ignoresDueHashesBeforeMinWait`](test/vault/DrawWindow.t.sol) |
 | Move at a price it pushed | Bounded, not prevented: the guards hold a push at the commit to 60 ticks and its choice of moment in the window to the fee. The outside-price check runs in the curator's own keeper, so against a hostile curator only the on-chain guards and the other LPs' arbitrage apply ([`docs/SECURITY.md`](docs/SECURITY.md)) | [`test_whatStaysOfTheHeldPush_*`](test/attack/PushGuards.t.sol), keeper [`GateTests`](bots/tests/test_keeper.py) |
+| Keep managing after losing | Fired once its record is 3% below its best, three losing races at the least: its commits and new deposits revert, and anyone can take both ranges out of the pool as idle claims | [`test_aRecklessCurator_losingThreeRaces_isFired_andDepositorsExitAtFullValue`](test/attack/RecordAttacks.t.sol) |
+
+**Fired.** The vault keeps one number for its curator: its drawdown, how far its record sits below its best. Each race
+Referee calls a loss adds that race's loss against the twin's fair share, at most 1% of the holding; a counted gain takes
+it back down, never below zero; a lapse adds nothing, so a stranger who forces lapses cannot fire anyone. At 3% the
+curator is fired for good. Its commits and new deposits revert `Fired`, anyone can call `fire()` to burn both ranges into
+idle claims, and every holder exits with its share; withdrawals never read the drawdown. Over five months of real swaps
+no honest, washing, griefed or lazy curator came closer than 1.10% below its best. Holding a price through a mark
+window to fake a loss costs the pusher over $1M per 1% of a $1M vault against an arbitrageur every 5 blocks in the
+10-minute vault; in a pool with no other liquidity three such pushes fire the curator ([`docs/SECURITY.md`](docs/SECURITY.md)).
 
 ## Hookathon window
 
@@ -68,6 +78,30 @@ What a hostile curator cannot do, and the test that pins each line:
     (`f59a265`).
   - Web RPC: the page reads pay logs from the deploy block in bounded pages (`ae7bd39`).
 
+## Partner integrations and credits
+
+No partner integrations.
+
+- [`src/periphery/ArrakisAdapter.sol`](src/periphery/ArrakisAdapter.sol) lets the hook read an Arrakis module placed in
+  a Referee pool, read-only. It is tested only against a public Arrakis module on a pinned Ethereum mainnet fork. There
+  is no partnership with Arrakis.
+- [`src/periphery/PositionAdapter.sol`](src/periphery/PositionAdapter.sol) lets the hook read an owner's Uniswap v4
+  PositionManager NFTs, tested against a PositionManager from v4-periphery deployed locally. Outside owners like these
+  are scored and never paid.
+- Built on [Uniswap v4-core](https://github.com/Uniswap/v4-core) (`bea7f6d`) and
+  [v4-periphery](https://github.com/Uniswap/v4-periphery) (`c6e4754`, `LiquidityAmounts`, and `PositionManager` for the
+  demo and tests), [OpenZeppelin uniswap-hooks](https://github.com/OpenZeppelin/uniswap-hooks) (`b5f1057`,
+  v1.3.0-rc.0) for `BaseHook`, [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) as
+  vendored by v4-core for `StorageSlot` and `Create2`, and [forge-std](https://github.com/foundry-rs/forge-std)
+  (`1de6eec`).
+- Tests and the local demo use v4-core's test utilities (`Deployers`, with its `PoolSwapTest` and
+  `PoolModifyLiquidityTest` routers), [solmate](https://github.com/transmissions11/solmate)'s `MockERC20` as vendored by
+  v4-core, and the [Permit2](https://github.com/Uniswap/permit2) interface vendored by v4-periphery for the local
+  PositionManager. The bots use [web3.py](https://github.com/ethereum/web3.py).
+- No code was copied from a template, workshop or other project. The hook-address salt search in `script/Deploy.s.sol`
+  and `test/utils/RefereeBase.sol` is a short loop written for this repo that does what v4-periphery's `HookMiner` does.
+- The price tape in `evidence/tape/` comes from public Swap events of the Uniswap v4 PoolManager on Ethereum.
+
 ## What it changes, in money
 
 Five months of real ETH/USDC swaps (2026-06-01 to 2026-10-31) replayed through these contracts, independent liquidity
@@ -76,22 +110,22 @@ Five months of real ETH/USDC swaps (2026-06-01 to 2026-10-31) replayed through t
 | Curator | A flat 20% of fees would take ($) | 20% of fees above full-range par ($) | Referee paid ($) | Depositor against doing nothing ($) |
 |---|---:|---:|---:|---:|
 | Does nothing | 12,084 | 9,175 | 0 | 0 |
-| Honest re-centre | 35,929 | 33,021 | 288 | -130,262 |
-| Perfect foresight, tightest range | 107,548 | 104,640 | 10,986 | +33,805 |
+| Honest re-centre | 35,547 | 32,639 | 549 | -130,448 |
+| Perfect foresight, tightest range | 107,364 | 104,456 | 13,134 | +32,401 |
 
-- Depositors: for re-centring that did not beat holding, a flat fee takes $35,929, about 3.2% of $1,122,052, and
-  Referee $288, about 0.03%. A curator that does nothing costs them $12,084 under a flat fee and nothing under Referee.
+- Depositors: for re-centring that did not beat holding, a flat fee takes $35,547, about 3.2% of $1,122,052, and
+  Referee $549, about 0.05%. A curator that does nothing costs them $12,084 under a flat fee and nothing under Referee.
 - Curators: pay follows the score. The honest re-centring curator won more races than it lost but did not beat the
-  ranges it left over the run, so most of its pay was clawed back. The perfect-foresight curator, whose moves left
-  depositors $33,805 ahead, was paid $10,986 (8 draws, $9,365 to $13,358). Every result is on chain for anyone to read.
-- What it does not change: pay is a transfer. The honest curator's depositors are still $130,262 behind doing nothing;
+  ranges it left by much over the run, so much of its pay was clawed back. The perfect-foresight curator, whose moves left
+  depositors $32,401 ahead, was paid $13,134 (8 draws, $10,104 to $14,047). Every result is on chain for anyone to read.
+- What it does not change: pay is a transfer. The honest curator's depositors are still $130,448 behind doing nothing;
   Referee stops paying for that, it does not undo it. [Who got paid](#who-got-paid-on-real-prices) has every strategy.
 
 Against a full-range benchmark, on the same five months: a passive full-range LP of the same capital earned $14,542 in
 fees, and the vault's starting range earned $60,418 without moving. Paying 20% of fees above full-range par pays that
-idle curator $9,175 and the losing re-centre $33,021. Paying 20% of value above full range pays the losers nothing but
-still pays the idle curator $2,374. Referee pays it $0 and pays perfect foresight $10,986. In a thin pool, with other
-liquidity 2x the vault, Referee pays perfect foresight $0 while value above par pays $11,310.
+idle curator $9,175 and the losing re-centre $32,639. Paying 20% of value above full range pays the losers nothing but
+still pays the idle curator $2,374. Referee pays it $0 and pays perfect foresight $13,134. In a thin pool, with other
+liquidity 2x the vault, Referee pays perfect foresight $0 and fires it at races 51 to 52, while value above par pays $3,951.
 
 ## Gas
 
@@ -184,22 +218,22 @@ Independent liquidity 10x the vault. Figures are means over 8 draws, range in br
 | Curator | Wins / losses / no calls | Net pay to the curator ($) | Depositor against doing nothing ($) | Attacker's net ($) |
 |---|---|---|---:|---:|
 | Do nothing | 0 / 0 / 0 | 0 | 0 | 0 |
-| Honest re-centre | 12.6 / 7.5 / 1.2 | 288 (3 to 849) | -130,262 | 0 |
+| Honest re-centre | 13.0 / 7.0 / 1.4 | 549 (3 to 998) | -130,448 | 0 |
 | Commits and abandons (every race a lapse) | 77.0 / 73.0 / 0.0 | 0 | 0 | 0 |
-| Moves every 2 days | 36.0 / 38.0 / 1.0 | 0 | -109,649 | 0 |
-| Wash, second wallet | 13.1 / 6.6 / 1.4 | 245 (0 to 952) | -107,683 | -652,719 |
-| Flash deposit, own LP, wash | 14.5 / 6.6 / 0.0 | 230 (0 to 949) | -116,291 | -411,678 |
-| Griefer, flash LP in the twin | 7.9 / 12.0 / 1.1 | 1 (0 to 4) | -43,463 | -1,227,175 |
-| Perfect foresight, tightest range | 78.9 / 63.2 / 8.9 | 10,986 (9,365 to 13,358) | +33,805 | 0 |
-| Perfect foresight, same width | 9.8 / 2.5 / 0.8 | 629 (516 to 671) | -57,078 | 0 |
+| Moves every 2 days | 36.0 / 38.0 / 1.0 | 0 | -109,552 | 0 |
+| Wash, second wallet | 13.8 / 5.8 / 1.2 | 514 (0 to 956) | -107,717 | -580,056 |
+| Flash deposit, own LP, wash | 15.0 / 5.8 / 0.0 | 495 (0 to 948) | -116,181 | -359,152 |
+| Griefer, flash LP in the twin | 9.6 / 9.9 / 1.0 | 2 (0 to 4) | -46,526 | -1,178,769 |
+| Perfect foresight, tightest range | 79.6 / 62.5 / 8.9 | 13,134 (10,104 to 14,047) | +32,401 | 0 |
+| Perfect foresight, same width | 8.9 / 2.2 / 0.9 | 748 (518 to 1,416) | -39,890 | 0 |
 
-Normal re-centring earned little. It won more races than it lost, but summed over the run it did not beat the positions it had left (-0.32% in Referee's running record at 10x, -0.49% at 2x), so most of what it was paid was clawed back: 0.0580% of 0.0868% minted.
+Normal re-centring earned little. It won more races than it lost, but summed over the run it barely beat the positions it had left (+0.23% in Referee's running record at 10x, +0.06% at 2x), so much of what it was paid was clawed back: 0.0757% of 0.1305% minted.
 
-Perfect foresight is an upper bound, not a strategy. It sees the future tape, earned $10,986, and left depositors $33,805 ahead of doing nothing. The same-width foresight curator earned $629 while its depositors ended $57,078 behind doing nothing. The score compares a move with the position it left, so a curator can lose to simply holding and still earn pay.
+Perfect foresight is an upper bound, not a strategy. It sees the future tape, earned $13,134, and left depositors $32,401 ahead of doing nothing. The same-width foresight curator earned $748 while its depositors ended $39,890 behind doing nothing. The score compares a move with the position it left, so a curator can lose to simply holding and still earn pay.
 
-The shallow pool is the case Referee refuses. At 2x depth the perfect-foresight curator earned $0 in all 8 draws even though depositors ended $44,681 ahead of doing nothing. In 56.8 of its 151 races the other liquidity was too thin to credit the twin fairly. The same-width foresight curator, which mostly stayed clear of thin steps (1.2 a run), still earned $576 at 2x.
+The shallow pool is the case Referee refuses. At 2x depth the perfect-foresight curator earned $0, and was fired in 8 of 8 draws, at races 51 to 52 of 151: in a shallow pool its gains are cut by the thin-step rule and its losses are not, so its record fell 3% below its best and a keeper parked the vault. Its depositors still ended $7,889 ahead of doing nothing. In 18.5 of the 51.2 races it ran the other liquidity was too thin to credit the twin fairly. The same-width foresight curator, which mostly stayed clear of thin steps (0.6 a run), still earned $702 at 2x.
 
-Wash trading costs far more than it pays. At 10x the wash wallet lost $652,719 and the curator's net pay was $245; at 2x it lost $150,514 and the curator's net pay was $55. Across 88 named attack configurations nothing made a profit ([`test/attack/AttackGrid.t.sol`](test/attack/AttackGrid.t.sol)). That is a grid of chosen attacks, not a proof. Pay on a race is at most that race's real fees.
+Wash trading costs far more than it pays. At 10x the wash wallet lost $580,056 and the curator's net pay was $514; at 2x it lost $135,653 and the curator's net pay was $119. Across 88 named attack configurations nothing made a profit ([`test/attack/AttackGrid.t.sol`](test/attack/AttackGrid.t.sol)). That is a grid of chosen attacks, not a proof. Pay on a race is at most that race's real fees.
 
 ## How it compares
 
@@ -241,17 +275,17 @@ Numbers come from [`docs/TESTING.md`](docs/TESTING.md) and [`evidence/`](evidenc
 
 | Check | Result | Command |
 |---|---|---|
-| Tests | 714 pass, 0 fail (657 unit, 47 fuzz, 10 invariant), fork suite run separately | `forge test` |
-| Fuzz | 47 property tests; 64 runs per property by default, about 2,050 under `deep`, all pass | `FOUNDRY_PROFILE=deep forge test --match-test testFuzz` |
-| Invariants | 10 named properties, including custody against the PoolManager's positions and claims and that no outside owner's action moves a vault's supply, escrow or marks; default 64 runs x 64 calls, `deep` 256 x 128, all pass | `FOUNDRY_PROFILE=deep forge test --match-path 'test/invariant/*'` |
+| Tests | 746 pass, 0 fail (682 unit, 49 fuzz, 15 invariant), fork suite run separately | `forge test` |
+| Fuzz | 49 property tests; 64 runs per property by default, about 2,050 under `deep`, all pass | `FOUNDRY_PROFILE=deep forge test --match-test testFuzz` |
+| Invariants | 15 named properties, including custody against the PoolManager's positions and claims, that no outside owner's action moves a vault's supply, escrow, marks or drawdown, and that past the firing floor no race opens and no deposit lands; default 64 runs x 64 calls, `deep` 256 x 128, all pass | `FOUNDRY_PROFILE=deep forge test --match-path 'test/invariant/*'` |
 | Fork | 7 of 7 pass at block 26,300,541: the hook reading a live Arrakis module | `forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541` |
 | Symbolic | 6 of 6 Halmos proofs pass on the deployed libraries; the proofs are bounded, at 8-bit to 128-bit widths | `test/symbolic/run.sh` |
-| Mutants | 316 of 316 planted mutants killed: 302 in one complete run before the seat-squat fix, and the 14 rows it added or changed after it ([`docs/MUTANTS.md`](docs/MUTANTS.md)) | `python3 -I test/mutants/run.py` |
+| Mutants | 333 of 333 planted mutants killed: 302 in one complete run before the seat-squat fix, the 14 rows it added or changed after it, and the 17 firing rows ([`docs/MUTANTS.md`](docs/MUTANTS.md)) | `python3 -I test/mutants/run.py` |
 | End to end | 7 of 7 pass on the final code, 14 days, seeds 0 to 5 and seed 0 again with the same digest: in every seed a win paid, a loss clawed back, a no call, a lapse, a window refused, re-drawn and then moved, and an outside NFT owner scored, unpaid ([`evidence/e2e/RESULTS.md`](evidence/e2e/RESULTS.md)) | `scripts/e2e.sh --seeds "0 1 2 3 4 5 0" --days 14` |
 
 ## Trust and assumptions
 
-Referee chooses not to trust a price feed. It assumes a pool with other liquidity and arbitrage, and a vault is only as safe as its pool's price. Where that fails, the damage is capped and measured: a vault moves at most one step per race, and in a pool with no other liquidity an alternating push took 0.15%, 2.1% and 4.1% of the vault per race at the 10-minute, 1-day and 7-day settings. A keeper must compare the pool's price to an outside market before every commit and execute, and skip when the pool is off by more than the fee.
+Referee chooses not to trust a price feed. It assumes a pool with other liquidity and arbitrage, and a vault is only as safe as its pool's price. Where that fails, the damage is capped and measured: a vault moves at most one step per race, and in a pool with no other liquidity an alternating push took 0.15%, 2.1% and 4.1% of the vault per race at the 10-minute, 1-day and 7-day settings; at the 7-day setting it fires the curator after five races, and the parked vault loses no more. A keeper must compare the pool's price to an outside market before every commit and execute, and skip when the pool is off by more than the fee.
 
 Exits cannot be blocked: the hook has no liquidity flags, and the vault calls it only inside `try` during a withdrawal, so a withdrawal works even when the hook reverts every call (`test_withdraw_worksWhileHookRevertsEveryCall`). Deposits pause while a commit is pending, from the commit until the move or its lapse block, and from the mark window's start until the race closes; exits do not. A deposit is refused at a price more than a quarter of the fee from its block's opening price, so a push in its own block cannot sandwich it; against a push held across a block boundary, its `max0` and `max1` must come from a fresh quote. A deposit or an exit after the move moves a score only by rounding on dust steps: every step is scored with the vault at its size at the move.
 
@@ -259,12 +293,6 @@ Only a vault from `VaultFactory` can launch a Referee pool, so Referee scores ne
 
 [`docs/SECURITY.md`](docs/SECURITY.md) lists every limit, what it costs and the test that pins it.
 
-## Partners, credits and license
-
-No partner integrations.
-
-[`src/periphery/ArrakisAdapter.sol`](src/periphery/ArrakisAdapter.sol) is a read-only adapter that lets the hook watch an Arrakis module placed in a Referee pool. It is tested only on a pinned mainnet fork. [`src/periphery/PositionAdapter.sol`](src/periphery/PositionAdapter.sol) lets it watch an owner's Uniswap v4 PositionManager NFTs, tested against a locally deployed PositionManager from v4-periphery. Outside owners like these are scored and never paid.
-
-Dependencies: [Uniswap v4-core](https://github.com/Uniswap/v4-core) at `bea7f6d` and [v4-periphery](https://github.com/Uniswap/v4-periphery) at `c6e4754`, [OpenZeppelin uniswap-hooks](https://github.com/OpenZeppelin/uniswap-hooks) at `b5f1057` (v1.3.0-rc.0) for `BaseHook`, and [forge-std](https://github.com/foundry-rs/forge-std) at `1de6eec`. The price tape comes from public Swap events of the Uniswap v4 PoolManager on Ethereum.
+## License
 
 MIT, see [`LICENSE`](LICENSE).

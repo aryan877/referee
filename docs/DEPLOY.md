@@ -43,8 +43,14 @@ takes no arguments, no value and no token approval.
 - **A keeper must check the pool's price against an outside market before every `commit` and every `execute`**, and
   skip the call when the pool is off the market by more than the fee. In a pool with no independent liquidity, anyone
   can move the price for gas, and a keeper that commits and executes whenever `plan` is ok lets a stranger drain about
-  one step every two races: 0.15%, 2.1% and 4.1% of the vault a race for the 10-minute, 1-day and 7-day vaults, about
+  one step every two races: 0.15%, 2.1% and 4.1% of the vault a race for the 10-minute, 1-day and 7-day vaults (the 7-day
+  vault's curator is fired after five such races), about
   19%, 2% and 0.6% a day. Depositors should hold a vault only in a pool with independent liquidity and arbitrage.
+  The same check keeps an honest curator from being pushed into executed losses, which count toward firing; skipped
+  commits and lapses never do.
+- **A fired curator stays fired.** Once the vault's drawdown reaches 3% below the record's best, `commit` and `deposit`
+  revert `Fired`. A keeper or anyone then calls `vault.fire()` once to take both ranges out of the pool as idle claims;
+  a second call reverts `NotFired`. Exits keep working before and after.
 - **The first commit waits 15 minutes after the launch.** Until then `commit` reverts `AnchorYoung`: both price
   checkpoints are seeded at the launch and the mean needs that long. A keeper should also retry `AnchorFar`: it means
   the block's opening tick is over 60 ticks from the 30-minute average price, and a griefer's push only makes the commit

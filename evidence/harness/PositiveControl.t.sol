@@ -97,6 +97,7 @@ contract PositiveControl is VaultBase {
     uint256 nFlashRefused;
     uint256 griefRounds;
     uint256 griefed;
+    uint256 firedAtRace;
     bytes32 constant S_FLASH = bytes32(uint256(99));
 
     function _load() internal {
@@ -277,6 +278,16 @@ contract PositiveControl is VaultBase {
         (int256 c1,) = lens.series(v);
         nCards++;
         _recordCard(c0, c1, s0, vault.totalSupply(), e0, vault.balanceOf(v));
+        if (vault.fired() && !vault.parked()) _fire();
+    }
+
+    /// A keeper parks a fired vault at once; the fees its ranges held are booked as they are collected.
+    function _fire() internal {
+        firedAtRace = nCards;
+        _snapshotFees();
+        vault.fire();
+        _bookFees();
+        phase = 0;
     }
 
     function _nearEdge() internal view returns (bool) {
@@ -499,6 +510,7 @@ contract PositiveControl is VaultBase {
             _settle();
             r = _vaultRace();
         }
+        if (vault.parked()) return;
         if (phase != 0) {
             _tryWindow();
             return;
@@ -519,7 +531,7 @@ contract PositiveControl is VaultBase {
             _settle();
             r = _vaultRace();
         }
-        if (r.flags & Layout.F_OPEN != 0) return;
+        if (r.flags & Layout.F_OPEN != 0 || vault.parked()) return;
         if (kind == K_ORACLE) _commitOracle();
         else if (kind == K_ORACLE2) _commitOracle2();
         else _maybeCommit();
@@ -701,6 +713,8 @@ contract PositiveControl is VaultBase {
         _sumKV("secsTotal", secsTotal);
         _sumKV("gasLeft", gasleft());
         _sumKV("P0", uint256(P0));
+        _sumKV("firedAtRace", firedAtRace);
+        if (kind != K_ORACLE) assertEq(firedAtRace, 0, "only the tightest-range foresight curator is ever fired here");
     }
 
     function _sumFeeGrowth() internal {

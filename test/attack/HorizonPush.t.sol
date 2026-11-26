@@ -17,6 +17,7 @@ contract HorizonPushTest is AttackBase {
         uint256 pay;
         int256 cost;
         int256 cum;
+        uint256 drawdown;
         RefereeLens.Card card;
     }
 
@@ -57,6 +58,7 @@ contract HorizonPushTest is AttackBase {
         o.card = lens.card(address(vault), lens.cards(address(vault)) - 1);
         o.pay = _shareValue(vault.balanceOf(address(vault)));
         (o.cum,) = lens.series(address(vault));
+        o.drawdown = vault.drawdown();
     }
 
     function _log(string memory n, Out memory o) internal pure {
@@ -77,6 +79,7 @@ contract HorizonPushTest is AttackBase {
         assertEq(a.card.verdict, Layout.WIN, n);
         assertApproxEqAbs(a.card.markTick, b.card.markTick, 2, n);
         assertGe(a.pay, b.pay - b.pay / 100, n);
+        assertLe(a.drawdown, b.drawdown, n);
     }
 
     function test_aOneBlockPushAcrossTheHorizon_keepsAPaidWin() public {

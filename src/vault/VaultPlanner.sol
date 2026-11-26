@@ -38,6 +38,7 @@ contract VaultPlanner {
     uint256 internal constant PIPS = 1e6;
     uint256 internal constant SIDE_DUST = 1e6;
     uint256 internal constant MAX_GUARD_PIPS = 6000;
+    uint256 internal constant LOSS_PER_RACE = 1e16;
 
     /// @notice The PoolManager whose prices and positions the planner reads.
     IPoolManager public immutable poolManager;
@@ -279,17 +280,33 @@ contract VaultPlanner {
     }
 
     /// @notice The horizon of the first race a reference vault closed after its first `seen` cards, or now if none
-    ///         ended earlier: claw-back releases vesting only up to it. Also the number of cards.
+    ///         ended earlier: claw-back releases vesting only up to it. Also the number of cards, and what the newest
+    ///         card adds to the vault's drawdown: on a loss that is not a lapse, its result against the twin's fair
+    ///         share (`trade`), at most 1% of the holding; else nothing. The newest card is the one that moved the
+    ///         series: a race needs a commit, and every commit accrues first.
     function clawUntil(address hook, address vault, uint256 seen)
         external
         view
-        returns (uint256 until, uint256 count)
+        returns (uint256 until, uint256 count, uint256 loss)
     {
         until = block.timestamp;
-        count = uint64(_hookWord(hook, Layout.cardSlot(vault)));
-        if (count <= seen) return (until, count);
-        uint256 end = uint40(_hookWord(hook, Layout.cardSlot(vault) + 3 * seen + 1) >> Layout.CARD_END_SHIFT);
+        uint256 cards = Layout.cardSlot(vault);
+        count = uint64(_hookWord(hook, cards));
+        if (count <= seen) return (until, count, 0);
+        bytes32[] memory slots = new bytes32[](3);
+        slots[0] = bytes32(cards + 3 * seen + 1);
+        slots[1] = bytes32(cards + 3 * count - 2);
+        slots[2] = bytes32(cards + 3 * count - 1);
+        bytes32[] memory words = IRefereeHook(hook).extsload(slots);
+        uint256 end = uint40(uint256(words[0]) >> Layout.CARD_END_SHIFT);
         if (end < until) until = end;
+        uint256 newest = uint256(words[1]);
+        if (
+            uint8(newest >> Layout.CARD_VERDICT_SHIFT) != Layout.LOSS
+                || (newest >> Layout.CARD_FLAGS_SHIFT) & Layout.F_LAPSE != 0
+        ) return (until, count, 0);
+        int256 trade = int128(uint128(uint256(words[2])));
+        if (trade < 0) loss = uint256(-trade) < LOSS_PER_RACE ? uint256(-trade) : LOSS_PER_RACE;
     }
 
     /// @notice Pay tranches after linear vesting up to `until`: each vests from its last release to 13 weeks after

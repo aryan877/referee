@@ -1,6 +1,6 @@
 # For reviewers
 
-Five claims you can check in a few minutes. Each names the test that proves it and the command that runs it.
+Six claims you can check in a few minutes. Each names the test that proves it and the command that runs it.
 
 `FOUNDRY_PROFILE=mutant` builds with legacy codegen and compiles only the files a test needs, which is far lighter than
 a cold via-IR build of the whole repo ([`docs/TESTING.md`](docs/TESTING.md#commands)). The default profile gives the
@@ -50,6 +50,17 @@ larger owner can take it. A fuzzed stranger cannot make an honest owner absent o
 ```sh
 FOUNDRY_PROFILE=mutant forge test --match-path test/attack/SeatSquat.t.sol
 FOUNDRY_PROFILE=mutant forge test --match-path test/hook/Enrol.t.sol --match-test test_aSquatterOutOfRange_opensNoRace_andALargerOwnerTakesTheSeat
+```
+
+## 6. A curator that keeps losing is fired, and its depositors still leave
+
+A curator whose record falls 3% below its best, three losing races at the least, can no longer commit or take deposits,
+and anyone can take its ranges out of the pool as idle claims; every holder then exits with its share, even when the
+hook reverts every call.
+
+```sh
+FOUNDRY_PROFILE=mutant forge test --match-path test/attack/RecordAttacks.t.sol --match-test test_aRecklessCurator_losingThreeRaces_isFired_andDepositorsExitAtFullValue
+FOUNDRY_PROFILE=mutant forge test --match-path test/vault/Vault.t.sol --match-test test_withdraw_worksWhileHookRevertsEveryCall_afterFire
 ```
 
 Everything else, with the number of each kind of check, is in [`docs/TESTING.md`](docs/TESTING.md); the limits and

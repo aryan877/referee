@@ -246,6 +246,47 @@ contract DustTailTest is AttackBase {
         assertLt(e.cum, b.cum, "stated: splitting the thin steps at the twin's edges lowers the result");
     }
 
+    function _edges(uint256 others, int24 swing, bool dust) internal returns (Out memory o) {
+        _world(3000, 60, 360, others);
+        _raceTheLaunch();
+        _move(-1200, 1200, 10);
+        if (dust) _lp(hkey, -360, 360, 1e9, bytes32(uint256(91)));
+        _swings(-swing, swing, 12);
+        o = _close(300);
+    }
+
+    /// The vault's firing record reads `trade`, the result against the twin's fair share. A thin step credits the twin
+    /// that share whether it is split or not, and splitting it at the twin's edges only lets the vault's fees outside the
+    /// twin count, clipped, instead of being left out with the rest of the step. So dust on the edges can raise the
+    /// stricter result's loss but never lowers `trade`, at any depth of the other liquidity.
+    function test_dustAtTheTwinsEdges_movesTheFireRecordAtMost_stated() public {
+        uint256[3] memory others = [uint256(2e18), 5e18, 20e18];
+        int24[2] memory swings = [int24(600), 900];
+        int256 lowest = type(int256).max;
+        for (uint256 i; i < 3; i++) {
+            for (uint256 j; j < 2; j++) {
+                uint256 s = vm.snapshotState();
+                Out memory b = _edges(others[i], swings[j], false);
+                vm.revertToStateAndDelete(s);
+                s = vm.snapshotState();
+                Out memory e = _edges(others[i], swings[j], true);
+                vm.revertToStateAndDelete(s);
+                console2.log("others' liquidity (1e18), swing ticks", others[i] / 1e18, uint256(int256(swings[j])));
+                console2.log("  verdicts, no dust and dust", b.card.verdict, e.card.verdict);
+                console2.log(
+                    "  thin flag, no dust and dust", b.card.flags & Layout.F_THIN, e.card.flags & Layout.F_THIN
+                );
+                emit log_named_decimal_int("  trade, no dust %", b.card.trade * 100, 18);
+                emit log_named_decimal_int("  trade, dust on the twin's edges %", e.card.trade * 100, 18);
+                emit log_named_decimal_int("  cons, no dust %", b.card.cons * 100, 18);
+                emit log_named_decimal_int("  cons, dust on the twin's edges %", e.card.cons * 100, 18);
+                if (e.card.trade - b.card.trade < lowest) lowest = e.card.trade - b.card.trade;
+            }
+        }
+        emit log_named_decimal_int("lowest change in trade from the edge dust, %", lowest * 100, 18);
+        assertGe(lowest, -int256(TOL), "edge dust never deepens the fair result");
+    }
+
     /// A move to [240, 360] in the middle of the launch range, swings far into the twin's side: an honest loss.
     function _hide(bool dust) internal returns (Out memory o) {
         _world(3000, 60, 1200, 20e18);

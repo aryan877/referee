@@ -70,6 +70,15 @@ contract VaultGasTest is VaultBase {
         assertLt(dep, 220_000, "deposit within its design target");
     }
 
+    function test_gas_fire() public {
+        _deposit(ALICE, 5e18);
+        _fireNow();
+        vault.fire();
+        uint256 g = _g();
+        console2.log("fire (accrue, burn both ranges into claims)", g);
+        assertLt(g, 250_000, "fire within its design target");
+    }
+
     function test_gas_settleThroughHook() public {
         vm.prank(CURATOR);
         vault.commit(-600, 600);

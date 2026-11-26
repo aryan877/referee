@@ -106,6 +106,7 @@ const SELECTORS = {
   race: "c51db26b", seat: "a602cdcc", realFees: "be7cada1", twinTrade: "8102a0d0", twinCons: "79ac468f",
   excludedFees: "7796715b", leftOutCredit: "1228788e", series: "02a4b63d", extsload: "1e2eaeaf",
   idle0: "a8f0bcef", idle1: "0d88169a", tranche: "d241c9c0", vaultValue: "3678dd5f", poolOf: "988b1fa7",
+  drawdown: "e77ef21f", parked: "355a4b9b",
 };
 const TOPICS = {
   payAccrued: "0x120a3fb0d8884cbf9940878438d3b28b098c9610fa9bc7e62d60872bdaef1c47",
@@ -273,6 +274,8 @@ async function readVault(p) {
     ethCall(cfg.addresses.lens, SELECTORS.series + padAddr(p.vault)),
     ethCall(cfg.addresses.lens, SELECTORS.realFees + padBytes32(p.pool_id) + pad(0)),
     ethCall(cfg.addresses.lens, SELECTORS.twinTrade + padBytes32(p.pool_id) + pad(0)),
+    ethCall(p.vault, SELECTORS.drawdown),
+    ethCall(p.vault, SELECTORS.parked),
   ]);
   const [totalSupply, curatorShares, depositorShares, escrow] = data.slice(0, 4).map((x) => toBig(x));
   const commit = words(data[4]);
@@ -309,6 +312,8 @@ async function readVault(p) {
   const tw = words(data[13]);
   const realFees = [Number(toBig(fees[0])), Number(toBig(fees[1]))];
   const twinCredit = [Number(toBig(tw[0])), Number(toBig(tw[1]))];
+  const drawdown = Number(toBig(data[14])) / 1e18;
+  const parked = toBig(data[15]) === 1n;
 
   const cardCalls = [];
   const first = Math.max(0, count - 40);
@@ -345,7 +350,7 @@ async function readVault(p) {
     washCost = { spent: (Number(funded - toBig(bal0)) * price + Number(funded - toBig(bal1))) / 1e18 };
   }
   const events = payLogs.byVault.get(p.vault.toLowerCase()) || [];
-  return { p, totalSupply, curatorShares, depositorShares, escrow, commitment, position, windowInfo, sqrtPrice, spotTick, race, seat, count, cumulative, realFees, twinCredit, cards, events, washCost, vaultValue };
+  return { p, totalSupply, curatorShares, depositorShares, escrow, commitment, position, windowInfo, sqrtPrice, spotTick, race, seat, count, cumulative, realFees, twinCredit, cards, events, washCost, vaultValue, drawdown, parked };
 }
 
 async function readOutside(o) {
@@ -445,6 +450,18 @@ function cardLine(card, paid, clawed) {
   return `<li><div><span class="pill ${info.cls}">${info.label}</span></div><div><div>${info.text} ${moneyText.join(" ")}</div><div class="explain">${score}${card.cons !== card.trade ? ` (stricter credit ${pct(card.cons, 3)})` : ""}</div>${reasonText}</div></li>`;
 }
 
+const FIRE_DRAWDOWN = 0.03;
+
+function recordLine(v) {
+  if (v.drawdown < FIRE_DRAWDOWN) {
+    return `<p class="why">Record ${pct(v.drawdown, 2)} below its best. The curator is fired at ${pct(FIRE_DRAWDOWN, 0)}.</p>`;
+  }
+  const after = v.parked
+    ? "its ranges sit idle as claims, and every holder exits with its share"
+    : "anyone may call fire() to take its ranges out of the pool";
+  return `<p class="why"><span class="pill loss">Fired</span> Its record fell ${pct(FIRE_DRAWDOWN, 0)} below its best. Commits and deposits are refused; ${after}.</p>`;
+}
+
 function renderVault(v, now) {
   const p = v.p;
   const shares = (x) => (x === 0n ? "0" : (Number(x) / Number(v.totalSupply) * 100).toFixed(2) + "%");
@@ -473,6 +490,7 @@ function renderVault(v, now) {
       <div>${usd(paidTotal - clawedTotal, 1)} (${pct(paidTotal - clawedTotal, 3)})<small>net pay to the curator</small></div>
       <div>${shares(v.depositorShares)}<small>held by the depositor</small></div>
     </div>
+    ${recordLine(v)}
     ${v.washCost ? `<p class="why">The wash wallet has spent ${usd(v.washCost.spent, v.vaultValue)}. The curator's net pay is worth ${usd(paidTotal - clawedTotal, 1)}.</p>` : ""}
     ${renderRace(v, now)}
     <ul class="cards">${cardsHtml}</ul>

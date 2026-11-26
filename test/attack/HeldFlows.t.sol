@@ -25,6 +25,7 @@ contract HeldFlowsTest is AttackBase {
         int256 delta;
         int256 minted;
         uint256 base;
+        uint256 drawdown;
         uint160[16] path;
     }
 
@@ -39,6 +40,7 @@ contract HeldFlowsTest is AttackBase {
         o.delta = c1 - c0;
         o.minted = int256(vault.totalSupply()) - int256(s);
         o.card = lens.card(address(vault), lens.cards(address(vault)) - 1);
+        o.drawdown = vault.drawdown();
     }
 
     function _ppm(Out memory o) internal pure returns (int256) {
@@ -57,6 +59,8 @@ contract HeldFlowsTest is AttackBase {
         assertEq(a.card.verdict, b.card.verdict, string.concat(what, ": verdict"));
         assertEq(a.card.flags | dust, b.card.flags | dust, string.concat(what, ": flags, up to a dust step's THIN"));
         assertApproxEqAbs(a.delta, b.delta, TOL, string.concat(what, ": delta"));
+        assertApproxEqAbs(a.card.trade, b.card.trade, TOL, string.concat(what, ": fair result"));
+        assertApproxEqAbs(a.drawdown, b.drawdown, TOL, string.concat(what, ": drawdown"));
         assertApproxEqAbs(_rate(a), _rate(b), TOL, string.concat(what, ": pay per share"));
     }
 
@@ -229,8 +233,8 @@ contract HeldFlowsTest is AttackBase {
     }
 
     /// Any deposit of 0.01x to 20x the supply, or exit of 1% to 99% of a holder, made after the move, held to any later
-    /// swing (or past the close), with swings of 60 to 300 ticks along one price path: the race's verdict, flags, delta
-    /// and pay per share are those of the same race with no flow, up to rounding.
+    /// swing (or past the close), with swings of 60 to 300 ticks along one price path: the race's verdict, flags, delta,
+    /// fair result, drawdown and pay per share are those of the same race with no flow, up to rounding.
     function testFuzz_flowsAfterTheMove_keepTheVerdict_andFlagsDeltaAndPayUpToRounding(uint256 seed) public {
         uint256 r = uint256(keccak256(abi.encode(seed)));
         uint256 s = vm.snapshotState();

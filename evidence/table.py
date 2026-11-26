@@ -83,6 +83,7 @@ def metrics(rdir, label):
         "fee_par_pay": 0.2 * max(0.0, fees - par_fees) / 1e6,
         "value_par_pay": 0.2 * max(0.0, no_pay - par_value) / 1e6,
         "attacker_net": (atk_recv - atk_spend) / 1e6,
+        "fired": int(s.get("firedAtRace", "0")),
     }
 
 
@@ -100,6 +101,14 @@ def group(rdir):
 
 def mean(rows, key):
     return st.mean(r[key] for r in rows)
+
+
+def fired(rows):
+    at = [r["fired"] for r in rows if r["fired"]]
+    if not at:
+        return "-"
+    races = f"race {min(at)}" if min(at) == max(at) else f"races {min(at)} to {max(at)}"
+    return f"{len(at)} of {len(rows)}, {races}"
 
 
 def span(rows, key, digits=0):
@@ -122,8 +131,8 @@ def main():
         hold = mean(hold_rows, "alice") if hold_rows else None
         print(f"## Independent liquidity {depth}x the vault")
         print()
-        print("| Curator | Runs | Races | W / L / no-call | Lapses | Thin steps, mark flag | Series % | Minted % | Clawed % | Net pay $ (range) | A flat 20% of fees $ | 20% of fees above full-range par $ | Depositor vs do-nothing $ | Attacker net $ |")
-        print("|---|---:|---:|---|---:|---|---:|---:|---:|---|---:|---:|---:|---:|")
+        print("| Curator | Runs | Races | W / L / no-call | Lapses | Thin steps, mark flag | Series % | Minted % | Clawed % | Net pay $ (range) | A flat 20% of fees $ | 20% of fees above full-range par $ | Depositor vs do-nothing $ | Attacker net $ | Fired |")
+        print("|---|---:|---:|---|---:|---|---:|---:|---:|---|---:|---:|---:|---:|---|")
         for kind in ORDER:
             rows = found.get((kind, depth))
             if not rows:
@@ -136,13 +145,15 @@ def main():
                 f"| {NAMES[kind]} | {len(rows)} | {races:.1f} | {wl} | {mean(rows, 'lapse'):.1f} | {flags} | "
                 f"{mean(rows, 'series'):.2f} | {mean(rows, 'minted'):.4f} | {mean(rows, 'clawed'):.4f} | "
                 f"{mean(rows, 'net_pay'):,.0f} ({span(rows, 'net_pay')}) | {0.2 * mean(rows, 'depositor_fees'):,.0f} | "
-                f"{mean(rows, 'fee_par_pay'):,.0f} | {vs:+,.0f} | {mean(rows, 'attacker_net'):,.0f} |"
+                f"{mean(rows, 'fee_par_pay'):,.0f} | {vs:+,.0f} | {mean(rows, 'attacker_net'):,.0f} | {fired(rows)} |"
             )
         print()
         print("Do-nothing depositor ends at ${:,.0f}.".format(hold or 0))
         print("The flat-fee column is a fifth of the LP fees the depositor's share earned in the same runs: what an")
         print("ordinary vault charging 20% of fees would have taken, whatever its moves did. The par column is a fifth")
         print("of those fees above what a passive full-range LP of the same capital earned (next table).")
+        print("Fired: runs whose curator the vault fired, three races' worth of losses below its record's best, and the")
+        print("race at which it was fired; a keeper then parks the ranges as idle claims for the rest of the run.")
         print()
         pay_schemes(found, depth, hold)
 

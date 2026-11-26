@@ -267,7 +267,9 @@ contract RefereeInvariantTest is VaultBase {
 
     function invariant_anOutsideCardNeverChangesTheVaultsSupplyEscrowOrMarks() public view {
         assertEq(
-            handler.outsideMovedVault(), 0, "no outside action moved the vault's supply, balances, escrow or marks"
+            handler.outsideMovedVault(),
+            0,
+            "no outside action moved the vault's supply, balances, escrow, marks or drawdown"
         );
     }
 

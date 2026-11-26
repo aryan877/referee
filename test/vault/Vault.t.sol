@@ -293,6 +293,32 @@ contract VaultTest is VaultBase {
         assertGt(o0 + o1, 0, "the curator exits too");
     }
 
+    /// Past the floor, before and after anyone parks the ranges: the exit needs nothing from the hook.
+    function test_withdraw_worksWhileHookRevertsEveryCall_afterFire() public {
+        _deposit(ALICE, 5e18);
+        _fees(6);
+        _next(HZN + 1);
+        _fireNow();
+        for (uint256 parkFirst; parkFirst < 2; parkFirst++) {
+            uint256 s = vm.snapshotState();
+            if (parkFirst == 1) vault.fire();
+            uint256 sh = vault.balanceOf(ALICE);
+            (uint256 e0, uint256 e1) = _expectedExit(sh);
+            vm.etch(address(hook), address(new Reverter()).code);
+            vm.expectRevert();
+            vault.fire();
+            vm.prank(BOB);
+            vm.expectRevert();
+            vault.deposit(1e18, type(uint256).max, type(uint256).max);
+            (uint256 o0, uint256 o1) = _withdraw(ALICE, sh);
+            assertEq(o0, e0, "the exit pays its pro rata slice");
+            assertEq(o1, e1);
+            (o0, o1) = _withdraw(CURATOR, 1e18);
+            assertGt(o0 + o1, 0, "the curator exits too");
+            vm.revertToStateAndDelete(s);
+        }
+    }
+
     function test_withdraw_completesWithHookStorageOverwritten() public {
         _deposit(ALICE, 5e18);
         _fees(6);

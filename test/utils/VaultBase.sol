@@ -341,6 +341,41 @@ abstract contract VaultBase is RefereeBase {
         cardsSet++;
     }
 
+    /// A card ending now with its verdict, flags and `trade` result, after the hook's own cards.
+    function _cardWith(uint256 verdict, uint256 flags, int256 trade) internal {
+        uint256 cb = Layout.cardSlot(address(vault));
+        uint256 n = lens.cards(address(vault));
+        uint256 end = _now();
+        vm.store(address(hook), bytes32(cb), bytes32(Layout.KEEP_WARM | (n + 1)));
+        vm.store(
+            address(hook),
+            bytes32(cb + 1 + 3 * n),
+            bytes32((end - HZN) | (end << 40) | (uint256(HZN) << 80) | (verdict << 112) | (flags << 120))
+        );
+        vm.store(address(hook), bytes32(cb + 2 + 3 * n), bytes32(uint256(uint128(int128(trade)))));
+        cardsSet = n + 1;
+    }
+
+    /// A race the referee called a loss of `trade` against the twin's fair share, `delta` on the series, then accrued.
+    function _lossOf(int256 trade, int256 delta) internal {
+        _next(1 hours);
+        _cardWith(Layout.LOSS, 0, trade);
+        (int256 cum,) = lens.series(address(vault));
+        _setCum(cum + delta);
+        vault.accrue();
+    }
+
+    function _lose(int256 trade) internal {
+        _lossOf(trade, trade);
+    }
+
+    function _fireNow() internal {
+        _lose(-1e16);
+        _lose(-1e16);
+        _lose(-1e16);
+        assertTrue(vault.fired(), "three losses of 1% fire the curator");
+    }
+
     function _raceEnds(int256 cum) internal {
         _next(1 hours);
         _cardNow(0);

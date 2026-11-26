@@ -7,36 +7,38 @@ table, the par columns included, with `evidence/run.sh`; raw per-run files go to
 
 ## Independent liquidity 2x the vault
 
-| Curator | Runs | Races | W / L / no-call | Lapses | Thin steps, mark flag | Series % | Minted % | Clawed % | Net pay $ (range) | A flat 20% of fees $ | 20% of fees above full-range par $ | Depositor vs do-nothing $ | Attacker net $ |
-|---|---:|---:|---|---:|---|---:|---:|---:|---|---:|---:|---:|---:|
-| Do nothing | 1 | 0.0 | 0.0 / 0.0 / 0.0 | 0.0 | 0.0, 0.0 | 0.00 | 0.0000 | 0.0000 | 0 (0 to 0) | 12,084 | 9,175 | +0 | 0 |
-| Honest re-centre | 8 | 21.4 | 11.6 / 7.2 / 2.5 | 0.6 | 3.5, 1.0 | -0.49 | 0.0617 | 0.0465 | 153 (0 to 494) | 35,931 | 33,023 | -130,129 | 0 |
-| Lazy, commits and abandons | 1 | 150.0 | 77.0 / 73.0 / 0.0 | 150.0 | 1.0, 1.0 | -56.16 | 0.0000 | 0.0000 | 0 (0 to 0) | 12,084 | 9,175 | +0 | 0 |
-| Lazy, moves every 2 days | 8 | 75.0 | 35.0 / 33.0 / 7.0 | 0.0 | 8.0, 1.0 | -0.83 | 0.0586 | 0.0586 | 0 (0 to 0) | 37,577 | 34,669 | -109,649 | 0 |
-| Wash, second wallet | 8 | 21.1 | 12.6 / 8.0 / 0.5 | 0.6 | 3.8, 1.0 | -0.75 | 0.0340 | 0.0286 | 55 (0 to 294) | 41,265 | 37,633 | -107,496 | -150,514 |
-| Flash deposit, own LP, wash | 8 | 21.1 | 13.2 / 6.9 / 1.0 | 0.6 | 3.8, 1.0 | -0.67 | 0.0390 | 0.0301 | 91 (0 to 516) | 39,319 | 35,954 | -116,153 | -95,052 |
-| Griefer, flash LP in the twin | 8 | 21.0 | 5.6 / 14.0 / 1.4 | 0.6 | 13.2, 1.0 | -2.41 | 0.0000 | 0.0000 | 0 (0 to 0) | 55,382 | 51,024 | -43,462 | -318,172 |
-| Foresight, tightest range | 8 | 151.0 | 67.2 / 71.4 / 12.4 | 0.0 | 56.8, 1.6 | -9.24 | 0.1007 | 0.1007 | 0 (0 to 0) | 108,072 | 105,163 | +44,681 | 0 |
-| Foresight, same width | 8 | 13.0 | 9.8 / 2.5 / 0.8 | 0.0 | 1.2, 2.0 | 0.10 | 0.0907 | 0.0374 | 576 (434 to 627) | 34,893 | 31,984 | -57,025 | 0 |
+| Curator | Runs | Races | W / L / no-call | Lapses | Thin steps, mark flag | Series % | Minted % | Clawed % | Net pay $ (range) | A flat 20% of fees $ | 20% of fees above full-range par $ | Depositor vs do-nothing $ | Attacker net $ | Fired |
+|---|---:|---:|---|---:|---|---:|---:|---:|---|---:|---:|---:|---:|---|
+| Do nothing | 1 | 0.0 | 0.0 / 0.0 / 0.0 | 0.0 | 0.0, 0.0 | 0.00 | 0.0000 | 0.0000 | 0 (0 to 0) | 12,084 | 9,175 | +0 | 0 | - |
+| Honest re-centre | 8 | 21.4 | 12.0 / 7.1 / 2.2 | 0.4 | 3.9, 1.0 | 0.06 | 0.1013 | 0.0685 | 329 (1 to 664) | 35,550 | 32,642 | -130,230 | 0 | - |
+| Lazy, commits and abandons | 1 | 150.0 | 77.0 / 73.0 / 0.0 | 150.0 | 1.0, 1.0 | -56.16 | 0.0000 | 0.0000 | 0 (0 to 0) | 12,084 | 9,175 | +0 | 0 | - |
+| Lazy, moves every 2 days | 8 | 75.0 | 35.0 / 33.0 / 7.0 | 0.0 | 8.0, 1.0 | -0.83 | 0.0585 | 0.0585 | 0 (0 to 0) | 37,562 | 34,654 | -109,552 | 0 | - |
+| Wash, second wallet | 8 | 20.8 | 13.0 / 7.4 / 0.4 | 0.4 | 3.9, 1.0 | -0.09 | 0.0620 | 0.0504 | 119 (0 to 297) | 40,826 | 37,278 | -107,327 | -135,653 | - |
+| Flash deposit, own LP, wash | 8 | 20.8 | 13.4 / 6.4 / 1.0 | 0.4 | 4.0, 1.0 | -0.00 | 0.0722 | 0.0489 | 236 (0 to 515) | 38,912 | 35,608 | -115,925 | -84,335 | - |
+| Griefer, flash LP in the twin | 8 | 20.5 | 6.8 / 11.9 / 1.9 | 0.4 | 13.0, 1.0 | -1.69 | 0.0000 | 0.0000 | 0 (0 to 0) | 54,294 | 50,021 | -46,524 | -305,823 | - |
+| Foresight, tightest range | 8 | 51.2 | 24.0 / 22.2 / 5.0 | 0.0 | 18.5, 0.1 | -3.99 | 0.1028 | 0.1028 | 0 (0 to 0) | 46,625 | 43,717 | +7,889 | 0 | 8 of 8, races 51 to 52 |
+| Foresight, same width | 8 | 12.0 | 8.9 / 2.2 / 0.9 | 0.0 | 0.6, 1.9 | 0.20 | 0.0965 | 0.0326 | 702 (436 to 1,400) | 35,922 | 33,014 | -39,845 | 0 | - |
 
 Do-nothing depositor ends at $1,122,052.
 The flat-fee column is a fifth of the LP fees the depositor's share earned in the same runs: what an
 ordinary vault charging 20% of fees would have taken, whatever its moves did. The par column is a fifth
 of those fees above what a passive full-range LP of the same capital earned (next table).
+Fired: runs whose curator the vault fired, three races' worth of losses below its record's best, and the
+race at which it was fired; a keeper then parks the ranges as idle claims for the rest of the run.
 
 ### Three ways to pay the same curators, 2x
 
 | Curator | Depositor vs do-nothing $ | Fees the depositor's share earned $ | Full-range LP of the same capital earned $ | A flat 20% of fees $ | 20% of fees above full-range par $ | 20% of value above full-range par $ | Referee net pay $ |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Do nothing | +0 | 60,418 | 14,542 | 12,084 | 9,175 | 2,374 | 0 |
-| Honest re-centre | -130,129 | 179,655 | 14,542 | 35,931 | 33,023 | 0 | 153 |
+| Honest re-centre | -130,230 | 177,750 | 14,542 | 35,550 | 32,642 | 0 | 329 |
 | Lazy, commits and abandons | +0 | 60,418 | 14,542 | 12,084 | 9,175 | 2,374 | 0 |
-| Lazy, moves every 2 days | -109,649 | 187,887 | 14,542 | 37,577 | 34,669 | 0 | 0 |
-| Wash, second wallet | -107,496 | 206,327 | 18,160 | 41,265 | 37,633 | 0 | 55 |
-| Flash deposit, own LP, wash | -116,153 | 196,593 | 16,823 | 39,319 | 35,954 | 0 | 91 |
-| Griefer, flash LP in the twin | -43,462 | 276,908 | 21,790 | 55,382 | 51,024 | 0 | 0 |
-| Foresight, tightest range | +44,681 | 540,358 | 14,542 | 108,072 | 105,163 | 11,310 | 0 |
-| Foresight, same width | -57,025 | 174,464 | 14,542 | 34,893 | 31,984 | 0 | 576 |
+| Lazy, moves every 2 days | -109,552 | 187,810 | 14,542 | 37,562 | 34,654 | 0 | 0 |
+| Wash, second wallet | -107,327 | 204,132 | 17,744 | 40,826 | 37,278 | 0 | 119 |
+| Flash deposit, own LP, wash | -115,925 | 194,562 | 16,522 | 38,912 | 35,608 | 0 | 236 |
+| Griefer, flash LP in the twin | -46,524 | 271,472 | 21,367 | 54,294 | 50,021 | 0 | 0 |
+| Foresight, tightest range | +7,889 | 233,124 | 14,542 | 46,625 | 43,717 | 3,951 | 0 |
+| Foresight, same width | -39,845 | 179,610 | 14,542 | 35,922 | 33,014 | 0 | 702 |
 
 Every column comes from the same runs. The full-range LP holds the depositor's deposit value at the opening
 price in one full-range position and is credited with the pool's fee growth from start to end, read from the
@@ -48,36 +50,38 @@ sum of positive parts is never below the positive part of the sum. Each column i
 
 ## Independent liquidity 10x the vault
 
-| Curator | Runs | Races | W / L / no-call | Lapses | Thin steps, mark flag | Series % | Minted % | Clawed % | Net pay $ (range) | A flat 20% of fees $ | 20% of fees above full-range par $ | Depositor vs do-nothing $ | Attacker net $ |
-|---|---:|---:|---|---:|---|---:|---:|---:|---|---:|---:|---:|---:|
-| Do nothing | 1 | 0.0 | 0.0 / 0.0 / 0.0 | 0.0 | 0.0, 0.0 | 0.00 | 0.0000 | 0.0000 | 0 (0 to 0) | 12,084 | 9,175 | +0 | 0 |
-| Honest re-centre | 8 | 21.4 | 12.6 / 7.5 / 1.2 | 0.6 | 1.0, 1.0 | -0.32 | 0.0868 | 0.0580 | 288 (3 to 849) | 35,929 | 33,021 | -130,262 | 0 |
-| Lazy, commits and abandons | 1 | 150.0 | 77.0 / 73.0 / 0.0 | 150.0 | 0.0, 1.0 | -56.16 | 0.0000 | 0.0000 | 0 (0 to 0) | 12,084 | 9,175 | +0 | 0 |
-| Lazy, moves every 2 days | 8 | 75.0 | 36.0 / 38.0 / 1.0 | 0.0 | 0.0, 1.0 | -0.45 | 0.0598 | 0.0598 | 0 (0 to 0) | 37,577 | 34,669 | -109,649 | 0 |
-| Wash, second wallet | 8 | 21.1 | 13.1 / 6.6 / 1.4 | 0.6 | 0.5, 1.0 | -0.45 | 0.0661 | 0.0422 | 245 (0 to 952) | 41,262 | 37,630 | -107,683 | -652,719 |
-| Flash deposit, own LP, wash | 8 | 21.1 | 14.5 / 6.6 / 0.0 | 0.6 | 0.6, 1.0 | -0.49 | 0.0622 | 0.0396 | 230 (0 to 949) | 39,317 | 35,952 | -116,291 | -411,678 |
-| Griefer, flash LP in the twin | 8 | 21.0 | 7.9 / 12.0 / 1.1 | 0.6 | 0.8, 1.0 | -1.48 | 0.0041 | 0.0040 | 1 (0 to 4) | 55,382 | 51,024 | -43,463 | -1,227,175 |
-| Foresight, tightest range | 8 | 151.0 | 78.9 / 63.2 / 8.9 | 0.0 | 8.4, 1.6 | 4.68 | 2.7361 | 1.7951 | 10,986 (9,365 to 13,358) | 107,548 | 104,640 | +33,805 | 0 |
-| Foresight, same width | 8 | 13.0 | 9.8 / 2.5 / 0.8 | 0.0 | 0.2, 2.0 | 0.20 | 0.0957 | 0.0373 | 629 (516 to 671) | 34,891 | 31,983 | -57,078 | 0 |
+| Curator | Runs | Races | W / L / no-call | Lapses | Thin steps, mark flag | Series % | Minted % | Clawed % | Net pay $ (range) | A flat 20% of fees $ | 20% of fees above full-range par $ | Depositor vs do-nothing $ | Attacker net $ | Fired |
+|---|---:|---:|---|---:|---|---:|---:|---:|---|---:|---:|---:|---:|---|
+| Do nothing | 1 | 0.0 | 0.0 / 0.0 / 0.0 | 0.0 | 0.0, 0.0 | 0.00 | 0.0000 | 0.0000 | 0 (0 to 0) | 12,084 | 9,175 | +0 | 0 | - |
+| Honest re-centre | 8 | 21.4 | 13.0 / 7.0 / 1.4 | 0.4 | 1.0, 1.0 | 0.23 | 0.1305 | 0.0757 | 549 (3 to 998) | 35,547 | 32,639 | -130,448 | 0 | - |
+| Lazy, commits and abandons | 1 | 150.0 | 77.0 / 73.0 / 0.0 | 150.0 | 0.0, 1.0 | -56.16 | 0.0000 | 0.0000 | 0 (0 to 0) | 12,084 | 9,175 | +0 | 0 | - |
+| Lazy, moves every 2 days | 8 | 75.0 | 36.0 / 38.0 / 1.0 | 0.0 | 0.0, 1.0 | -0.45 | 0.0597 | 0.0597 | 0 (0 to 0) | 37,562 | 34,654 | -109,552 | 0 | - |
+| Wash, second wallet | 8 | 20.8 | 13.8 / 5.8 / 1.2 | 0.4 | 1.0, 1.0 | 0.20 | 0.1095 | 0.0593 | 514 (0 to 956) | 40,821 | 37,273 | -107,717 | -580,056 | - |
+| Flash deposit, own LP, wash | 8 | 20.8 | 15.0 / 5.8 / 0.0 | 0.4 | 1.0, 1.0 | 0.19 | 0.1052 | 0.0565 | 495 (0 to 948) | 38,909 | 35,605 | -116,181 | -359,152 | - |
+| Griefer, flash LP in the twin | 8 | 20.5 | 9.6 / 9.9 / 1.0 | 0.4 | 1.0, 1.0 | -0.63 | 0.0161 | 0.0159 | 2 (0 to 4) | 54,294 | 50,021 | -46,526 | -1,178,769 | - |
+| Foresight, tightest range | 8 | 151.0 | 79.6 / 62.5 / 8.9 | 0.0 | 8.8, 1.2 | 5.59 | 3.0873 | 1.9609 | 13,134 (10,104 to 14,047) | 107,364 | 104,456 | +32,401 | 0 | - |
+| Foresight, same width | 8 | 12.0 | 8.9 / 2.2 / 0.9 | 0.0 | 0.1, 1.9 | 0.29 | 0.1001 | 0.0319 | 748 (518 to 1,416) | 35,921 | 33,012 | -39,890 | 0 | - |
 
 Do-nothing depositor ends at $1,122,052.
 The flat-fee column is a fifth of the LP fees the depositor's share earned in the same runs: what an
 ordinary vault charging 20% of fees would have taken, whatever its moves did. The par column is a fifth
 of those fees above what a passive full-range LP of the same capital earned (next table).
+Fired: runs whose curator the vault fired, three races' worth of losses below its record's best, and the
+race at which it was fired; a keeper then parks the ranges as idle claims for the rest of the run.
 
 ### Three ways to pay the same curators, 10x
 
 | Curator | Depositor vs do-nothing $ | Fees the depositor's share earned $ | Full-range LP of the same capital earned $ | A flat 20% of fees $ | 20% of fees above full-range par $ | 20% of value above full-range par $ | Referee net pay $ |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Do nothing | +0 | 60,418 | 14,542 | 12,084 | 9,175 | 2,374 | 0 |
-| Honest re-centre | -130,262 | 179,646 | 14,542 | 35,929 | 33,021 | 0 | 288 |
+| Honest re-centre | -130,448 | 177,737 | 14,542 | 35,547 | 32,639 | 0 | 549 |
 | Lazy, commits and abandons | +0 | 60,418 | 14,542 | 12,084 | 9,175 | 2,374 | 0 |
-| Lazy, moves every 2 days | -109,649 | 187,887 | 14,542 | 37,577 | 34,669 | 0 | 0 |
-| Wash, second wallet | -107,683 | 206,312 | 18,160 | 41,262 | 37,630 | 0 | 245 |
-| Flash deposit, own LP, wash | -116,291 | 196,584 | 16,823 | 39,317 | 35,952 | 0 | 230 |
-| Griefer, flash LP in the twin | -43,463 | 276,908 | 21,790 | 55,382 | 51,024 | 0 | 1 |
-| Foresight, tightest range | +33,805 | 537,739 | 14,542 | 107,548 | 104,640 | 11,310 | 10,986 |
-| Foresight, same width | -57,078 | 174,457 | 14,542 | 34,891 | 31,983 | 0 | 629 |
+| Lazy, moves every 2 days | -109,552 | 187,810 | 14,542 | 37,562 | 34,654 | 0 | 0 |
+| Wash, second wallet | -107,717 | 204,107 | 17,744 | 40,821 | 37,273 | 0 | 514 |
+| Flash deposit, own LP, wash | -116,181 | 194,546 | 16,522 | 38,909 | 35,605 | 0 | 495 |
+| Griefer, flash LP in the twin | -46,526 | 271,471 | 21,367 | 54,294 | 50,021 | 0 | 2 |
+| Foresight, tightest range | +32,401 | 536,820 | 14,542 | 107,364 | 104,456 | 11,454 | 13,134 |
+| Foresight, same width | -39,890 | 179,604 | 14,542 | 35,921 | 33,012 | 0 | 748 |
 
 Every column comes from the same runs. The full-range LP holds the depositor's deposit value at the opening
 price in one full-range position and is credited with the pool's fee growth from start to end, read from the

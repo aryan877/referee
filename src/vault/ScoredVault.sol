@@ -52,6 +52,8 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     error MarkWindow();
     error NotRefused();
     error CommitPending();
+    error Fired();
+    error NotFired();
 
     struct Config {
         IPoolManager poolManager;
@@ -101,15 +103,20 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     event PayClawedBack(uint256 fraction, uint256 shares);
     /// @notice `shares` of pay vested to the curator.
     event PayVested(uint256 shares);
+    /// @notice The curator was fired at `drawdown` below its record's best; both ranges now sit idle as these claims.
+    event CuratorFired(uint256 drawdown, uint256 idle0, uint256 idle1);
 
     uint8 internal constant ACTION_LAUNCH = 1;
     uint8 internal constant ACTION_DEPOSIT = 2;
     uint8 internal constant ACTION_WITHDRAW = 3;
     uint8 internal constant ACTION_EXECUTE = 4;
+    uint8 internal constant ACTION_PARK = 5;
     uint8 internal constant COMMIT_NONE = 0;
     uint8 internal constant COMMIT_PENDING = 1;
     /// @notice The curator's share of a counted gain, in pips.
     uint256 public constant PAY_PIPS = PayMath.PAY_PIPS;
+    /// @notice The drawdown at which the curator is fired: 3% of the holding (1e18 is the whole holding).
+    uint256 public constant FIRE_DRAWDOWN = 3e16;
     uint256 internal constant DEAD_SHARES = 1e6;
     address internal constant DEAD = address(0xdEaD);
     uint256 internal constant PIPS = 1e6;
@@ -167,6 +174,12 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     int24 public spanLo;
     /// @notice Upper tick of the span of the last holding.
     int24 public spanHi;
+    /// @notice How far the curator's record sits below its best, 1e18 the whole holding: a loss adds its loss against the
+    ///         twin's fair share, at most 1% a race; a counted gain takes it back down, never below zero; a lapse adds
+    ///         nothing. Frozen once it reaches `FIRE_DRAWDOWN`.
+    uint64 public drawdown;
+    /// @notice Whether `fire` has burned both ranges into idle claims.
+    bool public parked;
 
     constructor(Config memory c) {
         if (
@@ -252,6 +265,12 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         return lastCommit;
     }
 
+    /// @notice Whether the curator is fired: its record is `FIRE_DRAWDOWN` below its best. Commits and deposits are
+    ///         refused from then on, and nothing undoes it.
+    function fired() public view returns (bool) {
+        return drawdown >= FIRE_DRAWDOWN;
+    }
+
     /// @notice Whether a commit is pending: from the commit, across any queued fresh draw, until the move or the lapse
     ///         block.
     function commitPending() public view returns (bool) {
@@ -319,7 +338,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     ///         from it. Refused while a commit is pending (`commitPending`), from the start of a race's mark window
     ///         until it closes, and with spot past 1 + min(fee / 4, 0.6%) / 2 in square-root price from this block's
     ///         opening price. A price held across a block boundary passes that check: `max0` and `max1` must come from
-    ///         a fresh quote.
+    ///         a fresh quote. Refused once the curator is fired.
     function deposit(uint256 shares, uint256 max0, uint256 max1)
         external
         payable
@@ -335,6 +354,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         (int256 cum, uint256 markStart) = _settleDue();
         if (markStart != 0 && block.timestamp >= markStart) revert MarkWindow();
         _payFrom(cum);
+        if (fired()) revert Fired();
         uint256 supply = totalSupply;
         (amount0, amount1) = abi.decode(
             poolManager.unlock(abi.encode(ACTION_DEPOSIT, abi.encode(msg.sender, shares, supply, max0, max1))),
@@ -370,7 +390,8 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
     }
 
     /// @notice Curator only: commits a move to [centre + lowerOffset, centre + upperOffset], centred on its window's
-    ///         opening price. Only with no race and no pending commit: a vault moves at most once per race.
+    ///         opening price. Only with no race and no pending commit: a vault moves at most once per race. Refused once
+    ///         the curator is fired.
     function commit(int24 lowerOffset, int24 upperOffset) external locked {
         _commit(lowerOffset, upperOffset, false);
     }
@@ -453,7 +474,17 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         _release(block.timestamp);
     }
 
-    /// @notice The PoolManager's callback for the vault's launch, deposit, withdraw and move.
+    /// @notice Anyone, once the curator is fired: settles and accrues, then burns both ranges and keeps everything as
+    ///         ERC-6909 claims. Nothing places them again; every holder exits with its share of the claims. Once.
+    function fire() external locked {
+        _accrue();
+        if (!fired() || parked) revert NotFired();
+        parked = true;
+        poolManager.unlock(abi.encode(ACTION_PARK, ""));
+        emit CuratorFired(drawdown, idle0, idle1);
+    }
+
+    /// @notice The PoolManager's callback for the vault's launch, deposit, withdraw, move and parking.
     function unlockCallback(bytes calldata raw) external returns (bytes memory r) {
         if (msg.sender != address(poolManager)) revert NotManager();
         (uint8 action, bytes memory data) = abi.decode(raw, (uint8, bytes));
@@ -467,6 +498,8 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
             r = _onDeposit(data);
         } else if (action == ACTION_EXECUTE) {
             r = abi.encode(_onExecute(data));
+        } else if (action == ACTION_PARK) {
+            _burnAll();
         } else {
             (address payer, uint128 liquidity) = abi.decode(data, (address, uint128));
             _modify(0, int256(uint256(liquidity)));
@@ -608,6 +641,7 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
                 )
         ) revert BadRange();
         _payFrom(cum);
+        if (fired()) revert Fired();
         commitSupply = totalSupply;
         uint32 nonce = lastCommit.nonce + 1;
         lastCommit = Commit(uint40(block.number), nonce, lowerOffset, upperOffset, COMMIT_PENDING, full);
@@ -721,12 +755,21 @@ contract ScoredVault is IUnlockCallback, IRefereeSource, IRefereeVault, IScoredV
         int256 mark = marks.mark;
         int256 last = marks.lastCum;
         if (cum == last) return;
-        (uint256 until, uint256 cards) = planner.clawUntil(hook, address(this), cardsSeen);
+        (uint256 until, uint256 cards, uint256 loss) = planner.clawUntil(hook, address(this), cardsSeen);
         cardsSeen = cards;
+        _score(cum - last, loss);
         uint256 got = _clawback(PayMath.clawbackDue(last, cum), until);
         (int256 newMark, uint256 payFraction) = PayMath.nextMark(mark, cum, got);
         if (payFraction != 0) _mintPay(payFraction);
         payMarks = PayState(int128(newMark), int128(cum));
+    }
+
+    function _score(int256 moved, uint256 loss) internal {
+        uint256 d = drawdown;
+        if (d >= FIRE_DRAWDOWN) return;
+        if (moved > 0) d = uint256(moved) < d ? d - uint256(moved) : 0;
+        else d += loss;
+        drawdown = uint64(d);
     }
 
     function _mintPay(uint256 fraction) internal {

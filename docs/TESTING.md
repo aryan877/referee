@@ -6,10 +6,10 @@
 |---|---|
 | `test/unit` | Pure logic: credit bounds, the score, range math, sizes; a tail's piece against the replayed steps inside it (`TailPieces`) |
 | `test/hook` | The hook's swaps, races, flags, enrolment and gas; fee growth inside against the PoolManager's own, and the real arm against what a poke of the position pays (`FeeGrowthInside`); outside owners' PositionManager NFTs scored against a locally deployed PositionManager (`OpenScoring`, `PositionAdapter`) |
-| `test/vault` | The vault: deposits and exits, the draw window, the queued fresh draw for a window the price refused (`QueuedDraw`), pay, deployment |
-| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a push across the race's end (`HorizonPush`), dust that turns swaps into tails (`DustTail`), a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), an outside seat held by liquidity that leaves or never trades (`SeatSquat`), the 88-config attack grid |
+| `test/vault` | The vault: deposits and exits, the draw window, the queued fresh draw for a window the price refused (`QueuedDraw`), pay, firing (`RecordCapital`), deployment |
+| `test/attack` | One file per named attack: the free mark, the held and boundary pushes, the alternating drain, the empty-pool push, the gain veto, a push across the race's end (`HorizonPush`), dust that turns swaps into tails (`DustTail`), a bad launch range, forced lapses and re-draws, flash flows, deposits and exits held around a move (`HeldFlows`), a deposit sandwiched in its own block (`DepositSandwich`), an outside seat held by liquidity that leaves or never trades (`SeatSquat`), who can and cannot get a curator fired, the price held through a mark window among them (`RecordAttacks`), the 88-config attack grid |
 | `test/differential` | The twin against a real LP in a hookless mirror pool, wei for wei; the real arm against the vault's net asset value; a shadow fixture |
-| `test/invariant` | Ten named invariants over a stateful handler, which also moves, transfers and enrols an outside owner's NFTs and pushes a window to re-draw it; an armed lapse block always follows the commit |
+| `test/invariant` | Ten named invariants over a stateful handler, which also moves, transfers and enrols an outside owner's NFTs and pushes a window to re-draw it; an armed lapse block always follows the commit. A second handler drives reckless races, deposits, exits and `fire` against the firing rules (`RecordInvariant`) |
 | `test/fork` | The hook reading a live Arrakis module on a pinned mainnet fork |
 | `test/symbolic` | Halmos proofs on the deployed libraries |
 | `test/mutants` | The planted-mutant table and its runner |
@@ -61,12 +61,12 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 
 | Check | Result |
 |---|---|
-| Whole run, via-IR | 714 pass, 0 fail (657 unit, 47 fuzz, 10 invariant), built in batches of test files; fork suite run separately |
+| Whole run, via-IR | 746 pass, 0 fail (682 unit, 49 fuzz, 15 invariant), built in batches of test files; fork suite run separately |
 | Fuzz, default | 64 runs per property; `deep` profile about 2,050 runs per property, all pass |
-| Invariants | 10 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
+| Invariants | 15 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass |
 | Halmos | 6 of 6 proofs pass, bounded widths (see the specs) |
-| Planted mutants | 316 of 316 killed: 302 in one complete run on 5bf0fa6, and the 14 rows the seat-squat fix added or changed on the code with the fix. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
+| Planted mutants | 333 of 333 killed: 302 in one complete run on 5bf0fa6, the 14 rows the seat-squat fix added or changed on the code with the fix, and the 17 firing rows on 48ffc06. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
 | Bot unit tests | 58 pass |
 | End-to-end, 14 days | 7 of 7 pass on the final code (seeds 0 to 5, seed 0 twice with the same digest), each with one window refused, re-drawn and then moved, and the outside NFT owner scored (`outside_scored`); `evidence/e2e/RESULTS.md` |
 
@@ -115,17 +115,17 @@ it is due, which saves one cold read (about 1,700 to 3,000 gas as measured cold)
 finds the checkpoint due also runs each open race's event check, about 12,000 more once every 15 minutes with three
 races open. The rest is within a few hundred gas of before, from the v4-core library reads.
 
-Other calls, in one transaction: `execute` opening a race 430,246, `commit` 41,936, `deposit` 190,252, `deposit`
-mid-race 272,823, `withdraw` 51,102, `redraw` reading a full ring 84,066, a pool launch 1,757,235.
+Other calls, in one transaction: `execute` opening a race 429,442, `commit` 42,078, `deposit` 192,350, `deposit`
+mid-race 272,845, `withdraw` 51,219, `fire` parking a fired vault 118,903, `redraw` reading a full ring 84,066, a pool launch 1,757,235.
 
 ## Runtime sizes (bytes, EIP-170 limit 24,576)
 
 | Contract | Bytes |
 |---|---:|
 | `RefereeHook` | 22,302 |
-| `ScoredVault` | 19,970 |
+| `ScoredVault` | 20,843 |
 | `RefereeReplay` | 14,667 |
-| `VaultPlanner` | 12,778 |
+| `VaultPlanner` | 13,131 |
 | `RaceLib` | 12,574 |
 | `RefereeReader` | 8,126 |
 | `ScoreLib` | 5,671 |

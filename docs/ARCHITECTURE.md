@@ -24,8 +24,8 @@ the lens and the two adapters for outside owners. Core imports nothing from the 
 | `RefereeReplay` | Read-only replay of a crossing swap's steps | EIP-170, and so that a failing replay cannot revert a swap |
 | `RefereeReader` | Reads an owner's positions and plans an enrol | EIP-170 |
 | `RefereeLens` | Read interface over the packed storage | Keeps views out of the hook |
-| `ScoredVault` | Reference vault: one curator, in-kind deposits and exits, commit and drawn window, pay in shares | The client; its guards and schedules live in `VaultPlanner` |
-| `VaultPlanner` | The vault's guards, ranges, vesting and claw-back schedules; read-only | EIP-170 |
+| `ScoredVault` | Reference vault: one curator, in-kind deposits and exits, commit and drawn window, pay in shares, firing | The client; its guards and schedules live in `VaultPlanner` |
+| `VaultPlanner` | The vault's guards, ranges, vesting and claw-back schedules, and the loss each new card adds to the drawdown; read-only | EIP-170 |
 | `VaultFactory` | Deploys vaults from pinned creation code and launches each pool in the same call | Only factory vaults can initialize a pool |
 | `ArrakisAdapter` | Lets the hook read an Arrakis module as an outside owner, read-only | Keeps protocol-specific code out of the hook |
 | `PositionAdapter` | Lets the hook read an owner's PositionManager NFTs (at most two, one pool) as an outside owner; a PositionManager subscriber that keeps each owner's book | Same |
@@ -56,6 +56,21 @@ execute guards to pass at any price in that block; any other commit lapses exact
 the same offsets and commit tick get a fresh draw from that block, and the hook moves the armed lapse block with it
 (`VaultPlanner.refused`, `RefereeHook.rearm`). `ScoredVault.commitPending` is true from the commit, across any fresh draw,
 until the move or the lapse block, and deposits are refused while it is true.
+
+## Firing
+
+The vault keeps one number for its curator, `drawdown`: how far the record sits below its best, counted on the vault's
+own moves. It is read from the card that moved the series each time the vault accrues.
+
+- A race called a loss adds its loss against the twin's fair share, the card's `trade`, at most 1% of the holding.
+- A counted gain takes it back down, never below zero, so wins bank nothing against later losses.
+- A lapse and a no call add nothing: a lapse never moves the vault, and a no call is no evidence of a loss.
+
+At 3% the curator is fired, for good. `commit`, `commitFullRange` and `deposit` revert `Fired`; anyone may call `fire()`,
+which settles, accrues, then burns both ranges and keeps everything as ERC-6909 claims that no move places again. Every
+holder exits with its share of the claims, and unvested pay keeps vesting on its schedule. `withdraw` never reads the
+drawdown. The hook is not told and needs no change: every race needs a commit and every commit accrues first, so once
+the floor is crossed no race opens again, `sync(vault)` only closes and `settle(vault)` reverts `NotDue`.
 
 ## The replay limit and the tail
 
@@ -135,6 +150,8 @@ THIN and the clip are mirror images of the same comparison, with different treat
 | `maxStep` | 40 ticks to 1,000 ticks by horizon | The deploy values are about 1.5 standard deviations at 60% volatility over the horizon |
 | Span share | 1/8 | Dust that does not widen the span |
 | Per-race pay cap | 1% of supply | A guardrail, not a pay model; an honest curator never reaches it; per race, not per unit of time |
+| Firing drawdown | 3% of the holding | 2.7 times the most any honest, washing, flash-washing, griefed or lazy curator reached below its best over the five months of the evidence tape, 1.10% |
+| Loss counted per race | 1% of the holding | No single race, faked or real, fires a curator; on the tape the honest re-centre's worst single fair loss is 0.19%, a lazy curator's 1.31% |
 
 ## Storage
 
