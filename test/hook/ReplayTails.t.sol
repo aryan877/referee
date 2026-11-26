@@ -421,6 +421,47 @@ contract ReplayTailsTest is RefereeBase {
         assertEq(t0 + t1, 0, "nor its left-out credit");
     }
 
+    function _raceOneLeavesBothWords() internal {
+        _seatAll(false, 2);
+        _openRace(1, false);
+        _ownSwaps(1, 3, 60, -1e16);
+        (uint256 a0, uint256 a1) = lens.excludedFees(hid, 1);
+        assertGt(a0 + a1, 0, "race 1 left fees out");
+        (a0, a1) = lens.leftOutCredit(hid, 1);
+        assertGt(a0 + a1, 0, "and twin credit");
+        _settle(1);
+    }
+
+    function test_aFirstLeftOutStepWithNoExcludedFee_clearsTheLastRacesExcludedFees() public {
+        _raceOneLeavesBothWords();
+        _swTo(hkey, hid, _sq(300));
+        _next(12);
+        _move(1, _one(0, 600, 9e18), 1, false);
+        hook.sync(address(own[1]));
+        assertEq(_flags(1) & F_OPEN, F_OPEN);
+        _next(12);
+        _swTo(hkey, hid, _sq(-120));
+        _ownSwaps(1, 1, 12, -1e15);
+        (uint256 t0, uint256 t1) = lens.leftOutCredit(hid, 1);
+        assertGt(t0 + t1, 0, "an own swap with only the twin in range leaves out twin credit");
+        (uint256 b0, uint256 b1) = lens.excludedFees(hid, 1);
+        assertEq(b0 + b1, 0, "and no fee, so nothing of race 1's excluded fees");
+    }
+
+    function test_aFirstLeftOutStepWithNoTwinCredit_clearsTheLastRacesLeftOutCredit() public {
+        _raceOneLeavesBothWords();
+        _swTo(hkey, hid, _sq(3000));
+        _next(12);
+        _move(1, _one(2400, 3600, 9e18), 1, false);
+        hook.sync(address(own[1]));
+        assertEq(_flags(1) & F_OPEN, F_OPEN);
+        _ownSwaps(1, 1, 12, -1e15);
+        (uint256 b0, uint256 b1) = lens.excludedFees(hid, 1);
+        assertGt(b0 + b1, 0, "an own swap with only the real range in range leaves out its fee");
+        (uint256 t0, uint256 t1) = lens.leftOutCredit(hid, 1);
+        assertEq(t0 + t1, 0, "and no twin credit, so nothing of race 1's");
+    }
+
     function test_anExclusionLargerThanTheToken1Extras_isRemovedInFull() public {
         CloseIn memory c;
         uint256 fl = Layout.F_OPEN | Layout.F_FROZEN | Layout.F_MARK_START_LATCHED | Layout.F_LONG_START_LATCHED

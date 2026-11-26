@@ -129,6 +129,31 @@ contract ResultBoundsTest is RefereeBase {
         assertEq(k.flags & Layout.F_HELD, Layout.F_HELD, "held at a swap, blocked at the close");
     }
 
+    function test_zeroForTheVault_noCreditNoRevert() public {
+        _seatAll(false, 1);
+        _openRace(0, false);
+        _noise(2, 1 hours, -1e16);
+        (uint256 tw0, uint256 cn0, uint256 rf0,) = _credit(0);
+        _remove(0, true);
+        _noise(3, 1 hours, -1e16);
+        (uint256 tw1, uint256 cn1, uint256 rf1,) = _credit(0);
+        assertEq(_flags(0) & Layout.F_HELD, Layout.F_HELD, "the vault's whole liquidity left: held");
+        assertEq(tw1, tw0, "no twin credit");
+        assertEq(cn1, cn0, "no loss either");
+        assertEq(rf1, rf0, "no real fees");
+        RefereeLens.Card memory k = _settle(0);
+        assertEq(k.flags & Layout.F_HELD, Layout.F_HELD, "held at a swap, blocked at the close");
+    }
+
+    function test_anOutsideOwnerEmptyingItsRange_isAMoveAtASync() public {
+        _seatAll(false, 2);
+        _openRace(1, false);
+        _noise(2, 1 hours, -1e16);
+        _remove(1, true);
+        hook.sync(address(own[1]));
+        assertEq(_flags(1) & F_BLIND, F_BLIND, "an emptied holding is a move, not a flow");
+    }
+
     function test_aFarLargerLiveHolding_neverRevertsASwap() public {
         _seatAll(false, 1);
         _openRace(0, false);
