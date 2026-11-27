@@ -46,6 +46,12 @@ jobs:
         with:
           version: v1.3.2
 
+      - name: add swap, since a private-repo runner has 8 GB of memory
+        run: |
+          df -h / /mnt || true
+          sudo fallocate -l 8G /mnt/ci.swap && sudo chmod 600 /mnt/ci.swap && sudo mkswap /mnt/ci.swap && sudo swapon /mnt/ci.swap
+          free -h
+
       - uses: actions/cache@v4
         with:
           path: |
@@ -91,4 +97,4 @@ jobs:
         run: forge build test/fork
 
       - name: the hook reading a live Arrakis module at block 26300541, through a public RPC
-        run: forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541
+        run: forge test --match-path 'test/fork/*' --fork-url "$ETH_RPC_URL" --fork-block-number 26300541 --fork-retries 10 --fork-retry-backoff 3000
