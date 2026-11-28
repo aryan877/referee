@@ -85,15 +85,11 @@ export function FirePanel({ v }: { v: VaultSummary }) {
   );
 }
 
-export function CloseRace({ v }: { v: VaultSummary }) {
-  const tx = useTx();
+export function CloseRace({ v, tx }: { v: VaultSummary; tx: ReturnType<typeof useTx> }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised/60 px-4 py-3">
       <div className="text-[14px] text-fg-2">The race is over. Anyone can close it; the vault then pays the curator or claws pay back.</div>
       <ActionButton label="Close race" testId="close-race" busy={tx.busy} onClick={() => void tx.run("Close race", { address: v.pool.vault, abi: vaultAbi, functionName: "accrue" })} />
-      <div className="w-full">
-        <TxStatus state={tx.state} onDismiss={tx.reset} testId="close-status" />
-      </div>
     </div>
   );
 }

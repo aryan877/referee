@@ -13,7 +13,7 @@ const contracts = [
   ["refereeHook", "RefereeHook.sol/RefereeHook.json", (e) => e.type !== "function" || ["settle", "sync", "extsload", "poolManager"].includes(e.name)],
   ["vaultFactory", "VaultFactory.sol/VaultFactory.json"],
   ["positionAdapter", "PositionAdapter.sol/PositionAdapter.json"],
-  ["mockErc20", "MockERC20.sol/MockERC20.json"],
+  ["mockErc20", "mocks/MockERC20.sol/MockERC20.json"],
   ["poolManager", "PoolManager.sol/PoolManager.json", (e) => e.type === "error" || e.name === "Swap" || e.name === "Initialize" || (e.type === "function" && ["extsload", "getSlot0"].includes(e.name))],
 ];
 

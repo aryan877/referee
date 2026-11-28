@@ -20,11 +20,12 @@ type Props = {
   events: ChainEvent[] | undefined;
   idleNote?: ReactNode;
   action?: ReactNode;
+  last?: ReactNode;
 };
 
 const CALL_TEXT = { win: "Win", loss: "Loss", nocall: "No call" } as const;
 
-export function RacePanel({ poolId, slot0, seat, owner, events, idleNote, action }: Props) {
+export function RacePanel({ poolId, slot0, seat, owner, events, idleNote, action, last }: Props) {
   const detail = useRaceDetail(poolId, slot0, seat);
   const { dep } = useApp();
   const now = useNow();
@@ -70,6 +71,7 @@ export function RacePanel({ poolId, slot0, seat, owner, events, idleNote, action
       <Panel>
         <SectionTitle title="Current race" />
         <Empty title="No race is running">{idleNote ?? "A race starts when the curator moves; the hook then keeps the range it left as a twin."}</Empty>
+        {last ? <div className="mt-4">{last}</div> : null}
       </Panel>
     );
   }

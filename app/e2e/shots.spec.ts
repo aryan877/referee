@@ -32,7 +32,7 @@ test("every page, both themes, desktop, recording size and mobile", async ({ bro
   mkdirSync(dir, { recursive: true });
   for (const vp of VIEWPORTS) {
     for (const theme of THEMES) {
-      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.scale, colorScheme: theme });
+      const context = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: vp.scale, colorScheme: theme });
       await context.addInitScript((t) => localStorage.setItem("referee-theme", t), theme);
       const page = await context.newPage();
       for (const p of pages) {
@@ -53,7 +53,7 @@ test("every page, both themes, desktop, recording size and mobile", async ({ bro
     const dep = localDeployment();
     const idle = dep.pools.find((p) => p.label === "idle")!;
     for (const theme of THEMES) {
-      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
+      const context = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width: 1440, height: 900 }, colorScheme: theme });
       await context.addInitScript((t) => localStorage.setItem("referee-theme", t), theme);
       const page = await context.newPage();
       await injectWallet(page, { rpc: dep.rpc, account: TEST_ACCOUNT, chainId: 31337 });

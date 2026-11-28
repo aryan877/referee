@@ -122,7 +122,7 @@ export function Button({
       data-testid={testId}
       onClick={onClick}
       disabled={disabled}
-      className={cx("inline-flex items-center justify-center rounded-[10px] font-medium transition-colors disabled:cursor-not-allowed", v, s, className)}
+      className={cx("inline-flex items-center justify-center whitespace-nowrap rounded-[10px] font-medium transition-colors disabled:cursor-not-allowed", v, s, className)}
     >
       {children}
     </button>
@@ -163,7 +163,13 @@ export function Notice({ tone = "neutral", title, children, action, testId }: { 
 export function ExplorerLink({ kind, value, children, className }: { kind: "address" | "tx" | "block"; value: string; children?: ReactNode; className?: string }) {
   const { explorer } = useApp();
   const text = children ?? (kind === "block" ? value : shortAddress(value));
-  if (!explorer) return <span className={cx("font-mono text-[13px]", className)}>{text}</span>;
+  if (!explorer) {
+    return (
+      <span className={cx("font-mono text-[13px] text-fg-2", className)} title={value}>
+        {kind === "tx" ? `tx ${shortAddress(value)}` : text}
+      </span>
+    );
+  }
   return (
     <a
       href={`${explorer}/${kind}/${value}`}

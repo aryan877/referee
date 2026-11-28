@@ -121,8 +121,8 @@ test("the outside LP page shows a scored, unpaid NFT owner", async ({ page }) =>
   await expect(page.getByText(/NFTs #\d+/)).toBeVisible();
 });
 
-test("a wallet on the wrong network is told to switch", async ({ browser }) => {
-  const context = await browser.newContext();
+test("a wallet on the wrong network is told to switch", async ({ browser }, info) => {
+  const context = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await injectWallet(page, { rpc: dep.rpc, account: TEST_ACCOUNT, chainId: 1 });
   await page.goto("/#/");

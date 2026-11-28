@@ -24,10 +24,10 @@ export default defineConfig({
   ],
   webServer: [
     ...(wantsLive
-      ? [{ command: "npx vite build --outDir dist && npx vite preview --port 4174 --strictPort --outDir dist", url: LIVE_URL, reuseExistingServer: true, timeout: 240_000 }]
+      ? [{ command: "npx vite build --logLevel error --outDir dist && npx vite preview --port 4174 --strictPort --outDir dist", url: LIVE_URL, reuseExistingServer: true, timeout: 240_000 }]
       : []),
     ...(wantsLocal
-      ? [{ command: "VITE_NETWORK=local npx vite build --outDir dist-local && npx vite preview --port 4175 --strictPort --outDir dist-local", url: LOCAL_URL, reuseExistingServer: true, timeout: 240_000 }]
+      ? [{ command: "VITE_NETWORK=local npx vite build --logLevel error --outDir dist-local && npx vite preview --port 4175 --strictPort --outDir dist-local", url: LOCAL_URL, reuseExistingServer: true, timeout: 240_000 }]
       : []),
   ],
 });

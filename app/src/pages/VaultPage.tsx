@@ -4,8 +4,11 @@ import { DepositPanel } from "../components/DepositPanel";
 import { RacePanel } from "../components/RacePanel";
 import { Scorecards } from "../components/Scorecards";
 import { Activity, Timeline } from "../components/Timeline";
-import { Address, Empty, ErrorState, Meter, Panel, Skeleton, Stat, Tag } from "../components/ui";
 import { useCards, useChainClock, useEvents, useNow, useTokens, useVaults } from "../hooks/data";
+import { useTx } from "../hooks/useTx";
+import { TxStatus } from "../components/TxStatus";
+import { Address, Empty, ErrorState, Meter, Panel, Skeleton, Stat, Tag, VerdictTag } from "../components/ui";
+import { verdictKind, verdictLine } from "../lib/flags";
 import { compact, feeLabel, horizonLabel, percent, sameAddress, tokenAmount } from "../lib/format";
 import { ratio } from "../lib/math";
 import { record } from "../lib/record";
@@ -19,6 +22,7 @@ export function VaultPage({ address }: { address: string }) {
   const now = useNow();
   const v = vaults.data?.find((x) => sameAddress(x.pool.vault, address));
   const cards = useCards(v?.pool.vault, v?.cardCount);
+  const closeTx = useTx();
   const sym1 = tokens.data?.symbol1 ?? "token1";
 
   if (!isAddress(address)) return <Empty title="That is not a vault address" />;
@@ -118,25 +122,35 @@ export function VaultPage({ address }: { address: string }) {
                   ? "The curator has committed a move. The race starts when it moves inside its drawn window."
                   : undefined
             }
-            action={raceOver ? <CloseRace v={v} /> : undefined}
+            action={raceOver ? <CloseRace v={v} tx={closeTx} /> : undefined}
+            last={
+              cards.data?.length ? (
+                <div className="flex flex-wrap items-center gap-3 text-[14px]" data-testid="last-race">
+                  <span className="text-fg-2">Last race</span>
+                  <VerdictTag kind={verdictKind(cards.data.at(-1)!.verdict, cards.data.at(-1)!.flags)} />
+                  <span className="text-fg">{verdictLine(cards.data.at(-1)!.verdict, cards.data.at(-1)!.flags)}</span>
+                </div>
+              ) : undefined
+            }
           />
+          {closeTx.state.status !== "idle" ? <TxStatus state={closeTx.state} onDismiss={closeTx.reset} testId="close-status" /> : null}
           <Timeline v={v} events={events.data?.events} block={clock.data?.number} now={now} loading={events.isLoading} />
           <Scorecards cards={cards.data} owner={v.pool.vault} events={events.data?.events} loading={cards.isLoading} />
           {events.isError && !events.data ? <ErrorState title="Could not read the event logs" error={events.error} onRetry={() => events.refetch()} /> : null}
           <Activity owner={v.pool.vault} events={events.data?.events} />
-        </div>
-        <div className="space-y-6">
-          <FirePanel v={v} />
-          <DepositPanel v={v} />
           <Panel>
             <div className="text-[15px] font-medium text-fg">How this vault pays</div>
-            <ul className="mt-2 space-y-2 text-[14px] leading-[21px] text-fg-2">
+            <ul className="mt-2 grid gap-x-8 gap-y-2 text-[14px] leading-[21px] text-fg-2 sm:grid-cols-2">
               <li>The curator gets 20% of a counted gain, minted as shares that vest over 13 weeks.</li>
               <li>A loss claws back unvested pay, newest week first.</li>
               <li>A gain counts at most five times the fees the race really earned.</li>
               <li>At 3% below its best record the curator is fired, for good.</li>
             </ul>
           </Panel>
+        </div>
+        <div className="space-y-6">
+          <FirePanel v={v} />
+          <DepositPanel v={v} />
         </div>
       </div>
     </div>

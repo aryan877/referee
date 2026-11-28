@@ -1,5 +1,26 @@
 export const mockErc20Abi = [
   {
+    "type": "constructor",
+    "inputs": [
+      {
+        "name": "_name",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "_symbol",
+        "type": "string",
+        "internalType": "string"
+      },
+      {
+        "name": "_decimals",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
     "type": "function",
     "name": "DOMAIN_SEPARATOR",
     "inputs": [],
@@ -17,12 +38,12 @@ export const mockErc20Abi = [
     "name": "allowance",
     "inputs": [
       {
-        "name": "owner",
+        "name": "",
         "type": "address",
         "internalType": "address"
       },
       {
-        "name": "spender",
+        "name": "",
         "type": "address",
         "internalType": "address"
       }
@@ -65,7 +86,7 @@ export const mockErc20Abi = [
     "name": "balanceOf",
     "inputs": [
       {
-        "name": "owner",
+        "name": "",
         "type": "address",
         "internalType": "address"
       }
@@ -78,6 +99,24 @@ export const mockErc20Abi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "burn",
+    "inputs": [
+      {
+        "name": "from",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "value",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -94,22 +133,17 @@ export const mockErc20Abi = [
   },
   {
     "type": "function",
-    "name": "initialize",
+    "name": "mint",
     "inputs": [
       {
-        "name": "name_",
-        "type": "string",
-        "internalType": "string"
+        "name": "to",
+        "type": "address",
+        "internalType": "address"
       },
       {
-        "name": "symbol_",
-        "type": "string",
-        "internalType": "string"
-      },
-      {
-        "name": "decimals_",
-        "type": "uint8",
-        "internalType": "uint8"
+        "name": "value",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "outputs": [],
@@ -286,7 +320,7 @@ export const mockErc20Abi = [
         "internalType": "address"
       },
       {
-        "name": "value",
+        "name": "amount",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -311,7 +345,7 @@ export const mockErc20Abi = [
         "internalType": "address"
       },
       {
-        "name": "value",
+        "name": "amount",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"

@@ -196,22 +196,22 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
                 className="num mt-1 w-full bg-transparent text-[30px] font-light text-fg outline-none placeholder:text-fg-3"
                 aria-label={`Amount of ${inputSide === 0 ? sym0 : sym1} to deposit`}
               />
-              <div className="mt-1 flex items-center justify-between text-[13px] text-fg-2">
+              <div className="mt-1 flex items-center justify-between gap-3 text-[13px] text-fg-2">
                 <span className="num">
-                  {plan ? `and about ${tokenAmount(inputSide === 0 ? plan.need1 : plan.need0)} ${inputSide === 0 ? sym1 : sym0}` : "Both tokens, in the vault's ratio"}
+                  {w ? `Wallet ${compact(Number(formatUnits(inputSide === 0 ? w.balance0 : w.balance1, 18)))} ${inputSide === 0 ? sym0 : sym1}` : "Both tokens, in the vault's ratio"}
                 </span>
                 {w ? (
-                  <span className="num flex items-center gap-2">
-                    Wallet {compact(Number(formatUnits(inputSide === 0 ? w.balance0 : w.balance1, 18)))} {inputSide === 0 ? sym0 : sym1}
-                    <button type="button" data-testid="deposit-max" onClick={fillMax} className="rounded-md bg-raised px-1.5 py-0.5 text-[12px] font-medium text-fg-2 hover:text-fg">
-                      Max
-                    </button>
-                  </span>
+                  <button type="button" data-testid="deposit-max" onClick={fillMax} className="rounded-md bg-raised px-2 py-0.5 text-[12.5px] font-medium text-fg-2 hover:text-fg">
+                    Max
+                  </button>
                 ) : null}
               </div>
             </div>
 
             <div className="mt-3 divide-y divide-line">
+              <Row label={`You also deposit, about`} testId="deposit-other">
+                {plan ? `${tokenAmount(inputSide === 0 ? plan.need1 : plan.need0)} ${inputSide === 0 ? sym1 : sym0}` : "–"}
+              </Row>
               <Row label="Shares minted">{plan ? compact(Number(plan.shares) / 1e18, 5) : "–"}</Row>
               <Row label="Vault capacity used">
                 {percent(Math.min(ratio(v.totalSupply, v.capacity), 9.99), 1)}

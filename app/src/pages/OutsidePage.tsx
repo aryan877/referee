@@ -71,7 +71,7 @@ export function OutsidePage({ owner }: { owner?: string }) {
             placeholder="Look up an owner address, 0x…"
             className="h-11 w-full rounded-xl border border-line bg-surface px-4 font-mono text-[14px] text-fg outline-none placeholder:font-sans placeholder:text-fg-3 focus:border-accent"
           />
-          <Button type="submit" variant="secondary" disabled={!isAddress(lookup.trim())}>
+          <Button type="submit" variant="secondary" className="h-11" disabled={!isAddress(lookup.trim())}>
             Look up
           </Button>
         </form>

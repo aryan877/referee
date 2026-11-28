@@ -21,13 +21,13 @@ function statusTone(v: VaultSummary): Tone {
 function RecordCell({ r }: { r: Record | undefined }) {
   if (!r) return <Skeleton className="h-5 w-24" />;
   return (
-    <div className="num text-[15px]">
+    <div className="num whitespace-nowrap text-[15px]">
       <span className="text-win">{r.wins}</span>
       <span className="text-fg-3"> / </span>
       <span className="text-loss">{r.losses}</span>
       <span className="text-fg-3"> / </span>
       <span className="text-fg">{r.noCalls}</span>
-      {r.blockedWins ? <div className="text-[13px] text-fg-3">{r.blockedWins} {r.blockedWins === 1 ? "win" : "wins"} not counted</div> : null}
+      {r.blockedWins ? <div className="whitespace-nowrap text-[13px] text-fg-3">{r.blockedWins} {r.blockedWins === 1 ? "win" : "wins"} not counted</div> : null}
     </div>
   );
 }
@@ -35,7 +35,7 @@ function RecordCell({ r }: { r: Record | undefined }) {
 function DrawdownCell({ v }: { v: VaultSummary }) {
   const tone: Tone = v.fired ? "loss" : v.drawdown >= FIRE * 0.66 ? "warn" : "accent";
   return (
-    <div className="w-[130px]">
+    <div className="w-[120px]">
       <div className="num mb-1.5 flex justify-between text-[14px]">
         <span className={cx(v.fired ? "text-loss" : "text-fg")}>{percent(v.drawdown, 2)}</span>
         <span className="text-fg-3">of 3%</span>
@@ -48,7 +48,7 @@ function DrawdownCell({ v }: { v: VaultSummary }) {
 function CapacityCell({ v }: { v: VaultSummary }) {
   const used = ratio(v.totalSupply, v.capacity);
   return (
-    <div className="w-[120px]">
+    <div className="w-[110px]">
       <div className="num mb-1.5 flex justify-between text-[14px]">
         <span className="text-fg">{percent(Math.min(used, 9.99), 0)}</span>
         <span className={used >= 1 ? "text-warn" : "text-fg-3"}>{used >= 1 ? "full" : "used"}</span>
@@ -123,7 +123,7 @@ export function VaultsPage() {
         <div className="hidden overflow-hidden rounded-2xl border border-line bg-surface md:block">
           <table className="w-full border-collapse text-left" data-testid="vaults-table">
             <thead>
-              <tr className="border-b border-line text-[13px] text-fg-2">
+              <tr className="whitespace-nowrap border-b border-line text-[13px] text-fg-2">
                 <th className="py-3.5 pl-6 pr-3 font-normal">Vault</th>
                 <th className="px-3 py-3.5 font-normal">Curator</th>
                 <th className="px-3 py-3.5 text-right font-normal">Assets</th>
@@ -154,8 +154,8 @@ export function VaultsPage() {
                             {feeLabel(v.pool.fee)} pool fee, {duration(v.pool.mark_window)} mark window
                           </div>
                         </td>
-                        <td className="px-3 py-4 font-mono text-[13.5px] text-fg-2">{shortAddress(v.curator)}</td>
-                        <td className="num px-3 py-4 text-right text-[15px] text-fg">
+                        <td className="whitespace-nowrap px-3 py-4 font-mono text-[13.5px] text-fg-2">{shortAddress(v.curator)}</td>
+                        <td className="num whitespace-nowrap px-3 py-4 text-right text-[15px] text-fg">
                           {tokenAmount(v.value)} <span className="text-fg-3">{symbol1}</span>
                         </td>
                         <td className="px-3 py-4">
@@ -167,7 +167,7 @@ export function VaultsPage() {
                         <td className="px-3 py-4">
                           <DrawdownCell v={v} />
                         </td>
-                        <td className="py-4 pl-3 pr-6">
+                        <td className="min-w-[190px] py-4 pl-3 pr-6">
                           <Tag tone={statusTone(v)} testId={`status-${v.pool.label}`}>
                             {v.status}
                           </Tag>
