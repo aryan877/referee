@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-local/
+.local/
+public/local-deployment.json
+test-results/
+playwright-report/
+*.tsbuildinfo
+.local-run.log

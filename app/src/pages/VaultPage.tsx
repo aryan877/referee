@@ -1,0 +1,144 @@
+import { isAddress } from "viem";
+import { CloseRace, FirePanel } from "../components/Actions";
+import { DepositPanel } from "../components/DepositPanel";
+import { RacePanel } from "../components/RacePanel";
+import { Scorecards } from "../components/Scorecards";
+import { Activity, Timeline } from "../components/Timeline";
+import { Address, Empty, ErrorState, Meter, Panel, Skeleton, Stat, Tag } from "../components/ui";
+import { useCards, useChainClock, useEvents, useNow, useTokens, useVaults } from "../hooks/data";
+import { compact, feeLabel, horizonLabel, percent, sameAddress, tokenAmount } from "../lib/format";
+import { ratio } from "../lib/math";
+import { record } from "../lib/record";
+import { statusDetail } from "../lib/status";
+
+export function VaultPage({ address }: { address: string }) {
+  const vaults = useVaults();
+  const tokens = useTokens();
+  const events = useEvents();
+  const clock = useChainClock();
+  const now = useNow();
+  const v = vaults.data?.find((x) => sameAddress(x.pool.vault, address));
+  const cards = useCards(v?.pool.vault, v?.cardCount);
+  const sym1 = tokens.data?.symbol1 ?? "token1";
+
+  if (!isAddress(address)) return <Empty title="That is not a vault address" />;
+  if (vaults.isError && !vaults.data) return <ErrorState title="Could not read the vault" error={vaults.error} onRetry={() => vaults.refetch()} />;
+  if (!vaults.data) {
+    return (
+      <div>
+        <Skeleton className="h-12 w-96" />
+        <Skeleton className="mt-8 h-24 w-full" />
+        <Skeleton className="mt-6 h-96 w-full" />
+      </div>
+    );
+  }
+  if (!v) return <Empty title="This vault is not in the deployment">Go back to the vault list and pick one.</Empty>;
+
+  const r = record(cards.data);
+  const used = ratio(v.totalSupply, v.capacity);
+  const raceOver = v.race.open && now !== undefined && now >= v.race.end;
+  const tone = v.status === "Fired" ? "loss" : v.status === "Racing" ? "accent" : "neutral";
+  const payShare = ratio(v.payKept, v.totalSupply);
+
+  return (
+    <div data-testid="vault-page">
+      <a href="#/" className="text-[14px] text-fg-2 hover:text-fg">
+        Vaults
+      </a>
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-6">
+        <div className="min-w-0">
+          <h1 className="text-[44px] font-light leading-[52px] tracking-[-0.025em] text-fg" data-testid="vault-title">
+            {v.pool.display}
+          </h1>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-fg-2">
+            <Tag tone={tone} testId="vault-status">
+              {v.status}
+            </Tag>
+            <span>{statusDetail(v, now, clock.data?.number)}</span>
+            <span>
+              Vault <Address value={v.pool.vault} />
+            </span>
+            <span>
+              Curator <Address value={v.curator} />
+            </span>
+            <span>
+              {horizonLabel(v.pool.horizon)}, {feeLabel(v.pool.fee)} pool fee
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-9 grid grid-cols-2 gap-x-8 gap-y-7 lg:grid-cols-5" data-testid="vault-stats">
+        <Stat label="Assets" value={tokenAmount(v.value)} unit={sym1} sub={`${compact(Number(v.totalSupply) / 1e18)} shares`} testId="stat-assets" />
+        <Stat
+          label="Record"
+          value={
+            cards.data ? (
+              <span>
+                <span className="text-win">{r.wins}</span>
+                <span className="text-fg-3"> / </span>
+                <span className="text-loss">{r.losses}</span>
+                <span className="text-fg-3"> / </span>
+                {r.noCalls}
+              </span>
+            ) : (
+              "–"
+            )
+          }
+          sub={cards.data ? `wins, losses, no calls${r.blockedWins ? `; ${r.blockedWins} ${r.blockedWins === 1 ? "win" : "wins"} not counted` : ""}` : "reading scorecards"}
+          testId="stat-record"
+        />
+        <div data-testid="stat-drawdown">
+          <Stat label="Drawdown" value={percent(v.drawdown, 2)} unit="of 3%" />
+          <div className="mt-2.5 max-w-[180px]">
+            <Meter value={Math.min(v.drawdown, 0.03)} max={0.03} tone={v.fired ? "loss" : v.drawdown > 0.02 ? "warn" : "accent"} label="Drawdown against the fire line" />
+          </div>
+        </div>
+        <div data-testid="stat-capacity">
+          <Stat label="Capacity used" value={percent(Math.min(used, 9.99), 0)} unit={used >= 1 ? "full" : undefined} />
+          <div className="mt-2.5 max-w-[180px]">
+            <Meter value={Math.min(used, 1)} max={1} tone="accent" label="Capacity used" />
+          </div>
+        </div>
+        <Stat label="Curator pay kept" value={percent(payShare, 3)} sub={`of the vault, ${compact(Number(v.payKept) / 1e18, 4)} shares`} testId="stat-pay" />
+      </div>
+
+      <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-6">
+          <RacePanel
+            poolId={v.pool.pool_id}
+            slot0={v.pool.slot0}
+            seat={0}
+            owner={v.pool.vault}
+            events={events.data?.events}
+            idleNote={
+              v.fired
+                ? "The curator is fired, so no race will open again."
+                : v.commitPending
+                  ? "The curator has committed a move. The race starts when it moves inside its drawn window."
+                  : undefined
+            }
+            action={raceOver ? <CloseRace v={v} /> : undefined}
+          />
+          <Timeline v={v} events={events.data?.events} block={clock.data?.number} now={now} loading={events.isLoading} />
+          <Scorecards cards={cards.data} owner={v.pool.vault} events={events.data?.events} loading={cards.isLoading} />
+          {events.isError && !events.data ? <ErrorState title="Could not read the event logs" error={events.error} onRetry={() => events.refetch()} /> : null}
+          <Activity owner={v.pool.vault} events={events.data?.events} />
+        </div>
+        <div className="space-y-6">
+          <FirePanel v={v} />
+          <DepositPanel v={v} />
+          <Panel>
+            <div className="text-[15px] font-medium text-fg">How this vault pays</div>
+            <ul className="mt-2 space-y-2 text-[14px] leading-[21px] text-fg-2">
+              <li>The curator gets 20% of a counted gain, minted as shares that vest over 13 weeks.</li>
+              <li>A loss claws back unvested pay, newest week first.</li>
+              <li>A gain counts at most five times the fees the race really earned.</li>
+              <li>At 3% below its best record the curator is fired, for good.</li>
+            </ul>
+          </Panel>
+        </div>
+      </div>
+    </div>
+  );
+}
