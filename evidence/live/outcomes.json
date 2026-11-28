@@ -1,0 +1,1056 @@
+{
+ "chain_id": 1301,
+ "deploy_block": 69047673,
+ "outcomes": [
+  {
+   "outcome": "Paid win",
+   "vault": "scenario",
+   "steps": [
+    [
+     "race closed, a win",
+     "0xa16df7a8f2728ef9ed37cbdd4067ffbe00ec2eaaa353b057c4a76209aa6f836b"
+    ],
+    [
+     "PayAccrued, 0.3195% of the vault",
+     "0x0c3f649268472da909d808e346e94976c97371128fb1e075902489d618e067ff"
+    ]
+   ]
+  },
+  {
+   "outcome": "Loss with claw-back",
+   "vault": "scenario",
+   "steps": [
+    [
+     "race closed, a loss",
+     "0x9ecb5fe25c9b7735a1da01654d1ba3687cebff660e8d3035077c6e556464f2da"
+    ],
+    [
+     "PayClawedBack, 0.3195% of the vault",
+     "0x8d17cdc6a29911d301fe88cdd1eaef21dd2dd9c0d6f0d6c55f31d96b7fc4e1fe"
+    ]
+   ]
+  },
+  {
+   "outcome": "No call",
+   "vault": "scenario",
+   "steps": [
+    [
+     "race closed, no call",
+     "0x595be8db543fa189a84580eec4309e4ca91cde62f275b32b120e7c03e07f5afe"
+    ]
+   ]
+  },
+  {
+   "outcome": "Window refused, re-drawn, then moved",
+   "vault": "scenario",
+   "steps": [
+    [
+     "the LP wallet's DrawPusher swaps in the drawn block 69054035",
+     "0xbabec5a3bcda22ea0e0b6f1365e1a6c8bdcb87c4e2140a859ac35c22836fa94f"
+    ],
+    [
+     "vault.redraw(), Redrawn",
+     "0xc1b955a5d2f2d9fd36b2f5ed645f841cbba58d3c6ef409b2bf557b105effe4ee"
+    ],
+    [
+     "the LP wallet swaps the price back",
+     "0xa7039a50052bd437fe6aa200ae5dfffaf15e411aa22f24ea89edf7e2a06360e9"
+    ],
+    [
+     "the re-drawn commit moves, Executed",
+     "0x35d3dc454dba8a6244aad579d9ba4717d8d93efe91d9d37fa22c9fbf0dd04c4e"
+    ]
+   ]
+  },
+  {
+   "outcome": "Reckless curator fired, depositor exits",
+   "vault": "reckless",
+   "steps": [
+    [
+     "loss 1, race closed",
+     "0x6900c4987f6212140a210140d23c6a19daa67789c6ca3002d89faba363f639d1"
+    ],
+    [
+     "loss 2, race closed",
+     "0x531b1330657e94b2b6f0c52bbc464d397b6551dd1194016db2c97e2b28353058"
+    ],
+    [
+     "loss 3, race closed",
+     "0x8a7399d032129580a5a8517c2d749f237e1b966236ee2f1ee2f9d697f4e6816a"
+    ],
+    [
+     "loss 4, race closed",
+     "0x585a25b5b4464f1dc2dfb3fba6c21aa56f66b9e665cac766ac0fe712937094b5"
+    ],
+    [
+     "anyone's fire(), CuratorFired",
+     "0xf24780b4a676ef1170046f347766a30bb6b1d1c3f90c45630c6ff80001152967"
+    ],
+    [
+     "the depositor exits, Withdrawn",
+     "0x3f64ed1d9293a52d699aab5873c314c85d7be70cb5021db216b78935b94df7da"
+    ]
+   ]
+  },
+  {
+   "outcome": "Lapse",
+   "vault": "lazy",
+   "steps": [
+    [
+     "vault.lapse(), Lapsed",
+     "0xc1bf3f303c35013d87b4ffd6d79c138c01537f08ee18ec91f8b55544df7fc920"
+    ],
+    [
+     "lapse race closed, win",
+     "0x9d8ed83765e5d5b877b2c4075d1fa1b92d2c270bc6917877be29d5e67db3a051"
+    ]
+   ]
+  },
+  {
+   "outcome": "Outside LP NFT scored, unpaid",
+   "vault": "book",
+   "steps": [
+    [
+     "race closed, win, F_UNPAID",
+     "0x1ffd02543690b79a859ca4ae2127e039869b6727f172bcd04a2d20758bed5e12"
+    ],
+    [
+     "race closed, win, F_UNPAID",
+     "0xc8d6b38b69987415a63effd692a083c7ba570cc8a230f881255805bb6ae212f5"
+    ],
+    [
+     "race closed, loss, F_UNPAID",
+     "0x5ef23beec65359e213922eb6aa2a5a993f7714dd9055814109d5fa72737d129c"
+    ]
+   ]
+  }
+ ],
+ "summary": {
+  "vaults": {
+   "fast": {
+    "cards": [
+     {
+      "index": 0,
+      "verdict": "loss",
+      "flags": 71685,
+      "trade": -5401422135157,
+      "cons": -6022311285113
+     }
+    ],
+    "drawdown": 5401422135157,
+    "parked": false,
+    "fired": false
+   },
+   "foresight": {
+    "cards": [],
+    "drawdown": 0,
+    "parked": false,
+    "fired": false
+   },
+   "slow": {
+    "cards": [],
+    "drawdown": 0,
+    "parked": false,
+    "fired": false
+   },
+   "scenario": {
+    "cards": [
+     {
+      "index": 0,
+      "verdict": "no call",
+      "flags": 67585,
+      "trade": 453380785769,
+      "cons": -14640409295189
+     },
+     {
+      "index": 1,
+      "verdict": "loss",
+      "flags": 98305,
+      "trade": -11083431203434316,
+      "cons": -16503411243095655
+     },
+     {
+      "index": 2,
+      "verdict": "loss",
+      "flags": 98305,
+      "trade": -80190789899,
+      "cons": -80190789942
+     },
+     {
+      "index": 3,
+      "verdict": "win",
+      "flags": 65537,
+      "trade": 32490879702386961,
+      "cons": 32490879702385178
+     },
+     {
+      "index": 4,
+      "verdict": "loss",
+      "flags": 65537,
+      "trade": -10879798430185965,
+      "cons": -16508220913292905
+     },
+     {
+      "index": 5,
+      "verdict": "win",
+      "flags": 98305,
+      "trade": 530948344,
+      "cons": 530948344
+     },
+     {
+      "index": 6,
+      "verdict": "loss",
+      "flags": 65537,
+      "trade": -162,
+      "cons": -202
+     }
+    ],
+    "drawdown": 10000000000000162,
+    "parked": false,
+    "fired": false
+   },
+   "reckless": {
+    "cards": [
+     {
+      "index": 0,
+      "verdict": "loss",
+      "flags": 591937,
+      "trade": -15802448560479137,
+      "cons": -15843065692210955
+     },
+     {
+      "index": 1,
+      "verdict": "loss",
+      "flags": 589921,
+      "trade": -12616443238623952,
+      "cons": -13396974586051814
+     },
+     {
+      "index": 2,
+      "verdict": "loss",
+      "flags": 589921,
+      "trade": -8749100886262660,
+      "cons": -9115533218397567
+     },
+     {
+      "index": 3,
+      "verdict": "loss",
+      "flags": 589921,
+      "trade": -12253061855131980,
+      "cons": -12861324741417183
+     }
+    ],
+    "drawdown": 38749100886262660,
+    "parked": true,
+    "fired": true
+   },
+   "lazy": {
+    "cards": [
+     {
+      "index": 0,
+      "verdict": "win",
+      "flags": 98305,
+      "trade": 858,
+      "cons": 858
+     }
+    ],
+    "drawdown": 0,
+    "parked": false,
+    "fired": false
+   },
+   "open": {
+    "cards": [],
+    "drawdown": 0,
+    "parked": false,
+    "fired": false
+   }
+  },
+  "outside": {
+   "book": {
+    "cards": [
+     {
+      "index": 0,
+      "verdict": "win",
+      "flags": 75781,
+      "trade": 141799883082616,
+      "cons": 141799686873487
+     },
+     {
+      "index": 1,
+      "verdict": "win",
+      "flags": 77829,
+      "trade": 318104193784401,
+      "cons": 318104188713339
+     },
+     {
+      "index": 2,
+      "verdict": "loss",
+      "flags": 73729,
+      "trade": -8619861889639,
+      "cons": -8619870556129
+     }
+    ]
+   }
+  }
+ },
+ "events": {
+  "raceClosed": [
+   {
+    "owner": "book",
+    "verdict": "win",
+    "flags": 75781,
+    "trade": 141799883082616,
+    "cons": 141799686873487,
+    "delta": 0,
+    "block": 69049280,
+    "tx": "0x1ffd02543690b79a859ca4ae2127e039869b6727f172bcd04a2d20758bed5e12"
+   },
+   {
+    "owner": "scenario",
+    "verdict": "no call",
+    "flags": 67585,
+    "trade": 453380785769,
+    "cons": -14640409295189,
+    "delta": -14640409295189,
+    "block": 69049854,
+    "tx": "0x595be8db543fa189a84580eec4309e4ca91cde62f275b32b120e7c03e07f5afe"
+   },
+   {
+    "owner": "reckless",
+    "verdict": "loss",
+    "flags": 591937,
+    "trade": -15802448560479137,
+    "cons": -15843065692210955,
+    "delta": -15843065692210955,
+    "block": 69049956,
+    "tx": "0x6900c4987f6212140a210140d23c6a19daa67789c6ca3002d89faba363f639d1"
+   },
+   {
+    "owner": "lazy",
+    "verdict": "win",
+    "flags": 98305,
+    "trade": 858,
+    "cons": 858,
+    "delta": 0,
+    "block": 69050115,
+    "tx": "0x9d8ed83765e5d5b877b2c4075d1fa1b92d2c270bc6917877be29d5e67db3a051"
+   },
+   {
+    "owner": "book",
+    "verdict": "win",
+    "flags": 77829,
+    "trade": 318104193784401,
+    "cons": 318104188713339,
+    "delta": 318104188713339,
+    "block": 69050769,
+    "tx": "0xc8d6b38b69987415a63effd692a083c7ba570cc8a230f881255805bb6ae212f5"
+   },
+   {
+    "owner": "scenario",
+    "verdict": "loss",
+    "flags": 98305,
+    "trade": -11083431203434316,
+    "cons": -16503411243095655,
+    "delta": -16503411243095655,
+    "block": 69050869,
+    "tx": "0x73e221dedaeec6aebafbdef6a578f318f36e43a88bea09e9be77e4a137889987"
+   },
+   {
+    "owner": "scenario",
+    "verdict": "loss",
+    "flags": 98305,
+    "trade": -80190789899,
+    "cons": -80190789942,
+    "delta": -80190789942,
+    "block": 69051721,
+    "tx": "0x2d2fadaac1d4517b6ded9c43674d530e11bf75e8734907630e3fb0e9a483091d"
+   },
+   {
+    "owner": "book",
+    "verdict": "loss",
+    "flags": 73729,
+    "trade": -8619861889639,
+    "cons": -8619870556129,
+    "delta": -8619870556129,
+    "block": 69051992,
+    "tx": "0x5ef23beec65359e213922eb6aa2a5a993f7714dd9055814109d5fa72737d129c"
+   },
+   {
+    "owner": "scenario",
+    "verdict": "win",
+    "flags": 65537,
+    "trade": 32490879702386961,
+    "cons": 32490879702385178,
+    "delta": 32490879702385178,
+    "block": 69052389,
+    "tx": "0xa16df7a8f2728ef9ed37cbdd4067ffbe00ec2eaaa353b057c4a76209aa6f836b"
+   },
+   {
+    "owner": "reckless",
+    "verdict": "loss",
+    "flags": 589921,
+    "trade": -12616443238623952,
+    "cons": -13396974586051814,
+    "delta": -13396974586051814,
+    "block": 69052729,
+    "tx": "0x531b1330657e94b2b6f0c52bbc464d397b6551dd1194016db2c97e2b28353058"
+   },
+   {
+    "owner": "scenario",
+    "verdict": "loss",
+    "flags": 65537,
+    "trade": -10879798430185965,
+    "cons": -16508220913292905,
+    "delta": -16508220913292905,
+    "block": 69053105,
+    "tx": "0x9ecb5fe25c9b7735a1da01654d1ba3687cebff660e8d3035077c6e556464f2da"
+   },
+   {
+    "owner": "scenario",
+    "verdict": "win",
+    "flags": 98305,
+    "trade": 530948344,
+    "cons": 530948344,
+    "delta": 0,
+    "block": 69054011,
+    "tx": "0xa6d97d72f951133f3579dd245146ab1c895d41f4cca5143125423a1c096f66b4"
+   },
+   {
+    "owner": "scenario",
+    "verdict": "loss",
+    "flags": 65537,
+    "trade": -162,
+    "cons": -202,
+    "delta": -202,
+    "block": 69054715,
+    "tx": "0x2492c2e10551bcbb945d47d6d435f24047ad47f9e36ec2c24ffa08f68c9efc2a"
+   },
+   {
+    "owner": "reckless",
+    "verdict": "loss",
+    "flags": 589921,
+    "trade": -8749100886262660,
+    "cons": -9115533218397567,
+    "delta": -9115533218397567,
+    "block": 69054725,
+    "tx": "0x8a7399d032129580a5a8517c2d749f237e1b966236ee2f1ee2f9d697f4e6816a"
+   },
+   {
+    "owner": "fast",
+    "verdict": "loss",
+    "flags": 71685,
+    "trade": -5401422135157,
+    "cons": -6022311285113,
+    "delta": -6022311285113,
+    "block": 69056213,
+    "tx": "0xf729d7eb01e9f537a6bfcd768df31debe35c9f311a5117fee6c7eb2301891084"
+   },
+   {
+    "owner": "reckless",
+    "verdict": "loss",
+    "flags": 589921,
+    "trade": -12253061855131980,
+    "cons": -12861324741417183,
+    "delta": -12861324741417183,
+    "block": 69056573,
+    "tx": "0x585a25b5b4464f1dc2dfb3fba6c21aa56f66b9e665cac766ac0fe712937094b5"
+   }
+  ],
+  "raceOpened": [
+   {
+    "owner": "book",
+    "flags": 75777,
+    "end": 1795901702,
+    "block": 69048674,
+    "tx": "0x0ed69fdd3c1cf48c855abc6c16642288fe505491f6aa310dd81e6a26c1adc265"
+   },
+   {
+    "owner": "foresight",
+    "flags": 32769,
+    "end": 1795987694,
+    "block": 69048866,
+    "tx": "0x69defc985699b5b1be9b7a5c8a3bf7cf7ff35cc252acffdaa6225f409ed84a02"
+   },
+   {
+    "owner": "scenario",
+    "flags": 67585,
+    "end": 1795902245,
+    "block": 69049217,
+    "tx": "0x7f7eecc8260a001124b933d4079b173380e5d023e151d99f079ad7f2b21c00d3"
+   },
+   {
+    "owner": "reckless",
+    "flags": 67585,
+    "end": 1795902323,
+    "block": 69049295,
+    "tx": "0x7bf92a2ee45a04470391b70d8058e7153dcdeb3f5541c1d070154e9f7d99afb5"
+   },
+   {
+    "owner": "lazy",
+    "flags": 98305,
+    "end": 1795902460,
+    "block": 69049432,
+    "tx": "0xc1bf3f303c35013d87b4ffd6d79c138c01537f08ee18ec91f8b55544df7fc920"
+   },
+   {
+    "owner": "book",
+    "flags": 73729,
+    "end": 1795903191,
+    "block": 69050163,
+    "tx": "0x38cd991e9a4a3908982eb28cbb4184de255a3efce37e93b03a19e82c79299864"
+   },
+   {
+    "owner": "scenario",
+    "flags": 98305,
+    "end": 1795903291,
+    "block": 69050263,
+    "tx": "0xa25a234b19f08786a2bb15658b8ddd12cb5eea2db91acbfea36025f4f2b4b814"
+   },
+   {
+    "owner": "scenario",
+    "flags": 98305,
+    "end": 1795904143,
+    "block": 69051115,
+    "tx": "0x705822b4de6087818ee31fb9ed18f350532eca979576b37017067cca241806e5"
+   },
+   {
+    "owner": "book",
+    "flags": 73729,
+    "end": 1795904411,
+    "block": 69051383,
+    "tx": "0xfb3e0e5fb277862b33374b336155f950ac106c05532f7d5e54cef4d2daa090b2"
+   },
+   {
+    "owner": "scenario",
+    "flags": 65537,
+    "end": 1795904813,
+    "block": 69051785,
+    "tx": "0x0f61e70355274c9e6da9be046e117a182f867181fecf73766e64ba7f96cdb6c3"
+   },
+   {
+    "owner": "reckless",
+    "flags": 65537,
+    "end": 1795905143,
+    "block": 69052115,
+    "tx": "0xcd5b609e928165eb5044b60e05d0d345c5c8413dbe89c087cc076f6a34d7ad2d"
+   },
+   {
+    "owner": "scenario",
+    "flags": 65537,
+    "end": 1795905524,
+    "block": 69052496,
+    "tx": "0xc2553d10b7479b9a94624e80cf5bee50e37610e21785747412f89aae9d3c40c4"
+   },
+   {
+    "owner": "scenario",
+    "flags": 98305,
+    "end": 1795906433,
+    "block": 69053405,
+    "tx": "0x726074e40bb67d4a2583ce33098a16a3fe8f4effabc9a6bb6e26b5890c5a871d"
+   },
+   {
+    "owner": "scenario",
+    "flags": 65537,
+    "end": 1795907138,
+    "block": 69054110,
+    "tx": "0x35d3dc454dba8a6244aad579d9ba4717d8d93efe91d9d37fa22c9fbf0dd04c4e"
+   },
+   {
+    "owner": "reckless",
+    "flags": 65537,
+    "end": 1795907148,
+    "block": 69054120,
+    "tx": "0x56c01e642350561456828ea78197c402b4616c671b6702cb641ad194db2bf611"
+   },
+   {
+    "owner": "fast",
+    "flags": 67585,
+    "end": 1795908636,
+    "block": 69055608,
+    "tx": "0x21fdd9e3c41cde758e835d1a3b2b94ae08f77e17c89c89e7d8e0846ec23dac79"
+   },
+   {
+    "owner": "reckless",
+    "flags": 65537,
+    "end": 1795908998,
+    "block": 69055970,
+    "tx": "0x3e16677f50ab6acc2ae06a34440a354a9c453b9171211ba1e08b0550bafc0c67"
+   }
+  ],
+  "vaults": {
+   "fast": {
+    "Committed": [
+     {
+      "block": 69055574,
+      "tx": "0xe64f5dd4e7d7837b2fd65c390ac26a8614793add65067d02959ac2dbc7c55ea6",
+      "args": {
+       "id": "6f8db83745286837d24a737321016be1ae38743b85c379ca1e18723f9149b99c",
+       "commitBlock": 69055574,
+       "lowerOffset": -200,
+       "upperOffset": 200,
+       "full": false
+      }
+     }
+    ],
+    "CuratorFired": [],
+    "Deposited": [
+     {
+      "block": 69048330,
+      "tx": "0x63ea27f348216b410cbede6627216f29fff139645719fea9f8d0acdefde36d22",
+      "args": {
+       "owner": "0x380e4d91725dE9E684993388C06456B4263fef43",
+       "shares": 180000000000000000,
+       "amount0": 1790940826582294,
+       "amount1": 1790940826582294
+      }
+     }
+    ],
+    "Executed": [
+     {
+      "block": 69055608,
+      "tx": "0x21fdd9e3c41cde758e835d1a3b2b94ae08f77e17c89c89e7d8e0846ec23dac79",
+      "args": {
+       "id": "6f8db83745286837d24a737321016be1ae38743b85c379ca1e18723f9149b99c",
+       "nStar": 69055604,
+       "out": "AttributeDict({'tickLower': -340, 'tickUpper': 60, 'liquidity': 63034415767424424, 'sideLower': -130, 'sideUpper': 70, 'sideLiquidity': 273303410178540884})"
+      }
+     }
+    ],
+    "Lapsed": [],
+    "PayAccrued": [],
+    "PayClawedBack": [],
+    "Redrawn": [],
+    "Withdrawn": []
+   },
+   "foresight": {
+    "Committed": [
+     {
+      "block": 69048622,
+      "tx": "0xb1884cd702f812d6b6fb5a71371325cfe9675e7a686d40b0938947af0998e8f9",
+      "args": {
+       "id": "027106305a5f5205b95fccb69efe035448c270df08adb4d2b39a3bb79e500e0c",
+       "commitBlock": 69048622,
+       "lowerOffset": -2280,
+       "upperOffset": 120,
+       "full": false
+      }
+     }
+    ],
+    "CuratorFired": [],
+    "Deposited": [
+     {
+      "block": 69048343,
+      "tx": "0xaf456e86e1d8c19e8e9afda04278a058ba9365a71d04b16154f77e217a19cb4b",
+      "args": {
+       "owner": "0x380e4d91725dE9E684993388C06456B4263fef43",
+       "shares": 180000000000000000,
+       "amount0": 10481875435125350,
+       "amount1": 10481875435125350
+      }
+     }
+    ],
+    "Executed": [],
+    "Lapsed": [
+     {
+      "block": 69048866,
+      "tx": "0x69defc985699b5b1be9b7a5c8a3bf7cf7ff35cc252acffdaa6225f409ed84a02",
+      "args": {
+       "id": "027106305a5f5205b95fccb69efe035448c270df08adb4d2b39a3bb79e500e0c"
+      }
+     }
+    ],
+    "PayAccrued": [],
+    "PayClawedBack": [],
+    "Redrawn": [],
+    "Withdrawn": []
+   },
+   "slow": {
+    "Committed": [],
+    "CuratorFired": [],
+    "Deposited": [
+     {
+      "block": 69048356,
+      "tx": "0xa3de02bd319707395bc1d39eb6c7fdb9d31c98bdc4dcd0510548a254bdd38138",
+      "args": {
+       "owner": "0x380e4d91725dE9E684993388C06456B4263fef43",
+       "shares": 180000000000000000,
+       "amount0": 20353363577820231,
+       "amount1": 20353363577820231
+      }
+     }
+    ],
+    "Executed": [],
+    "Lapsed": [],
+    "PayAccrued": [],
+    "PayClawedBack": [],
+    "Redrawn": [],
+    "Withdrawn": []
+   },
+   "scenario": {
+    "Committed": [
+     {
+      "block": 69049191,
+      "tx": "0x1ff4eea5d4a92027b0cc7b50899a50efe12f57fa18b794ab2fdba0eb5c2415ba",
+      "args": {
+       "id": "b22ca05fe6fa9444fc4b9984ac43e1bc4881d6e3c85c84a5277ff59b4a22ee67",
+       "commitBlock": 69049191,
+       "lowerOffset": -1140,
+       "upperOffset": 1260,
+       "full": false
+      }
+     },
+     {
+      "block": 69049956,
+      "tx": "0xe85bf691bf75cef8c765aaa2ebbb97169adfe789ebb13adff585890cfb7b89fb",
+      "args": {
+       "id": "8a448d901b81cf9ead4ba58ab904d3b6ff0726db9c9844117f2925c99d2347d5",
+       "commitBlock": 69049956,
+       "lowerOffset": -240,
+       "upperOffset": 240,
+       "full": false
+      }
+     },
+     {
+      "block": 69050878,
+      "tx": "0x56506f9caea66f6fff4e9da36d3253dfb42ad7e2927612ddca127e01d5a8eb09",
+      "args": {
+       "id": "16b74efb035a74f36c816b54d63fea821e39082233a2a8e5025c35a971995bf7",
+       "commitBlock": 69050878,
+       "lowerOffset": -1200,
+       "upperOffset": 1200,
+       "full": false
+      }
+     },
+     {
+      "block": 69051728,
+      "tx": "0x6d5636c5bc8e82cc89e48773dc4b17b299000a30b985c1bdc0790cfe62e59521",
+      "args": {
+       "id": "d54ee2a2a88b8e05921150c90b3b2c346028daf5d0a531f5ce4dde2738af59b6",
+       "commitBlock": 69051728,
+       "lowerOffset": -240,
+       "upperOffset": 240,
+       "full": false
+      }
+     },
+     {
+      "block": 69052454,
+      "tx": "0x4773bef72e6e5928cd7f75ddc113c1213792db6539da819416d4192896ccd6f7",
+      "args": {
+       "id": "8196ff3526412880390212ea010404bd724357b09d399a2a23c7b317341c4c7a",
+       "commitBlock": 69052454,
+       "lowerOffset": -1200,
+       "upperOffset": 1200,
+       "full": false
+      }
+     },
+     {
+      "block": 69053170,
+      "tx": "0x2d05493a636022fa296558f2b6d43d79f4267e221288e5765927125456427538",
+      "args": {
+       "id": "8fa2d2abee5cfa8096716374110276f715010f0d6a5fe70209843581b3515e81",
+       "commitBlock": 69053170,
+       "lowerOffset": -1140,
+       "upperOffset": 1260,
+       "full": false
+      }
+     },
+     {
+      "block": 69054022,
+      "tx": "0xec407799b96d7183a3ee0d991773ec7c1c7badc28804ae44d795cdf5beadbd2a",
+      "args": {
+       "id": "f434f0a016eb57358b0214c0ce6e9a964b305f9aa7dc0a6edd056bd30a28e255",
+       "commitBlock": 69054022,
+       "lowerOffset": -1140,
+       "upperOffset": 1260,
+       "full": false
+      }
+     }
+    ],
+    "CuratorFired": [],
+    "Deposited": [
+     {
+      "block": 69048370,
+      "tx": "0xa5e1ab8960257f18df89b260c9249445c6d9d3abad87e09f50c45dfed7c80634",
+      "args": {
+       "owner": "0x380e4d91725dE9E684993388C06456B4263fef43",
+       "shares": 180000000000000000,
+       "amount0": 10481875435125350,
+       "amount1": 10481875435125350
+      }
+     }
+    ],
+    "Executed": [
+     {
+      "block": 69049217,
+      "tx": "0x7f7eecc8260a001124b933d4079b173380e5d023e151d99f079ad7f2b21c00d3",
+      "args": {
+       "id": "b22ca05fe6fa9444fc4b9984ac43e1bc4881d6e3c85c84a5277ff59b4a22ee67",
+       "nStar": 69049210,
+       "out": "AttributeDict({'tickLower': -1140, 'tickUpper': 1260, 'liquidity': 190795763759844302, 'sideLower': -1200, 'sideUpper': 0, 'sideLiquidity': 18513090824469338})"
+      }
+     },
+     {
+      "block": 69051785,
+      "tx": "0x0f61e70355274c9e6da9be046e117a182f867181fecf73766e64ba7f96cdb6c3",
+      "args": {
+       "id": "d54ee2a2a88b8e05921150c90b3b2c346028daf5d0a531f5ce4dde2738af59b6",
+       "nStar": 69051781,
+       "out": "AttributeDict({'tickLower': -240, 'tickUpper': 240, 'liquidity': 988101451073774123, 'sideLower': 60, 'sideUpper': 300, 'sideLiquidity': 5520935088362})"
+      }
+     },
+     {
+      "block": 69052496,
+      "tx": "0xc2553d10b7479b9a94624e80cf5bee50e37610e21785747412f89aae9d3c40c4",
+      "args": {
+       "id": "8196ff3526412880390212ea010404bd724357b09d399a2a23c7b317341c4c7a",
+       "nStar": 69052489,
+       "out": "AttributeDict({'tickLower': -1200, 'tickUpper': 1200, 'liquidity': 211926415849722411, 'sideLower': 60, 'sideUpper': 1260, 'sideLiquidity': 1130600756281})"
+      }
+     },
+     {
+      "block": 69054110,
+      "tx": "0x35d3dc454dba8a6244aad579d9ba4717d8d93efe91d9d37fa22c9fbf0dd04c4e",
+      "args": {
+       "id": "b9587c5d576e1c4d74a978e999a68c6f6b5e8e5db1e86c80fb853df981fe2caa",
+       "nStar": 69054106,
+       "out": "AttributeDict({'tickLower': -1140, 'tickUpper': 1260, 'liquidity': 203090933366204636, 'sideLower': -1200, 'sideUpper': 0, 'sideLiquidity': 19705104507594624})"
+      }
+     }
+    ],
+    "Lapsed": [
+     {
+      "block": 69050263,
+      "tx": "0xa25a234b19f08786a2bb15658b8ddd12cb5eea2db91acbfea36025f4f2b4b814",
+      "args": {
+       "id": "8a448d901b81cf9ead4ba58ab904d3b6ff0726db9c9844117f2925c99d2347d5"
+      }
+     },
+     {
+      "block": 69051115,
+      "tx": "0x705822b4de6087818ee31fb9ed18f350532eca979576b37017067cca241806e5",
+      "args": {
+       "id": "16b74efb035a74f36c816b54d63fea821e39082233a2a8e5025c35a971995bf7"
+      }
+     },
+     {
+      "block": 69053405,
+      "tx": "0x726074e40bb67d4a2583ce33098a16a3fe8f4effabc9a6bb6e26b5890c5a871d",
+      "args": {
+       "id": "8fa2d2abee5cfa8096716374110276f715010f0d6a5fe70209843581b3515e81"
+      }
+     }
+    ],
+    "PayAccrued": [
+     {
+      "block": 69052390,
+      "tx": "0x0c3f649268472da909d808e346e94976c97371128fb1e075902489d618e067ff",
+      "args": {
+       "fraction": 3194549571840876,
+       "shares": 640957484826897
+      }
+     }
+    ],
+    "PayClawedBack": [
+     {
+      "block": 69053106,
+      "tx": "0x8d17cdc6a29911d301fe88cdd1eaef21dd2dd9c0d6f0d6c55f31d96b7fc4e1fe",
+      "args": {
+       "fraction": 3194549571840876,
+       "shares": 640957484826897
+      }
+     }
+    ],
+    "Redrawn": [
+     {
+      "block": 69054072,
+      "tx": "0xc1b955a5d2f2d9fd36b2f5ed645f841cbba58d3c6ef409b2bf557b105effe4ee",
+      "args": {
+       "id": "f434f0a016eb57358b0214c0ce6e9a964b305f9aa7dc0a6edd056bd30a28e255",
+       "next": "b9587c5d576e1c4d74a978e999a68c6f6b5e8e5db1e86c80fb853df981fe2caa"
+      }
+     }
+    ],
+    "Withdrawn": []
+   },
+   "reckless": {
+    "Committed": [
+     {
+      "block": 69049193,
+      "tx": "0x9e0f74be10431555b846dce916297a5bae0e2771c8b0895de7901f0eb3013a68",
+      "args": {
+       "id": "1c93955f05a27e43701d5d15b3bfaf19b050f32f92944aa9cd1ed27fcb79449f",
+       "commitBlock": 69049193,
+       "lowerOffset": -60,
+       "upperOffset": 60,
+       "full": false
+      }
+     },
+     {
+      "block": 69052085,
+      "tx": "0x15082b6fb04090b5f7fbf52c534c4e2d9c7515106c96b79ec4e08372918ce10a",
+      "args": {
+       "id": "736bec78608e247c3fa568828d630bd8ea6e07fbf5653e3e620e61821cc738f5",
+       "commitBlock": 69052085,
+       "lowerOffset": -60,
+       "upperOffset": 60,
+       "full": false
+      }
+     },
+     {
+      "block": 69053961,
+      "tx": "0xb3b2c587a0c34dde83cb6d51729482d2f41dfab993504f55859c07eaf2c3b061",
+      "args": {
+       "id": "91853ff90d2fc8230d6b0e1da4f472d7917d593dd276452f980b4bed779f5830",
+       "commitBlock": 69053961,
+       "lowerOffset": -60,
+       "upperOffset": 60,
+       "full": false
+      }
+     },
+     {
+      "block": 69055950,
+      "tx": "0xe0488d231c33f229965dc5492c56b8d93057219a9e81d3c13e15c18ff4a213dc",
+      "args": {
+       "id": "b3c24746974b27c1c92a4732ca0d6b41cec323e692f4e54aa003872d270c64da",
+       "commitBlock": 69055950,
+       "lowerOffset": -60,
+       "upperOffset": 60,
+       "full": false
+      }
+     }
+    ],
+    "CuratorFired": [
+     {
+      "block": 69056588,
+      "tx": "0xf24780b4a676ef1170046f347766a30bb6b1d1c3f90c45630c6ff80001152967",
+      "args": {
+       "drawdown": 38749100886262660,
+       "idle0": 247805646618100,
+       "idle1": 23912353991625194
+      }
+     }
+    ],
+    "Deposited": [
+     {
+      "block": 69048383,
+      "tx": "0xf9939373151be30c6f8114ae184592fb9b0d894c5bddba964930cb37b67b0b9c",
+      "args": {
+       "owner": "0x380e4d91725dE9E684993388C06456B4263fef43",
+       "shares": 180000000000000000,
+       "amount0": 10481875435125350,
+       "amount1": 10481875435125350
+      }
+     }
+    ],
+    "Executed": [
+     {
+      "block": 69049295,
+      "tx": "0x7bf92a2ee45a04470391b70d8058e7153dcdeb3f5541c1d070154e9f7d99afb5",
+      "args": {
+       "id": "1c93955f05a27e43701d5d15b3bfaf19b050f32f92944aa9cd1ed27fcb79449f",
+       "nStar": 69049291,
+       "out": "AttributeDict({'tickLower': 60, 'tickUpper': 180, 'liquidity': 2415256095471986773, 'sideLower': 180, 'sideUpper': 240, 'sideLiquidity': 2949878000316684232})"
+      }
+     },
+     {
+      "block": 69052115,
+      "tx": "0xcd5b609e928165eb5044b60e05d0d345c5c8413dbe89c087cc076f6a34d7ad2d",
+      "args": {
+       "id": "736bec78608e247c3fa568828d630bd8ea6e07fbf5653e3e620e61821cc738f5",
+       "nStar": 69052104,
+       "out": "AttributeDict({'tickLower': 240, 'tickUpper': 360, 'liquidity': 48562148481018783, 'sideLower': 240, 'sideUpper': 300, 'sideLiquidity': 7682398485911002885})"
+      }
+     },
+     {
+      "block": 69054120,
+      "tx": "0x56c01e642350561456828ea78197c402b4616c671b6702cb641ad194db2bf611",
+      "args": {
+       "id": "91853ff90d2fc8230d6b0e1da4f472d7917d593dd276452f980b4bed779f5830",
+       "nStar": 69054113,
+       "out": "AttributeDict({'tickLower': 300, 'tickUpper': 420, 'liquidity': 3886356811179586736, 'sideLower': 0, 'sideUpper': 0, 'sideLiquidity': 0})"
+      }
+     },
+     {
+      "block": 69055970,
+      "tx": "0x3e16677f50ab6acc2ae06a34440a354a9c453b9171211ba1e08b0550bafc0c67",
+      "args": {
+       "id": "b3c24746974b27c1c92a4732ca0d6b41cec323e692f4e54aa003872d270c64da",
+       "nStar": 69055963,
+       "out": "AttributeDict({'tickLower': 420, 'tickUpper': 540, 'liquidity': 3877067085398775270, 'sideLower': 0, 'sideUpper': 0, 'sideLiquidity': 0})"
+      }
+     }
+    ],
+    "Lapsed": [],
+    "PayAccrued": [],
+    "PayClawedBack": [],
+    "Redrawn": [],
+    "Withdrawn": [
+     {
+      "block": 69056603,
+      "tx": "0x3f64ed1d9293a52d699aab5873c314c85d7be70cb5021db216b78935b94df7da",
+      "args": {
+       "owner": "0x380e4d91725dE9E684993388C06456B4263fef43",
+       "shares": 180000000000000000,
+       "amount0": 223025081956290,
+       "amount1": 21521118592462674
+      }
+     }
+    ]
+   },
+   "lazy": {
+    "Committed": [
+     {
+      "block": 69049198,
+      "tx": "0x263eb6f89762d762ba452b653efbae6ab4d75f4bf629eda9751018a4d3da9e19",
+      "args": {
+       "id": "5f4879ea37746027975ea6e26bac3b6b9de73326bac08eaec936c9196ab01d04",
+       "commitBlock": 69049198,
+       "lowerOffset": -1200,
+       "upperOffset": 1200,
+       "full": false
+      }
+     }
+    ],
+    "CuratorFired": [],
+    "Deposited": [
+     {
+      "block": 69048397,
+      "tx": "0x06f5a07f67ce2bd74e314154c8ff5109e30717e37d893b78c42cd77af504fb48",
+      "args": {
+       "owner": "0x380e4d91725dE9E684993388C06456B4263fef43",
+       "shares": 180000000000000000,
+       "amount0": 10481875435125350,
+       "amount1": 10481875435125350
+      }
+     }
+    ],
+    "Executed": [],
+    "Lapsed": [
+     {
+      "block": 69049432,
+      "tx": "0xc1bf3f303c35013d87b4ffd6d79c138c01537f08ee18ec91f8b55544df7fc920",
+      "args": {
+       "id": "5f4879ea37746027975ea6e26bac3b6b9de73326bac08eaec936c9196ab01d04"
+      }
+     }
+    ],
+    "PayAccrued": [],
+    "PayClawedBack": [],
+    "Redrawn": [],
+    "Withdrawn": []
+   },
+   "open": {
+    "Committed": [],
+    "CuratorFired": [],
+    "Deposited": [],
+    "Executed": [],
+    "Lapsed": [],
+    "PayAccrued": [],
+    "PayClawedBack": [],
+    "Redrawn": [],
+    "Withdrawn": []
+   }
+  },
+  "to_block": 69056647
+ }
+}

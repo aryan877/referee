@@ -1,0 +1,40 @@
+{"step": "keeper approves router token0", "hash": "0x2580009fd6b18d32f8a3252b03df934e813bded3095bef65d245cdd0c90b85ee", "block": 69048282, "gas": 46249, "price": 501000, "l1Fee": 335310720704}
+{"step": "keeper approves router token1", "hash": "0xb8eb4704fce9d66076c59325b51bca9d1d4fe948eb703c07ecd580b061c188f4", "block": 69048284, "gas": 46249, "price": 501000, "l1Fee": 335310720704}
+{"step": "create scenario", "hash": "0x598f81a6902bffafaf283a5c34ffb907452ceb7f88844b3813521e52216777d0", "block": 69048288, "gas": 6972612, "price": 501000, "l1Fee": 42760561355052}
+{"step": "create reckless", "hash": "0x22a37e6be0164f4858d1f91683bbe117103acb6b1d6182cee8eb5b4ee63751f0", "block": 69048290, "gas": 6972612, "price": 501000, "l1Fee": 42760561355052}
+{"step": "create lazy", "hash": "0xb53d22456e5e4e1cf4c8ea748f00448b5fba4f84ae26a69984a5ef2e3a5d6565", "block": 69048293, "gas": 6972612, "price": 501000, "l1Fee": 42757756480873}
+{"step": "depositor approves fast token0", "hash": "0x533e899f0572e6f589448d431f2f9f035c5b55062b9b23d1c80e1e178dfd595a", "block": 69048298, "gas": 46249, "price": 501000, "l1Fee": 354654751544}
+{"step": "depositor approves fast token1", "hash": "0x4c97aac67a57ee1e1713e3f93e4bf071a3ef6c132acd0752be240eeba1a7430c", "block": 69048301, "gas": 46249, "price": 501000, "l1Fee": 354654751544}
+{"step": "depositor deposits into fast", "hash": "0x63ea27f348216b410cbede6627216f29fff139645719fea9f8d0acdefde36d22", "block": 69048330, "gas": 214808, "price": 501000, "l1Fee": 346786709714}
+{"step": "lp adds depth to fast", "hash": "0x2dd96d2e398a168d6142a22e4b8e0c42f104e635536821563b0a0437ea636a89", "block": 69048333, "gas": 130287, "price": 501000, "l1Fee": 551428668197}
+{"step": "depositor approves foresight token0", "hash": "0xeaa4b193efc2cdd7dfb2296836a40d9780f6bad128a04986c7468f2eb2ea89cd", "block": 69048338, "gas": 46249, "price": 501000, "l1Fee": 346786709714}
+{"step": "depositor approves foresight token1", "hash": "0x9862953abe64a6dc7b7beda20292b5956b0d5addd3b82b0ff8f84167efda113e", "block": 69048340, "gas": 46249, "price": 501000, "l1Fee": 346786709714}
+{"step": "depositor deposits into foresight", "hash": "0xaf456e86e1d8c19e8e9afda04278a058ba9365a71d04b16154f77e217a19cb4b", "block": 69048343, "gas": 214872, "price": 501000, "l1Fee": 342918390284}
+{"step": "lp adds depth to foresight", "hash": "0x2c7acb756bd6e552ee4e955fd009abced51272d418e0407903aebd28eb196472", "block": 69048346, "gas": 130223, "price": 501000, "l1Fee": 545277618657}
+{"step": "depositor approves slow token0", "hash": "0xea18625441700b771bb59d5f2a54bba7874e9be9bc7ba9022354b8f3db16cb38", "block": 69048351, "gas": 46249, "price": 501000, "l1Fee": 342918390284}
+{"step": "depositor approves slow token1", "hash": "0xbea2898425f3ca047f187d16b619f1f1394beb0c5cb5d7619587bd9406836a91", "block": 69048353, "gas": 46249, "price": 501000, "l1Fee": 342918390284}
+{"step": "depositor deposits into slow", "hash": "0xa3de02bd319707395bc1d39eb6c7fdb9d31c98bdc4dcd0510548a254bdd38138", "block": 69048356, "gas": 214872, "price": 501000, "l1Fee": 370930425344}
+{"step": "lp adds depth to slow", "hash": "0x4891d8cc588c7b2109d443d4f935b3bd108290ed8ee5ee9c73bec33dee0a97b9", "block": 69048360, "gas": 130223, "price": 501000, "l1Fee": 589819807714}
+{"step": "depositor approves scenario token0", "hash": "0x40b12f7dee64e51ff40a67c3b6857197c09aa88ba1f3fc931f8753cbce408e45", "block": 69048365, "gas": 46249, "price": 501000, "l1Fee": 370930425344}
+{"step": "depositor approves scenario token1", "hash": "0x2e6b220d35fa8b4d73b76419405793431021f3bb1c2b5dd7bf9af1b10c3365ef", "block": 69048367, "gas": 46249, "price": 501000, "l1Fee": 396755056034}
+{"step": "depositor deposits into scenario", "hash": "0xa5e1ab8960257f18df89b260c9249445c6d9d3abad87e09f50c45dfed7c80634", "block": 69048370, "gas": 214872, "price": 501000, "l1Fee": 396755056034}
+{"step": "lp adds depth to scenario", "hash": "0x19e0103b9473cc69319fc05cbfa07e0da90f76b188a8b8e1906ca708b747a145", "block": 69048373, "gas": 227115, "price": 501000, "l1Fee": 630883785396}
+{"step": "depositor approves reckless token0", "hash": "0x617ccf6e7301d14a4b91eb7e0268ff5ef4bbefd98b846439700f41c50a686417", "block": 69048378, "gas": 46249, "price": 501000, "l1Fee": 429164856404}
+{"step": "depositor approves reckless token1", "hash": "0x2c1f22d6ccec3913c935adc7f590166d2e14f17d445a29ef844eadf542d5b4f4", "block": 69048380, "gas": 46249, "price": 501000, "l1Fee": 429164856404}
+{"step": "depositor deposits into reckless", "hash": "0xf9939373151be30c6f8114ae184592fb9b0d894c5bddba964930cb37b67b0b9c", "block": 69048383, "gas": 214872, "price": 501000, "l1Fee": 429164856404}
+{"step": "lp adds depth to reckless", "hash": "0x332bc05e850e049921bdb41b3f8936cdd7c53d1aa8722f86c477099a93bfcfae", "block": 69048387, "gas": 227115, "price": 501000, "l1Fee": 682418900652}
+{"step": "depositor approves lazy token0", "hash": "0x6e093450fb00be2a14e8339e090962c2ca8f4146139f939a81226f92aa9084ce", "block": 69048392, "gas": 46249, "price": 501000, "l1Fee": 438901927874}
+{"step": "depositor approves lazy token1", "hash": "0xb6ae1129df0eca4900b11ffb170ab131f9d8d9e9cf5cb860ac0385251dee7dc4", "block": 69048394, "gas": 46249, "price": 501000, "l1Fee": 438901927874}
+{"step": "depositor deposits into lazy", "hash": "0x06f5a07f67ce2bd74e314154c8ff5109e30717e37d893b78c42cd77af504fb48", "block": 69048397, "gas": 214872, "price": 501000, "l1Fee": 438901927874}
+{"step": "lp adds depth to lazy", "hash": "0x7ebbeea61a907207aab950609579ad98b61b867dcf28b4ed32401c9b9c392db0", "block": 69048400, "gas": 227115, "price": 501000, "l1Fee": 697901905631}
+{"step": "deploy PositionLP (book operator)", "hash": "0x54a15557a251943efaa73e0b21551c8f82280eedc23b9b690a5eb8d215397e3d", "block": 69048402, "gas": 1119456, "price": 501000, "l1Fee": 13334911050638}
+{"step": "book approves operator token0", "hash": "0x80af4b8db111338985e6841bbc376d63553c224367108d87ae011638a633e7a5", "block": 69048404, "gas": 46249, "price": 501000, "l1Fee": 438901927874}
+{"step": "book approves operator token1", "hash": "0xbfe69e2678fbd047ef1c24deb39f46e0bad9c2cdc485062c31fa42f5ee5b34dd", "block": 69048405, "gas": 46249, "price": 501000, "l1Fee": 438901927874}
+{"step": "book approves operator on PositionManager", "hash": "0xbfc41b3d176a03d758e6adc1319fb6632baab616a371bfc0e1587536715648d9", "block": 69048406, "gas": 46590, "price": 501000, "l1Fee": 438901927874}
+{"step": "book mints its NFT", "hash": "0xb8f467cf984f5aba5213c6a8bc0f0cc43b7272fe118876876c57077bb27f07ca", "block": 69048408, "gas": 459234, "price": 501000, "l1Fee": 679544832497}
+{"step": "book enrols", "hash": "0xbad44d459323f716752c94b336413c2228d0e6bc168ad1884fccbe8c8547713b", "block": 69048410, "gas": 293847, "price": 501000, "l1Fee": 617130783844}
+{"step": "deploy DrawPusher (probe)", "hash": "0xf07147ca44ba5a98fc1b6e18ad7a6f54f08644b79bc8ecb184058ccda5a6832a", "block": 69053342, "gas": 363349, "price": 501000, "l1Fee": 6640373213897}
+{"step": "mint token0 to DrawPusher", "hash": "0x9a29faca9ab960f5cd3ddda959e397d194d6af8eec58f17364b946159da5cf11", "block": 69053344, "gas": 51030, "price": 501000, "l1Fee": 635524879008}
+{"step": "mint token1 to DrawPusher", "hash": "0x693a12320cd4aa17ed8181e0a4ed910f84ef57b42bb740ad35ca9802a979b509", "block": 69053346, "gas": 51030, "price": 501000, "l1Fee": 635524879008}
+{"step": "create open", "hash": "0xec1848f3c7bf972d228ab01f5dc97c8f79e9283bab3a1925443d38f4435d6fbc", "block": 69055533, "gas": 6972879, "price": 501000, "l1Fee": 56609860850429}
+{"step": "lp adds depth to open", "hash": "0x1e6098f3f835e361f4bca0da8e02f2c6701b6c3b7762bd5cfb09729b2bba8e06", "block": 69055536, "gas": 227139, "price": 501000, "l1Fee": 678356606513}

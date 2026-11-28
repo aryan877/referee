@@ -80,6 +80,7 @@ LIVE_LABELS = {
     "scenario": "Scripted rounds, 10-minute races",
     "reckless": "Reckless, 10-minute races",
     "lazy": "Lazy, 10-minute races (commits, never moves)",
+    "open": "Open to deposits, honest 10-minute races",
 }
 SCENARIO_SETTLE_BEFORE_END = 240
 SCENARIO_SEASON_MARGIN = 60
@@ -253,10 +254,10 @@ def cmd_fund(args) -> None:
     print("0x" + bytes(receipt["transactionHash"]).hex())
 
 
-def _launch(chain: Chain, curator: Key, addresses: dict, cfg: tuple, fees: Fees, ledger: Ledger) -> str:
+def _launch(chain: Chain, curator: Key, addresses: dict, cfg: tuple, fees: Fees, ledger: Ledger, seed: int = SEED) -> str:
     name, fee, spacing, horizon, mark, width, _ = cfg
     hook = addresses["hook"]
-    params = (hook, addresses["token0"], addresses["token1"], fee, spacing, horizon, mark, width, Q96, -20 * spacing, 20 * spacing, SEED)
+    params = (hook, addresses["token0"], addresses["token1"], fee, spacing, horizon, mark, width, Q96, -20 * spacing, 20 * spacing, seed)
     factory = chain.contract("VaultFactory", addresses["factory"])
     code = bytes.fromhex(artifact("ScoredVault")["bytecode"]["object"].removeprefix("0x"))
     predicted = chain.call(factory.functions.predict(curator.address, code, params), block="latest")
@@ -395,6 +396,41 @@ def cmd_bootstrap(args) -> None:
     (state / "config.json").write_text(json.dumps(config, indent=2))
     write_web_config(config, Path(args.web_config))
     print(json.dumps({"pools": [p["label"] for p in pools], "deploy_block": config["deploy_block"]}))
+
+
+def cmd_launch(args) -> None:
+    """One more vault after the bootstrap, curated like the rest, with no deposit of ours so others have room under
+    its cap, and independent full-range depth of `depth` times its supply."""
+    state = Path(args.state)
+    config = json.loads((state / "config.json").read_text())
+    if any(p["label"] == args.label for p in config["pools"]):
+        raise SystemExit(f"{args.label} is already in the config")
+    chain = Chain(args.rpc or config["rpc"])
+    keys = load_keys(args.wallets)
+    fees = Fees(chain)
+    ledger = Ledger(state / "bootstrap.jsonl")
+    addresses = config["addresses"]
+    cfg = (args.label, args.fee, args.spacing, args.horizon, args.mark, args.width, args.strategy)
+    addr = _launch(chain, keys["curator"], addresses, cfg, fees, ledger, seed=args.seed)
+    vault = chain.contract("ScoredVault", addr)
+    key = tuple(vault.functions.poolKey().call(block_identifier="pending"))
+    key = (key[0], key[1], int(key[2]), int(key[3]), key[4])
+    supply = int(vault.functions.totalSupply().call(block_identifier="pending"))
+    pid = pool_id(key)
+    lo, hi = _usable(args.spacing)
+    target = args.depth * supply
+    existing = _depth_liquidity(chain, addresses, pid, lo, hi)
+    if target > existing:
+        depth = chain.contract("DepthLP", addresses["depth"])
+        ledger.add(f"lp adds depth to {args.label}", send(chain, keys["lp"], depth.functions.modify(key, lo, hi, target - existing), GAS["modify"], fees))
+    entry = asdict(PoolConfig(args.label, addr, pid.hex(), key, args.fee, args.spacing, args.horizon, args.mark, args.width, args.strategy))
+    entry["pool_id"] = "0x" + pid.hex()
+    entry["display"] = args.display
+    entry["slot0"] = "0x" + Web3.keccak(pid + (6).to_bytes(32, "big")).hex()
+    config["pools"].append(entry)
+    (state / "config.json").write_text(json.dumps(config, indent=2))
+    write_web_config(config, Path(args.web_config))
+    print(json.dumps({k: entry[k] for k in ("label", "vault", "pool_id", "slot0", "fee", "spacing", "horizon", "mark_window", "max_width", "strategy", "display")}, indent=2))
 
 
 def _depth_liquidity(chain: Chain, addresses: dict, pid: bytes, lo: int, hi: int) -> int:
@@ -1139,7 +1175,7 @@ def cmd_evidence(args) -> None:
     chain = Chain(args.rpc or config["rpc"])
     events = event_index(chain, config)
     txlist = [json.loads(line) for line in (state / "txlist.jsonl").read_text().splitlines() if line.strip()]
-    rows = outcome_rows(config, events, txlist)
+    rows = outcome_rows(config, events, txlist, _drawn_block(state))
     out = {"chain_id": config.get("chain_id"), "deploy_block": config["deploy_block"], "outcomes": [{"outcome": o, "vault": v, "steps": s} for o, v, s in rows], "summary": live_summary(chain, config, events), "events": events}
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(out, indent=1, default=str) + "\n")
@@ -1232,7 +1268,7 @@ F_LAPSE_FLAG = 32768
 F_UNPAID_FLAG = 8192
 
 
-def outcome_rows(config: dict, events: dict, txlist: list[dict]) -> list[tuple[str, str, list[tuple[str, str]]]]:
+def outcome_rows(config: dict, events: dict, txlist: list[dict], drawn: int = 0) -> list[tuple[str, str, list[tuple[str, str]]]]:
     """(outcome, vault, [(what, tx hash)]) for each outcome the run produced, earliest first."""
     rows = []
     closed = events["raceClosed"]
@@ -1263,14 +1299,18 @@ def outcome_rows(config: dict, events: dict, txlist: list[dict]) -> list[tuple[s
             rows.append(("Loss with claw-back", label, steps + [(f"PayClawedBack, {claw['args']['fraction'] / 1e16:.4f}% of the vault", claw["tx"])]))
         for nc in closes(label, "no call", lapse=False)[:1]:
             rows.append(("No call", label, [("race closed, no call", nc["tx"])]))
-        for lapsed in ev["Lapsed"][:1]:
+        lazy = any(p["strategy"] == "lazy-abandon" and vaults[p["label"]]["Lapsed"] for p in config["pools"])
+        strategy = next(p["strategy"] for p in config["pools"] if p["label"] == label)
+        for lapsed in ev["Lapsed"][:1] if not lazy or strategy == "lazy-abandon" else []:
             card = [c for c in closes(label, lapse=True) if c["block"] >= lapsed["block"]][:1]
-            rows.append(("Lapse", label, [("vault.lapse(), Lapsed", lapsed["tx"])] + [(f"lapse race closed, {c['verdict']}", c["tx"]) for c in card]))
+            rows.append(("Lapse", label, [("vault.lapse(), Lapsed", lapsed["tx"])] + [("lapse race closed, flagged LAPSE so no gain counts", c["tx"]) for c in card]))
         for redrawn in ev["Redrawn"][:1]:
-            push = [r for r in txlist if r["intent"].startswith(f"probe:{label}:push") and r["status"] == 1]
+            push = [r for r in txlist if r["intent"].startswith(f"probe:{label}:try:") and r["status"] == 1 and r["block"] == drawn]
             moved = [e for e in ev["Executed"] if e["block"] > redrawn["block"]][:1]
-            steps = [("second wallet's push in the drawn block", push[0]["hash"])] if push else []
+            steps = [(f"the LP wallet's DrawPusher swaps in the drawn block {drawn}", push[0]["hash"])] if push else []
             steps.append(("vault.redraw(), Redrawn", redrawn["tx"]))
+            back = [r for r in txlist if r["intent"].startswith(f"probe:{label}:release") and r["status"] == 1 and r["block"] >= redrawn["block"]][:1]
+            steps += [("the LP wallet swaps the price back", r["hash"]) for r in back]
             steps += [("the re-drawn commit moves, Executed", m["tx"]) for m in moved]
             rows.append(("Window refused, re-drawn, then moved", label, steps))
         for fired in ev["CuratorFired"][:1]:
@@ -1287,6 +1327,12 @@ def outcome_rows(config: dict, events: dict, txlist: list[dict]) -> list[tuple[s
     return rows
 
 
+def _drawn_block(state: Path) -> int:
+    path = state / "probe.json"
+    probe = json.loads(path.read_text()) if path.exists() else {}
+    return int(probe.get("n_star") or 0) if probe.get("state") == "done" else 0
+
+
 def cmd_table(args) -> None:
     state = Path(args.state)
     config = json.loads((state / "config.json").read_text())
@@ -1295,7 +1341,7 @@ def cmd_table(args) -> None:
     explorer = config.get("explorer", "").rstrip("/")
     print("| Outcome | Vault | Transactions |")
     print("|---|---|---|")
-    for outcome, label, steps in outcome_rows(config, data["events"], txlist):
+    for outcome, label, steps in outcome_rows(config, data["events"], txlist, _drawn_block(state)):
         links = "<br>".join(f"{what}: [`{tx[:10]}…`]({explorer}/tx/{tx})" for what, tx in steps)
         print(f"| {outcome} | `{label}` | {links} |")
 
@@ -1321,6 +1367,22 @@ def main() -> None:
     common(pu, rpc=False)
     pu.add_argument("--rpc", default="")
     pu.set_defaults(func=cmd_pusher)
+
+    la = sub.add_parser("launch")
+    common(la, rpc=False)
+    la.add_argument("--rpc", default="")
+    la.add_argument("--label", required=True)
+    la.add_argument("--display", required=True)
+    la.add_argument("--fee", type=int, required=True)
+    la.add_argument("--spacing", type=int, default=60)
+    la.add_argument("--horizon", type=int, default=TEN_MINUTES)
+    la.add_argument("--mark", type=int, default=150)
+    la.add_argument("--width", type=int, default=2400)
+    la.add_argument("--strategy", default="honest")
+    la.add_argument("--seed", type=int, required=True)
+    la.add_argument("--depth", type=int, default=DEPTH_MULTIPLE)
+    la.add_argument("--web-config", default=str(ROOT / "web" / "config.json"))
+    la.set_defaults(func=cmd_launch)
 
     f = sub.add_parser("fund")
     common(f)

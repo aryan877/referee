@@ -96,6 +96,19 @@
       "max_width": 2400,
       "strategy": "lazy-abandon",
       "display": "Lazy, 10-minute races (commits, never moves)"
+    },
+    {
+      "label": "open",
+      "vault": "0x61DDde205c5fA43D9f55125EBe0bC3E9b19B10B2",
+      "pool_id": "0xaef553188856711f9479e96503f5d203ffb20beecbf1425994f722eb11cda585",
+      "slot0": "0x6e3bb9c1838bc82f975595ec7f9fb9664a1dafbcf78321f7543ebf6b825b97a7",
+      "fee": 3300,
+      "spacing": 60,
+      "horizon": 600,
+      "mark_window": 150,
+      "max_width": 2400,
+      "strategy": "honest",
+      "display": "Open to deposits, honest 10-minute races"
     }
   ],
   "outside": [

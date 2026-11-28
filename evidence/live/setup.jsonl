@@ -1,0 +1,13 @@
+{"step": "deploy RDA", "hash": "0xf9fec8f95b21323232fb54d980bf4d21c3a313568bf32a67841f96cdbef5adec", "block": 69047460, "gas": 699737, "price": 501000, "l1Fee": 10132650841480}
+{"step": "deploy RDB", "hash": "0x268b607035c6ba4a4f8fb87c04961241241f9e9345bd29712edc9f383ff7f8a4", "block": 69047492, "gas": 699737, "price": 501000, "l1Fee": 10597654395693}
+{"step": "mint token0 to deployer", "hash": "0xf13d4ca605811ccc55852bdb894eb50da18b20f45bbff95c3a2d9341664b0ba2", "block": 69047494, "gas": 68142, "price": 501000, "l1Fee": 464222121614}
+{"step": "mint token1 to deployer", "hash": "0x09c22c2cedc5bae2e59979548a015f3bb3968c66596f59923d75c019d4d582d3", "block": 69047496, "gas": 68142, "price": 501000, "l1Fee": 464222121614}
+{"step": "mint token0 to curator", "hash": "0x1b1ecdb94a8669bc60cb13163148602a73fc6aceaf033b51cc61839eb526d77e", "block": 69047498, "gas": 51042, "price": 501000, "l1Fee": 464222121614}
+{"step": "mint token1 to curator", "hash": "0xd5bdba9d4ac3ff04340664b3d7174350b13493d2d99f0d85be7bc4c2014b614f", "block": 69047500, "gas": 51042, "price": 501000, "l1Fee": 464222121614}
+{"step": "mint token0 to lp", "hash": "0x71ac6bdc4548d452ce1d0038a5b096743008112bb0a6f7e04eaf19d348f752dc", "block": 69047502, "gas": 51042, "price": 501000, "l1Fee": 491003034164}
+{"step": "mint token1 to lp", "hash": "0x40b60ae31a23405d5aa69bd368916c8047ff549de898dc118cab2910306c45a5", "block": 69047505, "gas": 51042, "price": 501000, "l1Fee": 491003034164}
+{"step": "mint token0 to keeper", "hash": "0xedcd9d1d1e585cb5cbf616935757652201150a44751c42cbb376ace8a1ccb6be", "block": 69047507, "gas": 51042, "price": 501000, "l1Fee": 491003034164}
+{"step": "mint token1 to keeper", "hash": "0xad7df7f81ac910747cd71dd4b12be6460b22028a8c65b4d721d8f4d7086ca9d9", "block": 69047509, "gas": 51042, "price": 501000, "l1Fee": 491003034164}
+{"step": "fund curator", "hash": "0x4a71f0af6716389578f4cc8972ad32ac631fc0357c4c1a303765222397b2e39a", "block": 69047510, "gas": 21000, "price": 501000, "l1Fee": 491003034164}
+{"step": "fund lp", "hash": "0xe57c3f77fb6484bbb5fe43da6711a31204168a14d9914fe4e8605edc88d75b1b", "block": 69047512, "gas": 21000, "price": 501000, "l1Fee": 491003034164}
+{"step": "fund keeper", "hash": "0x69efedf9d9680533689ac05187659c9acf0fd095320dcdfed15904aa275c9e57", "block": 69047513, "gas": 21000, "price": 501000, "l1Fee": 491003034164}

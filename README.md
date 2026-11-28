@@ -87,6 +87,7 @@ window to fake a loss costs the pusher over $1M per 1% of a $1M vault against an
     (`633da53`).
   - Capacity: deposits stop at ten times the seed plus a hundred shares per pay share kept (`233ef91`).
   - A reckless curator's firing, end to end (`44e326a`).
+  - Live on Unichain Sepolia: the deploy, real-time bots and every outcome on chain ([`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md)).
 
 ## Partner integrations and credits
 
@@ -290,9 +291,39 @@ scripts/e2e.sh --seeds 0 --days 14    # headless, about 12 minutes: a win paid, 
 evidence/run.sh                       # rebuilds evidence/RESULTS.md
 ```
 
-### Deployment
+### Live on Unichain Sepolia
 
-Nothing is deployed to a public testnet. [`docs/DEPLOY.md`](docs/DEPLOY.md) has the deploy steps and what a keeper must allow for.
+Referee runs on Unichain Sepolia (chain 1301) in real time, against Uniswap's own PoolManager and PositionManager there,
+with every contract source-verified on Blockscout. [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md) has every address, the
+vaults and wallets, the costs and the notes; [`docs/DEPLOY.md`](docs/DEPLOY.md) has the steps and what a keeper must
+allow for. The flow is a bot replaying the real ETH/USDC tape at four times real speed, the tokens are free-mint demo
+tokens, and no block is warped. `web/config.json` points the read-only page at this deployment:
+`python3 -m http.server --directory web` and open the page.
+
+Web app: `cd app && npm install && npm run build && npm run preview`, then http://127.0.0.1:4174. It reads the same
+deployment and can mint test tokens, deposit into the `open` vault, withdraw and fire.
+
+| | |
+|---|---|
+| RefereeHook | [`0xD8734eD79f838b897E4190eb2D5435D6Cc5E90E0`](https://unichain-sepolia.blockscout.com/address/0xD8734eD79f838b897E4190eb2D5435D6Cc5E90E0) |
+| VaultFactory | [`0xDbd2480A6bf3de839c39AE44743F6F7670409b0e`](https://unichain-sepolia.blockscout.com/address/0xDbd2480A6bf3de839c39AE44743F6F7670409b0e) |
+| RefereeLens | [`0x1c056459Eb8AA347445bcf2219a557B3Be91A8d1`](https://unichain-sepolia.blockscout.com/address/0x1c056459Eb8AA347445bcf2219a557B3Be91A8d1) |
+| VaultPlanner | [`0xAB44Ff662Ff85370FbD5363Ab8ccD24513605884`](https://unichain-sepolia.blockscout.com/address/0xAB44Ff662Ff85370FbD5363Ab8ccD24513605884) |
+| PositionAdapter | [`0xd54704274083e32b461C5caC426F806aD54FDbD6`](https://unichain-sepolia.blockscout.com/address/0xd54704274083e32b461C5caC426F806aD54FDbD6) |
+| PoolManager, PositionManager (Uniswap) | [`0x00B036B5…62AC`](https://unichain-sepolia.blockscout.com/address/0x00B036B58a818B1BC34d502D3fE730Db729e62AC), [`0xf969Aee6…Fd664`](https://unichain-sepolia.blockscout.com/address/0xf969Aee60879C54bAAed9F3eD26147Db216Fd664) |
+| Hook deploy block | 69,047,673 |
+
+Every outcome below happened on chain in real time ([`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md#outcomes-on-chain) explains the scripted and the probed ones):
+
+| Outcome | Vault | Transactions |
+|---|---|---|
+| Paid win | `scenario` | race closed, a win: [`0xa16df7a8…`](https://unichain-sepolia.blockscout.com/tx/0xa16df7a8f2728ef9ed37cbdd4067ffbe00ec2eaaa353b057c4a76209aa6f836b)<br>PayAccrued, 0.3195% of the vault: [`0x0c3f6492…`](https://unichain-sepolia.blockscout.com/tx/0x0c3f649268472da909d808e346e94976c97371128fb1e075902489d618e067ff) |
+| Loss with claw-back | `scenario` | race closed, a loss: [`0x9ecb5fe2…`](https://unichain-sepolia.blockscout.com/tx/0x9ecb5fe25c9b7735a1da01654d1ba3687cebff660e8d3035077c6e556464f2da)<br>PayClawedBack, 0.3195% of the vault: [`0x8d17cdc6…`](https://unichain-sepolia.blockscout.com/tx/0x8d17cdc6a29911d301fe88cdd1eaef21dd2dd9c0d6f0d6c55f31d96b7fc4e1fe) |
+| No call | `scenario` | race closed, no call: [`0x595be8db…`](https://unichain-sepolia.blockscout.com/tx/0x595be8db543fa189a84580eec4309e4ca91cde62f275b32b120e7c03e07f5afe) |
+| Window refused, re-drawn, then moved | `scenario` | the LP wallet's DrawPusher swaps in the drawn block 69054035: [`0xbabec5a3…`](https://unichain-sepolia.blockscout.com/tx/0xbabec5a3bcda22ea0e0b6f1365e1a6c8bdcb87c4e2140a859ac35c22836fa94f)<br>vault.redraw(), Redrawn: [`0xc1b955a5…`](https://unichain-sepolia.blockscout.com/tx/0xc1b955a5d2f2d9fd36b2f5ed645f841cbba58d3c6ef409b2bf557b105effe4ee)<br>the LP wallet swaps the price back: [`0xa7039a50…`](https://unichain-sepolia.blockscout.com/tx/0xa7039a50052bd437fe6aa200ae5dfffaf15e411aa22f24ea89edf7e2a06360e9)<br>the re-drawn commit moves, Executed: [`0x35d3dc45…`](https://unichain-sepolia.blockscout.com/tx/0x35d3dc454dba8a6244aad579d9ba4717d8d93efe91d9d37fa22c9fbf0dd04c4e) |
+| Reckless curator fired, depositor exits | `reckless` | loss 1, race closed: [`0x6900c498…`](https://unichain-sepolia.blockscout.com/tx/0x6900c4987f6212140a210140d23c6a19daa67789c6ca3002d89faba363f639d1)<br>loss 2, race closed: [`0x531b1330…`](https://unichain-sepolia.blockscout.com/tx/0x531b1330657e94b2b6f0c52bbc464d397b6551dd1194016db2c97e2b28353058)<br>loss 3, race closed: [`0x8a7399d0…`](https://unichain-sepolia.blockscout.com/tx/0x8a7399d032129580a5a8517c2d749f237e1b966236ee2f1ee2f9d697f4e6816a)<br>loss 4, race closed: [`0x585a25b5…`](https://unichain-sepolia.blockscout.com/tx/0x585a25b5b4464f1dc2dfb3fba6c21aa56f66b9e665cac766ac0fe712937094b5)<br>anyone's fire(), CuratorFired: [`0xf24780b4…`](https://unichain-sepolia.blockscout.com/tx/0xf24780b4a676ef1170046f347766a30bb6b1d1c3f90c45630c6ff80001152967)<br>the depositor exits, Withdrawn: [`0x3f64ed1d…`](https://unichain-sepolia.blockscout.com/tx/0x3f64ed1d9293a52d699aab5873c314c85d7be70cb5021db216b78935b94df7da) |
+| Lapse | `lazy` | vault.lapse(), Lapsed: [`0xc1bf3f30…`](https://unichain-sepolia.blockscout.com/tx/0xc1bf3f303c35013d87b4ffd6d79c138c01537f08ee18ec91f8b55544df7fc920)<br>lapse race closed, flagged LAPSE so no gain counts: [`0x9d8ed837…`](https://unichain-sepolia.blockscout.com/tx/0x9d8ed83765e5d5b877b2c4075d1fa1b92d2c270bc6917877be29d5e67db3a051) |
+| Outside LP NFT scored, unpaid | `book` | race closed, win, F_UNPAID: [`0x1ffd0254…`](https://unichain-sepolia.blockscout.com/tx/0x1ffd02543690b79a859ca4ae2127e039869b6727f172bcd04a2d20758bed5e12)<br>race closed, win, F_UNPAID: [`0xc8d6b38b…`](https://unichain-sepolia.blockscout.com/tx/0xc8d6b38b69987415a63effd692a083c7ba570cc8a230f881255805bb6ae212f5)<br>race closed, loss, F_UNPAID: [`0x5ef23bee…`](https://unichain-sepolia.blockscout.com/tx/0x5ef23beec65359e213922eb6aa2a5a993f7714dd9055814109d5fa72737d129c) |
 
 ## Evidence
 
@@ -307,6 +338,7 @@ Numbers come from [`docs/TESTING.md`](docs/TESTING.md) and [`evidence/`](evidenc
 | Symbolic | 6 of 6 Halmos proofs pass on the deployed libraries; the proofs are bounded, at 8-bit to 128-bit widths | `test/symbolic/run.sh` |
 | Mutants | 342 of 342 planted mutants killed. The 256 rows in files changed since the last complete run (5bf0fa6) ran again on f6d8f25; the 4 that survived there were killed on 5a207d4 by new tests. The other 86 rows keep their 5bf0fa6 result ([`docs/MUTANTS.md`](docs/MUTANTS.md) gives each row's commit) | `python3 -I test/mutants/run.py` |
 | End to end | On the final code, seed 0 for 14 days passed from a fresh clone in 691 seconds: a win paid, a loss clawed back, a no call, a lapse, a window refused, re-drawn and then moved, an outside NFT owner scored, unpaid, and a reckless curator that lost three races fired, parked by a public caller's `fire()` at block 2147, and its depositor exited. On 67a3e99, before firing, 7 of 7 passed for seeds 0 to 5 and seed 0 again with the same digest ([`evidence/e2e/RESULTS.md`](evidence/e2e/RESULTS.md)) | `scripts/e2e.sh --seeds 0 --days 14` |
+| Live testnet | Unichain Sepolia, real time, source-verified on Blockscout: a win paid, a loss clawed back, a no call, a lapse, a window refused, re-drawn and then moved, an outside NFT owner scored, unpaid, and a reckless curator that lost four races fired by a public `fire()`, its depositor exited ([`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md)) | `python -m referee_bots.live run` |
 
 ## Trust and assumptions
 
