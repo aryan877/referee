@@ -107,7 +107,7 @@ class Foresight:
         self.margin_spacings = margin_spacings
 
     def decide(self, market: Market, last_commit_ts: int) -> Move | None:
-        span = market.horizon + self.lead
+        span = self.clock.tape_span(market.horizon + self.lead)
         low, high = self.clock.tape.extremes(self.clock.tape_ts(market.chain_ts), span)
         margin = self.margin_spacings * market.spacing
         centre = _floor(market.tick, market.spacing)

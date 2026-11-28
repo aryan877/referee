@@ -23,7 +23,19 @@ class FlowPool:
 
 
 class FlowBot:
-    def __init__(self, chain: Chain, sender: Sender, manager, router, pools: list[FlowPool], clock: TapeClock, log: Log):
+    def __init__(
+        self,
+        chain: Chain,
+        sender: Sender,
+        manager,
+        router,
+        pools: list[FlowPool],
+        clock: TapeClock,
+        log: Log,
+        collapse: bool = False,
+    ):
+        self.collapse = collapse
+        self.paused: set[str] = set()
         self.chain = chain
         self.sender = sender
         self.manager = manager
@@ -59,6 +71,9 @@ class FlowBot:
             i += 1
         if legs:
             self._refresh_prices()
+        if self.collapse and len(legs) > 1:
+            self.index += len(legs) - 1
+            legs = legs[-1:]
         for leg in legs:
             self._send_leg(view, leg)
             self.index += 1
@@ -70,7 +85,7 @@ class FlowBot:
         self.sender.counts["flowleg"] = self.index + 1
         for pool in self.pools:
             target = leg.sqrt_price
-            if target == pool.price:
+            if target == pool.price or pool.label in self.paused:
                 continue
             zero_for_one = target < pool.price
             params = (zero_for_one, AMOUNT_SPECIFIED, target)

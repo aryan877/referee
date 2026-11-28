@@ -11,7 +11,7 @@ Log = Callable[..., None]
 
 
 class Poker:
-    def __init__(self, clients: dict[str, VaultClient], sender: Sender, address: str, log: Log, sync_every: int = 40):
+    def __init__(self, clients: dict[str, VaultClient], sender: Sender, address: str, log: Log, sync_every: int | None = 40):
         self.clients = clients
         self.sender = sender
         self.address = address
@@ -44,7 +44,7 @@ class Poker:
         if race.open:
             self._send(label, f"{label}:settle:{race.start}", client.settle_fn(), "settle", view, client)
             self._send(label, f"{label}:accrue:{race.start}", client.accrue_fn(), "accrue", view, client)
-        elif view.block % self.sync_every == 0:
+        elif self.sync_every and view.block % self.sync_every == 0:
             self._send(label, f"{label}:sync:{view.block}", client.sync_fn(), "sync", view, client)
 
     def _send(self, label: str, intent: str, fn, kind: str, view: View, client: VaultClient) -> None:

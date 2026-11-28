@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -48,6 +50,7 @@ ARTIFACTS = [
     "PositionManager",
     "PositionAdapter",
     "PositionLP",
+    "DrawPusher",
 ]
 
 GAS = {
@@ -136,17 +139,33 @@ def decode_exception(exc: Exception, errors: Errors) -> NamedRevert:
 @dataclass
 class Key:
     role: str
-    private_key: str
+    private_key: str = field(repr=False)
     address: str = field(init=False)
 
     def __post_init__(self):
         self.address = Account.from_key(self.private_key).address
 
 
+class PatientProvider(Web3.HTTPProvider):
+    """Waits and retries when a public RPC answers a request with its rate limit."""
+
+    LIMITED = (-32005, -32029, 429)
+
+    def make_request(self, method, params):
+        for attempt in range(6):
+            response = super().make_request(method, params)
+            error = response.get("error") if isinstance(response, dict) else None
+            if not error or error.get("code") not in self.LIMITED and "rate limit" not in str(error.get("message", "")).lower():
+                return response
+            print(f"rate limited on {method}, waiting {0.5 * 2**attempt}s", file=sys.stderr, flush=True)
+            time.sleep(0.5 * 2**attempt)
+        return response
+
+
 class Chain:
     def __init__(self, url: str, errors: Errors | None = None):
         self.url = url
-        self.w3 = Web3(Web3.HTTPProvider(url, request_kwargs={"timeout": 30}))
+        self.w3 = Web3(PatientProvider(url, request_kwargs={"timeout": 30}))
         self.errors = errors or Errors()
         self.contracts: dict[tuple[str, str], Any] = {}
 

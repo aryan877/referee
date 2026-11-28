@@ -47,13 +47,15 @@ SEED_LIQUIDITY=20000000000000000 $FORGE script script/Deploy.s.sol \
   --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
   --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 > "$DEMO/deploy.log" 2>&1
 
+mkdir -p "$DEMO/web"
+cp "$ROOT/web/index.html" "$DEMO/web/index.html"
 PYTHONPATH="$ROOT/bots" "$PY" -m referee_bots bootstrap \
-  --rpc "http://127.0.0.1:$PORT" --deploy-log "$DEMO/deploy.log" --warp "$WARP"
+  --rpc "http://127.0.0.1:$PORT" --deploy-log "$DEMO/deploy.log" --warp "$WARP" --web-config "$DEMO/web/config.json"
 
 PYTHONPATH="$ROOT/bots" \
   run_bg bots "$PY" -m referee_bots run --state "$STATE" --days "$DAYS" --pace "$PACE"
 
-nohup python3 -m http.server "$WEB_PORT" --bind 127.0.0.1 --directory "$ROOT/web" > "$DEMO/web.log" 2>&1 &
+nohup python3 -m http.server "$WEB_PORT" --bind 127.0.0.1 --directory "$DEMO/web" > "$DEMO/web.log" 2>&1 &
 echo "$!" >> "$DEMO/pids"
 
 echo "Referee demo running."

@@ -65,7 +65,11 @@ class Keeper:
         sender: Sender,
         log: Log,
         commit_slot: CommitSlot | None = None,
+        hold: Callable[[str], bool] | None = None,
+        max_cards: int | None = None,
     ):
+        self.hold = hold
+        self.max_cards = max_cards
         self.label = label
         self.client = client
         self.strategy = strategy
@@ -125,6 +129,8 @@ class Keeper:
         return False
 
     def _maybe_commit(self, view: View, commitment) -> None:
+        if self.max_cards is not None and self.client.card_count() >= self.max_cards:
+            return
         market = self._market(view)
         move = self.strategy.decide(market, self._last_commit_time(commitment))
         if move is None:
@@ -161,6 +167,8 @@ class Keeper:
                 self._redraw(view, commitment, window)
                 return
         if not window.open:
+            return
+        if self.hold is not None and self.hold(self.label):
             return
         plan = self.client.plan()
         if not plan.ok:

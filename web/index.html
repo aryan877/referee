@@ -48,6 +48,8 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 20px; }
   .vault { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
   .vault h2 { font-size: 17px; font-weight: 600; margin: 0; }
+  .vault h2 a, .vault .sub a { color: inherit; text-decoration: none; }
+  .vault h2 a:hover, .vault .sub a:hover { text-decoration: underline; }
   .vault .sub { font-size: 13px; color: var(--muted); margin: 2px 0 12px; }
   .stats { display: flex; gap: 22px; font-size: 13px; margin: 10px 0 12px; }
   .stats div small { display: block; color: var(--muted); font-size: 12px; }
@@ -387,7 +389,7 @@ function renderOutside(x) {
     ? [...x.cards].slice(-6).reverse().map((c) => cardLine(c, 0, 0)).join("")
     : `<div class="empty">No races have closed yet.</div>`;
   return `<section class="vault outside"><h2>${x.o.display} <span class="pill unpaid">Scored, unpaid</span></h2>
-    <div class="sub">Owner ${x.o.owner}, in the pool of "${x.o.pool_display}"</div>
+    <div class="sub">Owner ${explorerLink(x.o.owner, x.o.owner)}, in the pool of "${x.o.pool_display}"</div>
     <p class="why">An outside position, not a vault: each move of its NFTs is scored against the positions it left, exactly as a vault's moves are, and nothing is ever paid or clawed back on it. An owner that also holds the other liquidity could wash this record, so it is evidence only where the other liquidity and the flow are independent of it.</p>
     <div class="stats">
       <div>${x.count}<small>races</small></div>
@@ -411,9 +413,17 @@ async function blockTimes(blocks) {
 }
 
 function statusText(now, block) {
-  const speed = cfg.warp;
-  return `Block ${block}. Chain time is warped: one block moves up to ${speed} seconds of tape, so a 1-day race finishes in minutes.`;
+  if (!cfg.warp) return `Block ${block} on ${cfg.network || "a public chain"}, in real time: nothing is warped.`;
+  return `Block ${block}. Chain time is warped: one block moves up to ${cfg.warp} seconds of tape, so a 1-day race finishes in minutes.`;
 }
+
+function clockText(remaining, length) {
+  if (remaining <= 0) return "Race over, waiting to close";
+  if (length < 3600) return `${Math.ceil(remaining / 60)} of ${Math.round(length / 60)} minutes left on the race clock`;
+  return `${(remaining / 3600).toFixed(1)}h of ${length / 3600 | 0}h left on the race clock`;
+}
+
+const explorerLink = (address, text) => (cfg.explorer ? `<a href="${cfg.explorer}/address/${address}" target="_blank" rel="noopener">${text}</a>` : text);
 
 function renderRace(v, now) {
   const { race, p, seat, spotTick } = v;
@@ -428,7 +438,7 @@ function renderRace(v, now) {
   }
   const remaining = race.end - now;
   const progress = Math.min(1, Math.max(0, (now - race.start) / Math.max(1, race.end - race.start)));
-  const label = remaining > 0 ? `${(remaining / 3600).toFixed(1)}h of ${(race.end - race.start) / 3600 | 0}h left on the race clock` : "Race over, waiting to close";
+  const label = clockText(remaining, race.end - race.start);
   const lapseRace = race.flags & FLAGS.LAPSE;
   const fees = (v.realFees[0] * 1.0001 ** spotTick + v.realFees[1]) / 1e18;
   const twinFees = (v.twinCredit[0] * 1.0001 ** spotTick + v.twinCredit[1]) / 1e18;
@@ -482,7 +492,7 @@ function renderVault(v, now) {
   const blocked = v.cards.filter((c) => c.verdict === 1 && (c.flags & GAIN_BLOCK)).length;
   const losses = v.cards.filter((c) => c.verdict === 2).length;
   const noCalls = v.cards.filter((c) => c.verdict === 3).length;
-  return `<section class="vault"><h2>${p.display}</h2>
+  return `<section class="vault"><h2>${explorerLink(p.vault, p.display)}</h2>
     <div class="sub">${horizonText}, ${(p.fee / 10000).toFixed(2)}% fee</div>
     <div class="stats">
       <div>${v.count}<small>races</small></div>
@@ -520,12 +530,13 @@ async function refresh() {
 async function start() {
   try {
     cfg = await (await fetch("config.json")).json();
+    if (!cfg.warp) document.getElementById("simBadge").textContent = `${cfg.network || "Public chain"}, real time. A bot replays real ETH/USDC price moves`;
   } catch (e) {
     document.getElementById("status").textContent = "No demo is running. Start it with scripts/demo.sh, then reload.";
     return;
   }
   await refresh();
-  setInterval(refresh, 3000);
+  setInterval(refresh, cfg.warp ? 3000 : 10000);
 }
 start();
 </script>

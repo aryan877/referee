@@ -139,10 +139,38 @@ Adding `--broadcast --account <keystore> --sender <address>` (a funded deployer)
 launch pre-writes the hook's 32-entry ring and race slots once, so the deployer needs enough ETH for three launches plus
 the contracts.
 
+The Unichain Sepolia deployment in [`DEPLOYMENTS.md`](DEPLOYMENTS.md) ran these steps. The wallets file is a JSON array
+of four `{address, private_key}` objects, in the order deployer, curator, LP, keeper; it stays outside the repo, the
+deployer signs from a Foundry keystore, and the bots read keys from the file at run time.
+
+```sh
+cd bots && export PYTHONPATH=.
+# two free-mint demo tokens, minted to the four wallets, and gas for the curator, LP and keeper
+.venv/bin/python -m referee_bots.live setup --rpc https://sepolia.unichain.org --wallets <wallets.json> \
+  --fund-curator <wei> --fund-lp <wei> --fund-keeper <wei>
+cd ..
+# without --broadcast this only simulates against the chain
+RPC=https://sepolia.unichain.org WALLETS=<wallets.json> ACCOUNT=<deployer keystore> PASSWORD_FILE=<file> \
+  TOKEN0=<token> TOKEN1=<token> scripts/deploy-live.sh --broadcast --slow > .demo/live/deploy.log
+# three more 10-minute vaults, deposits to each vault's cap, depth 10x each vault, the outside LP's NFT, web/config.json
+bots/.venv/bin/python -m referee_bots.live bootstrap --rpc https://sepolia.unichain.org --wallets <wallets.json> \
+  --deploy-log .demo/live/deploy.log --router 0x9140a78c1A137c7fF1c151EC8231272aF78a99A4
+# the keeper, flow, poker, book and re-draw probe in real time; stops itself at --floor wei left in the four wallets
+bots/.venv/bin/python -m referee_bots.live run --wallets <wallets.json> --floor <wei> --speed 4 \
+  --rpc https://unichain-sepolia-rpc.publicnode.com
+touch .demo/live/stop     # or kill <pid>: either stops it cleanly after the transactions in flight land
+```
+
+`run` replays the tape at `--speed` times real time and never warps the chain. The re-draw probe sends its push from the
+LP wallet and reads flashblock pending blocks from `--probe-rpc` (default `https://sepolia.unichain.org`), whose parent
+hash decides the draw before the block is sealed.
+
 ## The read-only page
 
 `web/index.html` reads `web/config.json`: the RPC, the deployed addresses, the pools and `deploy_block`, the block the
 hook was deployed in. The page reads pay logs from `deploy_block` to the latest block in pages of at most 5,000 blocks,
 halves the page down to 50 blocks when an RPC refuses a range, and then reads only new blocks on each refresh. The
 local demo and `scripts/e2e.sh` write `deploy_block` themselves; for a public deployment set it to the hook's
-deployment block, since a config without it reads from block 0.
+deployment block, since a config without it reads from block 0. The committed `web/config.json` is the Unichain Sepolia
+deployment's; `scripts/demo.sh` writes its local config to `.demo/web/config.json` and serves a copy of the page from
+there.

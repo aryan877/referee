@@ -82,15 +82,19 @@ class Tape:
 
 
 class TapeClock:
-    def __init__(self, tape: Tape, chain_anchor: int):
+    def __init__(self, tape: Tape, chain_anchor: int, speed: float = 1):
         self.tape = tape
         self.chain_anchor = chain_anchor
+        self.speed = speed
 
     def tape_ts(self, chain_ts: int) -> int:
-        return self.tape.start_ts + (chain_ts - self.chain_anchor)
+        return self.tape.start_ts + int((chain_ts - self.chain_anchor) * self.speed)
 
     def chain_ts(self, tape_ts: int) -> int:
-        return self.chain_anchor + (tape_ts - self.tape.start_ts)
+        return self.chain_anchor + math.ceil((tape_ts - self.tape.start_ts) / self.speed)
+
+    def tape_span(self, chain_seconds: int) -> int:
+        return int(chain_seconds * self.speed)
 
     def finished(self, chain_ts: int) -> bool:
         return self.tape_ts(chain_ts) > self.tape.end_ts

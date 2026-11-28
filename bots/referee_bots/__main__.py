@@ -54,7 +54,7 @@ def main() -> None:
     boot.add_argument("--rpc", default="http://127.0.0.1:8545")
     boot.add_argument("--deploy-log", required=True)
     boot.add_argument("--config", default=str(DEMO_DIR / "config.json"))
-    boot.add_argument("--web-config", default=str(ROOT / "web" / "config.json"))
+    boot.add_argument("--web-config", default=str(DEMO_DIR / "web" / "config.json"))
     boot.add_argument("--tape", default=str(DEFAULT_TAPE))
     boot.add_argument("--warp", type=int, default=300)
     boot.set_defaults(func=cmd_bootstrap)

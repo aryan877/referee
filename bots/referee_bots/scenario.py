@@ -45,8 +45,8 @@ def round_of(cards_closed: int) -> Round | None:
     return ROUNDS[cards_closed] if cards_closed < len(ROUNDS) else None
 
 
-def swing_tick(round_: Round, elapsed: int, horizon: int) -> int:
-    slot = (horizon - SETTLE_BEFORE_END) // (SWINGS + 1)
+def swing_tick(round_: Round, elapsed: int, horizon: int, settle_before_end: int = SETTLE_BEFORE_END) -> int:
+    slot = (horizon - settle_before_end) // (SWINGS + 1)
     index = elapsed // slot
     if index >= SWINGS:
         return 0
@@ -64,13 +64,14 @@ class ScenarioStrategy:
     name = "scenario"
     executes = True
 
-    def __init__(self, client: VaultClient):
+    def __init__(self, client: VaultClient, season_margin: int = SEASON_MARGIN):
         self.client = client
+        self.season_margin = season_margin
 
     def decide(self, market: Market, last_commit_ts: int) -> Move | None:
         round_ = round_of(self.client.card_count())
         held = self.client.held_since()
-        if round_ is None or (held != NEVER_RACED and market.chain_ts < held + market.horizon + SEASON_MARGIN):
+        if round_ is None or (held != NEVER_RACED and market.chain_ts < held + market.horizon + self.season_margin):
             return None
         return Move(round_.lower, round_.upper)
 
@@ -80,8 +81,8 @@ RECKLESS_RISE = 420
 RECKLESS_HOLD_AFTER = 3600
 
 
-def reckless_rest(cards_closed: int) -> int:
-    return RECKLESS_RISE * (cards_closed + 1)
+def reckless_rest(cards_closed: int, rise: int = RECKLESS_RISE) -> int:
+    return rise * (cards_closed + 1)
 
 
 class RecklessStrategy:
@@ -105,27 +106,42 @@ class RecklessFlow:
     RECKLESS_DROP ticks below the rest and stays there to the close: the narrow range turns all its token1 into token0 at
     the top of the fall and the twin lower down, so every race is a loss."""
 
-    def __init__(self, sender: Sender, router, client: VaultClient, pool: FlowPool, log: Log):
+    def __init__(
+        self,
+        sender: Sender,
+        router,
+        client: VaultClient,
+        pool: FlowPool,
+        log: Log,
+        rise: int = RECKLESS_RISE,
+        drop: int = RECKLESS_DROP,
+        hold_after: int = RECKLESS_HOLD_AFTER,
+        heartbeat: int = HEARTBEAT_SECONDS,
+    ):
         self.sender = sender
         self.router = router
         self.client = client
         self.pool = pool
         self.log = log
+        self.rise = rise
+        self.drop = drop
+        self.hold_after = hold_after
+        self.heartbeat = heartbeat
         self.beat_key = f"recklessbeat:{pool.label}"
 
     def step(self, view: View) -> None:
         self.client.refresh(view.block)
         race = self.client.race()
         current, _ = self.client.slot0()
-        rest = reckless_rest(self.client.card_count())
+        rest = reckless_rest(self.client.card_count(), self.rise)
         if race.open:
-            if view.next_ts < race.start + RECKLESS_HOLD_AFTER:
+            if view.next_ts < race.start + self.hold_after:
                 return
-            target = sqrt_of(rest - RECKLESS_DROP)
+            target = sqrt_of(rest - self.drop)
         else:
             if view.ts < self.sender.counts.get(self.beat_key, 0):
                 return
-            self.sender.counts[self.beat_key] = view.ts + HEARTBEAT_SECONDS
+            self.sender.counts[self.beat_key] = view.ts + self.heartbeat
             at_rest = sqrt_of(rest) + 1
             target = at_rest + 1 if current == at_rest else at_rest
         if target != current:
@@ -169,12 +185,23 @@ class OwnTick:
 
 
 class ScenarioFlow:
-    def __init__(self, sender: Sender, router, client: VaultClient, pool: FlowPool, log: Log):
+    def __init__(
+        self,
+        sender: Sender,
+        router,
+        client: VaultClient,
+        pool: FlowPool,
+        log: Log,
+        settle_before_end: int = SETTLE_BEFORE_END,
+        heartbeat: int = HEARTBEAT_SECONDS,
+    ):
         self.sender = sender
         self.router = router
         self.client = client
         self.pool = pool
         self.log = log
+        self.settle_before_end = settle_before_end
+        self.heartbeat = heartbeat
         self.beat_key = f"scnbeat:{pool.label}"
 
     def step(self, view: View) -> None:
@@ -183,12 +210,13 @@ class ScenarioFlow:
         current, _ = self.client.slot0()
         if race.open:
             round_ = round_of(self.client.card_count())
-            tick = 0 if round_ is None else swing_tick(round_, view.next_ts - race.start, self.client.cfg.horizon)
+            elapsed = view.next_ts - race.start
+            tick = 0 if round_ is None else swing_tick(round_, elapsed, self.client.cfg.horizon, self.settle_before_end)
             target = sqrt_of(tick) if tick != 0 else REST_SQRT
         else:
             if view.ts < self.sender.counts.get(self.beat_key, 0):
                 return
-            self.sender.counts[self.beat_key] = view.ts + HEARTBEAT_SECONDS
+            self.sender.counts[self.beat_key] = view.ts + self.heartbeat
             target = REST_SQRT + 1 if current == REST_SQRT else REST_SQRT
         if target != current:
             self._swap(view, target, current)
