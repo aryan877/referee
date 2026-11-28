@@ -6,6 +6,8 @@ function TwinDiagram() {
   return (
     <div className="mx-auto max-w-[900px]">
       <svg viewBox="0 0 900 210" className="h-auto w-full" role="img" aria-label="The twin: the range the curator left, held with no money and credited on the same swaps as the real position">
+        <line x1="455" x2="455" y1="22" y2="170" className="stroke-fg-2" strokeWidth="1.5" strokeDasharray="3 3" />
+        <rect x="140" y="104" width="360" height="40" rx="8" className="fill-surface" />
         <rect x="140" y="104" width="360" height="40" rx="8" className="fill-twin" opacity="0.28" />
         <rect x="140" y="104" width="360" height="40" rx="8" fill="none" className="stroke-twin" strokeDasharray="6 4" strokeWidth="1.5" />
         <text x="160" y="129" className="fill-fg text-[15px]">Twin: the range it left, holds no money</text>
@@ -17,7 +19,6 @@ function TwinDiagram() {
         {ticks.map((t) => (
           <line key={t} x1={t} x2={t} y1="166" y2="174" className="stroke-line-strong" />
         ))}
-        <line x1="455" x2="455" y1="22" y2="170" className="stroke-fg" strokeWidth="1.5" strokeDasharray="3 3" />
         <text x="461" y="32" className="fill-fg-2 text-[13px]">pool price now</text>
         <text x="60" y="196" className="fill-fg-3 text-[13px]">lower price</text>
         <text x="840" y="196" textAnchor="end" className="fill-fg-3 text-[13px]">higher price</text>

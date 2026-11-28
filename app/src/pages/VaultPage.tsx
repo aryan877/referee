@@ -148,7 +148,7 @@ export function VaultPage({ address }: { address: string }) {
             </ul>
           </Panel>
         </div>
-        <div className="space-y-6">
+        <div className="order-first space-y-6 lg:order-none">
           <FirePanel v={v} />
           <DepositPanel v={v} />
         </div>

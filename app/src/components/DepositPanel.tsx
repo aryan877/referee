@@ -193,7 +193,7 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(cleanInput(e.target.value))}
-                className="num mt-1 w-full bg-transparent text-[30px] font-light text-fg outline-none placeholder:text-fg-3"
+                className="num mt-1 w-full bg-transparent text-[30px] font-light text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none"
                 aria-label={`Amount of ${inputSide === 0 ? sym0 : sym1} to deposit`}
               />
               <div className="mt-1 flex items-center justify-between gap-3 text-[13px] text-fg-2">

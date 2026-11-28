@@ -119,7 +119,7 @@ export function Timeline({ v, events, block, now, loading }: { v: VaultSummary; 
       ) : (
         <ol className="divide-y divide-line" data-testid="timeline">
           {list.map((p) => (
-            <li key={p.name} data-testid={p.testId} data-state={p.state} className="grid gap-x-5 gap-y-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[150px_1fr_auto]">
+            <li key={p.name} data-testid={p.testId} data-state={p.state} className="grid gap-x-5 gap-y-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[180px_1fr_auto]">
               <div className="flex items-center gap-3">
                 <span className={cx("h-5 w-[3px] rounded-full", p.state === "done" ? "bg-accent" : p.state === "active" ? "bg-warn" : "bg-raised")} aria-hidden="true" />
                 <span className={cx("text-[15px] font-medium", p.state === "next" ? "text-fg-3" : "text-fg")}>{p.name}</span>

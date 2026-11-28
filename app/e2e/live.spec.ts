@@ -36,6 +36,7 @@ test("each live vault page shows its race, scorecards and deposit panel", async 
 
 test("a racing live vault draws real against twin", async ({ page }) => {
   await page.goto("/#/");
+  await expect(page.getByTestId(`status-${live.pools[0]!.label}`)).toBeVisible();
   const racing = page.locator("[data-testid^=status-]", { hasText: "Racing" }).first();
   test.skip((await racing.count()) === 0, "no live vault is racing right now");
   const label = (await racing.getAttribute("data-testid"))!.replace("status-", "");
@@ -51,7 +52,7 @@ test("the outside LP and how-it-works pages render from live data", async ({ pag
   await expect(page.getByTestId("unpaid-tag")).toHaveText("Scored, unpaid");
   await page.goto("/#/how");
   await expect(page.getByText("Why it has to be a hook")).toBeVisible();
-  await expect(page.getByText("122")).toBeVisible();
+  await expect(page.getByText(/^122×$/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 

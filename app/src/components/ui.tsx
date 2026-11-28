@@ -15,12 +15,12 @@ export function Panel({ children, className, padded = true, testIdValue }: { chi
 
 export function SectionTitle({ title, aside, sub }: { title: string; aside?: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+      <div className="min-w-0">
         <h2 className="text-[19px] font-medium tracking-[-0.01em] text-fg">{title}</h2>
         {sub ? <p className="mt-1 text-[14px] text-fg-2">{sub}</p> : null}
       </div>
-      {aside}
+      {aside ? <div className="shrink-0 sm:text-right">{aside}</div> : null}
     </div>
   );
 }
