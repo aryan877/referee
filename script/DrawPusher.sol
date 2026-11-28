@@ -7,7 +7,10 @@ import {SwapParams} from "@uniswap/v4-core/src/types/PoolOperation.sol";
 import {IERC20Minimal} from "@uniswap/v4-core/src/interfaces/external/IERC20Minimal.sol";
 
 interface IWindow {
-    function window(address vault) external view returns (bool pending, bool open, uint256 drawnBlock, uint256 lapseBlock);
+    function window(address vault)
+        external
+        view
+        returns (bool pending, bool open, uint256 drawnBlock, uint256 lapseBlock);
 }
 
 /// @notice The live demo's griefer: called once a block while a commit is pending, it pushes the pool's price to
