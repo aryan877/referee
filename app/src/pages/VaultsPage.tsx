@@ -90,10 +90,10 @@ export function VaultsPage() {
           {dep.warp ? (
             <p className="mt-2 text-[14px] text-fg-3">Local chain: swap flow is a bot replaying real ETH/USDC swaps, with chain time warped.</p>
           ) : (
-            <p className="mt-2 text-[14px] text-fg-3">Swap flow on this testnet is a bot replaying real ETH/USDC price moves in real time.</p>
+            <p className="mt-2 text-[14px] text-fg-3">Swap flow on this testnet comes from a bot replaying real ETH/USDC swaps. Chain time is real; nothing is warped.</p>
           )}
         </div>
-        <div className="flex flex-wrap gap-8" data-testid="totals">
+        <div className="grid grid-cols-3 gap-6 sm:flex sm:gap-8" data-testid="totals">
           <div>
             <div className="text-[13.5px] text-fg-2">Total assets</div>
             <div className="num mt-1 text-[26px] font-light text-fg">

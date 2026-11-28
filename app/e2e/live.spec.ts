@@ -63,3 +63,12 @@ test("light mode persists across reloads", async ({ page }) => {
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
+
+test("a refusing RPC shows a plain error and a retry, not a blank page", async ({ page }) => {
+  await page.route(/sepolia\.unichain\.org/, (route) => route.fulfill({ status: 429, contentType: "application/json", body: '{"error":"rate limited"}' }));
+  await page.goto("/#/");
+  await expect(page.locator(".skeleton").first()).toBeVisible();
+  await expect(page.getByTestId("error-state")).toContainText("Could not read the vaults", { timeout: 60_000 });
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByTestId("chain-label")).toContainText("RPC unreachable");
+});

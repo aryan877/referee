@@ -86,19 +86,19 @@ export function RaceChart({ points, start, end, markStart, base, now, lapse }: P
     <div ref={ref} className="relative w-full select-none" data-testid="race-chart">
       <svg width={width} height={H} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label="Real position against its twin over the race">
         <rect x={x(markStart)} y={PAD.top} width={Math.max(0, x(end) - x(markStart))} height={innerH} className="fill-raised" opacity={0.7} />
-        <text x={x(markStart) + 6} y={PAD.top + 14} className="fill-fg-3 text-[11.5px]">
+        <text x={x(markStart) + 6} y={PAD.top + 14} className="fill-fg-3 text-[12.5px]">
           Mark window
         </text>
         {yTicks.map((v) => (
           <g key={v}>
             <line x1={PAD.left} x2={PAD.left + innerW} y1={y(v)} y2={y(v)} className="stroke-line" strokeWidth={1} />
-            <text x={PAD.left + innerW + 8} y={y(v) + 4} className="num fill-fg-3 text-[11.5px]">
+            <text x={PAD.left + innerW + 8} y={y(v) + 4} className="num fill-fg-3 text-[12.5px]">
               {v.toFixed(v % 1 === 0 ? 0 : Math.min(4, Math.max(1, -Math.floor(Math.log10(Math.abs(yTicks[1]! - yTicks[0]! || 1))))))}
             </text>
           </g>
         ))}
         {xTicks.map((t, i) => (
-          <text key={i} x={x(t)} y={H - 8} textAnchor={i === 0 ? "start" : i === 4 ? "end" : "middle"} className="num fill-fg-3 text-[11.5px]">
+          <text key={i} x={x(t)} y={H - 8} textAnchor={i === 0 ? "start" : i === 4 ? "end" : "middle"} className="num fill-fg-3 text-[12.5px]">
             {end - start > 2 * 86400 ? dateTime(t).replace(" UTC", "") : timeOfDay(t)}
           </text>
         ))}

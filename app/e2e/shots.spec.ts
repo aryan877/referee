@@ -2,7 +2,8 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import live from "../src/deployments/unichain-sepolia.json" with { type: "json" };
-import { APP, localDeployment, resetToSnapshot } from "./anvil";
+import { APP, localDeployment, resetToSnapshot, TEST_ACCOUNT } from "./anvil";
+import { injectWallet } from "./wallet";
 
 type Pool = { label: string; vault: string };
 const VIEWPORTS = [
@@ -44,6 +45,27 @@ test("every page, both themes, desktop, recording size and mobile", async ({ bro
           await page.screenshot({ path: join(dir, `${p.name}-${theme}-${vp.name}-fold.png`) });
         }
       }
+      await context.close();
+    }
+  }
+
+  if (network === "local") {
+    const dep = localDeployment();
+    const idle = dep.pools.find((p) => p.label === "idle")!;
+    for (const theme of THEMES) {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
+      await context.addInitScript((t) => localStorage.setItem("referee-theme", t), theme);
+      const page = await context.newPage();
+      await injectWallet(page, { rpc: dep.rpc, account: TEST_ACCOUNT, chainId: 31337 });
+      await page.goto(`/#/vault/${idle.vault}`);
+      await page.getByTestId("connect-wallet").click();
+      await page.getByTestId("rk-wallet-option-metaMask").waitFor();
+      await page.screenshot({ path: join(dir, `connect-modal-${theme}-desktop-1440x900.png`) });
+      await page.getByTestId("rk-wallet-option-metaMask").click();
+      await expect(page.getByTestId("account-button")).toBeVisible();
+      await page.getByTestId("deposit-amount").fill("0.0005");
+      await page.waitForTimeout(1_500);
+      await page.screenshot({ path: join(dir, `vault-idle-connected-${theme}-desktop-1440x900.png`) });
       await context.close();
     }
   }

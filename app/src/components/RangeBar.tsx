@@ -27,7 +27,7 @@ export function RangeBar({ real, twin, tick, realLabel = "Real position", twinLa
         {real.map((r, i) => bar(r, 8, "fill-accent", `r${i}`))}
         {twin.map((r, i) => bar(r, 26, "fill-twin", `t${i}`))}
         <line x1={x(tick)} x2={x(tick)} y1={2} y2={52} className="stroke-fg" strokeWidth={1.5} />
-        <text x={Math.min(Math.max(x(tick), 40), W - 40)} y={63} textAnchor="middle" className="num fill-fg-2 text-[11.5px]">
+        <text x={Math.min(Math.max(x(tick), 40), W - 40)} y={63} textAnchor="middle" className="num fill-fg-2 text-[12.5px]">
           price {compact(tickToPrice(tick), 5)}
         </text>
       </svg>

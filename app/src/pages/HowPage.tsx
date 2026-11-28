@@ -2,30 +2,28 @@ import { Panel, SectionTitle } from "../components/ui";
 import { integer } from "../lib/format";
 
 function TwinDiagram() {
-  const ticks = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const ticks = Array.from({ length: 13 }, (_, i) => 60 + i * 65);
   return (
-    <svg viewBox="0 0 760 250" className="h-auto w-full" role="img" aria-label="The twin: the range the curator left, held with no money and credited on the same swaps as the real position">
-      <line x1="40" x2="720" y1="200" y2="200" className="stroke-line-strong" />
-      {ticks.map((t) => (
-        <line key={t} x1={40 + t * 68} x2={40 + t * 68} y1="196" y2="204" className="stroke-line-strong" />
-      ))}
-      <text x="40" y="228" className="fill-fg-3 text-[13px]">lower price</text>
-      <text x="720" y="228" textAnchor="end" className="fill-fg-3 text-[13px]">higher price</text>
+    <div className="mx-auto max-w-[900px]">
+      <svg viewBox="0 0 900 210" className="h-auto w-full" role="img" aria-label="The twin: the range the curator left, held with no money and credited on the same swaps as the real position">
+        <rect x="140" y="104" width="360" height="40" rx="8" className="fill-twin" opacity="0.28" />
+        <rect x="140" y="104" width="360" height="40" rx="8" fill="none" className="stroke-twin" strokeDasharray="6 4" strokeWidth="1.5" />
+        <text x="160" y="129" className="fill-fg text-[15px]">Twin: the range it left, holds no money</text>
 
-      <rect x="108" y="128" width="272" height="34" rx="6" className="fill-twin" opacity="0.35" />
-      <rect x="108" y="128" width="272" height="34" rx="6" fill="none" className="stroke-twin" strokeDasharray="5 4" />
-      <text x="244" y="150" textAnchor="middle" className="fill-fg text-[14px]">Twin: the range it left, no money</text>
+        <rect x="410" y="44" width="380" height="40" rx="8" className="fill-accent" />
+        <text x="430" y="69" fill="white" className="text-[15px]">Real position: the new range, funded</text>
 
-      <rect x="312" y="72" width="300" height="34" rx="6" className="fill-accent" />
-      <text x="462" y="94" textAnchor="middle" fill="white" className="text-[14px]">Real position: the new range, funded</text>
-
-      <line x1="430" x2="430" y1="40" y2="200" className="stroke-fg" strokeWidth="1.5" />
-      <text x="436" y="52" className="fill-fg-2 text-[13px]">pool price</text>
-
-      <path d="M520 30 C 560 30, 600 50, 600 66" fill="none" className="stroke-fg-3" strokeWidth="1.25" />
-      <text x="514" y="26" textAnchor="end" className="fill-fg-2 text-[13px]">every swap credits both, step by step</text>
-      <path d="M250 112 C 250 60, 380 26, 506 26" fill="none" className="stroke-fg-3" strokeWidth="1.25" strokeDasharray="3 3" />
-    </svg>
+        <line x1="60" x2="840" y1="170" y2="170" className="stroke-line-strong" />
+        {ticks.map((t) => (
+          <line key={t} x1={t} x2={t} y1="166" y2="174" className="stroke-line-strong" />
+        ))}
+        <line x1="455" x2="455" y1="22" y2="170" className="stroke-fg" strokeWidth="1.5" strokeDasharray="3 3" />
+        <text x="461" y="32" className="fill-fg-2 text-[13px]">pool price now</text>
+        <text x="60" y="196" className="fill-fg-3 text-[13px]">lower price</text>
+        <text x="840" y="196" textAnchor="end" className="fill-fg-3 text-[13px]">higher price</text>
+      </svg>
+      <p className="mt-2 text-center text-[14px] text-fg-2">Every swap credits both, step by step: the real position from the pool, the twin from the hook.</p>
+    </div>
   );
 }
 
