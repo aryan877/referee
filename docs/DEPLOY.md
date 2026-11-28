@@ -155,6 +155,9 @@ RPC=https://sepolia.unichain.org WALLETS=<wallets.json> ACCOUNT=<deployer keysto
 # three more 10-minute vaults, deposits to each vault's cap, depth 10x each vault, the outside LP's NFT, web/config.json
 bots/.venv/bin/python -m referee_bots.live bootstrap --rpc https://sepolia.unichain.org --wallets <wallets.json> \
   --deploy-log .demo/live/deploy.log --router 0x9140a78c1A137c7fF1c151EC8231272aF78a99A4
+# one more 10-minute vault with a large seed and no deposit, so its cap leaves room for anyone's deposit
+bots/.venv/bin/python -m referee_bots.live launch --rpc https://sepolia.unichain.org --wallets <wallets.json> \
+  --label open --display "Open to deposits, honest 10-minute races" --fee 3300 --seed 1000000000000000000000
 # the keeper, flow, poker, book and re-draw probe in real time; stops itself at --floor wei left in the four wallets
 bots/.venv/bin/python -m referee_bots.live run --wallets <wallets.json> --floor <wei> --speed 4 \
   --rpc https://unichain-sepolia-rpc.publicnode.com
@@ -164,6 +167,11 @@ touch .demo/live/stop     # or kill <pid>: either stops it cleanly after the tra
 `run` replays the tape at `--speed` times real time and never warps the chain. The re-draw probe sends its push from the
 LP wallet and reads flashblock pending blocks from `--probe-rpc` (default `https://sepolia.unichain.org`), whose parent
 hash decides the draw before the block is sealed.
+
+## The web app
+
+[`app/`](../app/README.md) reads [`app/src/deployments/unichain-sepolia.json`](../app/src/deployments/unichain-sepolia.json),
+which `node scripts/sync-deployment.mjs` in `app/` writes from `web/config.json` after a deploy, `bootstrap` or `launch`.
 
 ## The read-only page
 

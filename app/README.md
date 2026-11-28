@@ -45,7 +45,8 @@ RainbowKit on wagmi and viem, with injected wallets only: MetaMask, Rabby, Coinb
 There is no WalletConnect project ID, so QR and mobile wallets are not offered.
 
 The two demo tokens are free-mint test tokens: the deposit panel has a button that mints 10 of each to your wallet. You
-need Unichain Sepolia ETH for gas.
+need Unichain Sepolia ETH for gas. On Unichain Sepolia the `open` vault has room for deposits; the other vaults are full
+or fired.
 
 ## What it shows
 
@@ -72,7 +73,8 @@ npm run test:e2e:live    # read-only, against Unichain Sepolia
 npm run shots            # screenshots of every page into screenshots/, dark and light, desktop, 1512x982 at 2x, mobile
 ```
 
-Playwright runs headless against the production build (`vite build` then `vite preview`). The local suite connects through
+Playwright runs headless against the production build (`vite build` then `vite preview`): 6 tests on the local chain and 6
+read-only tests on Unichain Sepolia, plus the screenshot script. The local suite connects through
 an injected EIP-1193 wallet backed by an Anvil account, mints, approves, deposits, withdraws, warps a race past its end,
 closes it, sees the new scorecard, and fires the reckless curator.
 

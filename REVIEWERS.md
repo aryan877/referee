@@ -66,4 +66,5 @@ forge test --match-path test/vault/Vault.t.sol --match-test test_withdraw_worksW
 
 Everything else, with the number of each kind of check, is in [`docs/TESTING.md`](docs/TESTING.md): 760 tests (7 more on a mainnet fork), and
 342 of 342 planted mutants killed ([`docs/MUTANTS.md`](docs/MUTANTS.md) gives the commit each row last ran on). The
-limits and what each costs are in [`docs/SECURITY.md`](docs/SECURITY.md).
+limits and what each costs are in [`docs/SECURITY.md`](docs/SECURITY.md). The same outcomes on Unichain Sepolia, each with
+its transactions, are in [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md#outcomes-on-chain).
