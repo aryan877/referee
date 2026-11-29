@@ -36,6 +36,20 @@ function deserialize(raw: string): Stored {
   return JSON.parse(raw, (_, v) => (v && typeof v === "object" && "$b" in v ? BigInt(v.$b as string) : v)) as Stored;
 }
 
+function errorText(reason: unknown): string {
+  return reason instanceof Error ? `${reason.message} ${(reason as { details?: string }).details ?? ""}` : String(reason);
+}
+
+function rateLimited(reason: unknown): boolean {
+  return /429|rate limit|too many requests|exceeded its request/i.test(errorText(reason));
+}
+
+function rangeCap(reason: unknown): number | undefined {
+  const m = errorText(reason).match(/greater than (\d+) max|limited to (\d+) blocks?|up to a (\d+) block range|max(?:imum)? block range(?: is| of)? (\d+)/i);
+  const n = m ? Number(m[1] ?? m[2] ?? m[3] ?? m[4]) : NaN;
+  return Number.isFinite(n) && n >= PAGE_MIN ? n : undefined;
+}
+
 export class LogStore {
   private next: number;
   private page = PAGE;
@@ -110,8 +124,14 @@ export class LogStore {
         advanced = true;
       }
       if (!advanced || results.some((r) => r.status === "rejected")) {
-        if (this.page <= PAGE_MIN) {
-          const failure = results.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
+        const failure = results.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
+        const cap = rangeCap(failure?.reason);
+        if (cap !== undefined && cap < this.page) {
+          this.page = cap;
+          continue;
+        }
+        if (this.page <= PAGE_MIN || rateLimited(failure?.reason)) {
+          this.save(latest);
           throw failure?.reason instanceof Error ? failure.reason : new Error("The RPC refused every log range.");
         }
         this.page = Math.max(PAGE_MIN, Math.floor(this.page / 2));
