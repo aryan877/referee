@@ -42,13 +42,14 @@ test("every page, both themes, recording size, desktop and mobile", async ({ bro
   const pools: Pool[] = network === "local" ? localDeployment().pools : live.pools;
   const pick = (labels: string[]) => labels.map((l) => pools.find((p) => p.label === l)).filter((p): p is Pool => !!p);
   const vaults = network === "local" ? pick(["fast", "reckless", "idle"]) : pick(["open", "scenario", "fast", "reckless", "foresight"]);
+  const only = process.env.SHOT_PAGES?.split(",");
   const pages = [
     { name: "landing", path: "/" },
     { name: "vaults", path: "/app" },
     ...vaults.map((v) => ({ name: `vault-${v.label}`, path: `/vault/${v.vault}` })),
     { name: "outside", path: "/outside" },
     { name: "how", path: "/how" },
-  ];
+  ].filter((p) => !only || only.includes(p.name));
   const dir = join(APP, "screenshots", network);
   mkdirSync(dir, { recursive: true });
   const storageState = network === "live" && existsSync(LIVE_STATE) ? LIVE_STATE : undefined;
