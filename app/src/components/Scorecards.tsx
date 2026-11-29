@@ -31,7 +31,7 @@ export function Scorecards({
       <div className="px-6 pt-6">
         <SectionTitle
           title="Scorecards"
-          sub={unpaid ? "Every closed race of this owner, newest first. Scored like a vault, never paid." : "Every closed race, newest first, as the hook wrote it."}
+          sub={unpaid ? "Every closed race of this owner, newest first. Scored like a vault, never paid." : "Every closed race, newest first, as the hook wrote it on chain."}
           aside={cards ? <span className="num text-[14px] text-fg-2">{cards.length} races</span> : null}
         />
       </div>
@@ -43,7 +43,7 @@ export function Scorecards({
         </div>
       ) : list.length === 0 ? (
         <div className="px-6 pb-6">
-          <Empty title="No race has closed yet">The first scorecard appears when the first race reaches its end and anyone closes it.</Empty>
+          <Empty title="No race has closed yet">The first scorecard appears once a race reaches its end and anyone closes it.</Empty>
         </div>
       ) : (
         <ol data-testid="scorecards">

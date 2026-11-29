@@ -44,7 +44,7 @@ export function LiveStats() {
           <>The public RPC did not answer. The numbers load again on their own.</>
         ) : (
           <>
-            Read from {dep.network} by this page, not a server
+            Read from {dep.network} by your browser, not a server
             {clock.data ? (
               <>
                 , at block{" "}

@@ -70,7 +70,7 @@ export function RacePanel({ poolId, slot0, seat, owner, events, idleNote, action
     return (
       <Panel>
         <SectionTitle title="Current race" />
-        <Empty title="No race is running">{idleNote ?? "A race starts when the curator moves; the hook then keeps the range it left as a twin."}</Empty>
+        <Empty title="No race is running">{idleNote ?? "A race starts when the curator moves. The hook then keeps the range it left as a twin and credits both on every swap."}</Empty>
         {last ? <div className="mt-4">{last}</div> : null}
       </Panel>
     );
@@ -92,7 +92,7 @@ export function RacePanel({ poolId, slot0, seat, owner, events, idleNote, action
         sub={
           lapse
             ? "The curator committed but did not move in its window. The range it kept races the range it committed to."
-            : "The real position against the twin, the range it left, credited on the same swaps."
+            : "The real position against its twin, the range it left, both credited on the same swaps."
         }
         aside={
           <div className="text-right">
@@ -111,13 +111,13 @@ export function RacePanel({ poolId, slot0, seat, owner, events, idleNote, action
       </div>
 
       <div className="grid gap-6 sm:grid-cols-3" data-testid="race-standing">
-        <div>
+        <div title="What the range it left would have earned on the same swaps. Falling below this is a loss">
           <div className="text-[14px] font-medium text-fg-2">Against the twin's fair share</div>
           <div className={cx("num mt-1.5 text-[28px] font-medium tracking-[-0.025em]", s && s.vsTrade < 0 ? "text-loss" : "text-fg")}>
             {s ? percent(s.vsTrade, 3, true) : <Skeleton className="h-8 w-24" />}
           </div>
         </div>
-        <div>
+        <div title="A tougher credit for the twin. Beating this is a win, and anything between the two is a no call">
           <div className="text-[14px] font-medium text-fg-2">Against its stricter credit</div>
           <div className={cx("num mt-1.5 text-[28px] font-medium tracking-[-0.025em]", s && s.vsCons > 0 ? "text-win" : "text-fg")}>
             {s ? percent(s.vsCons, 3, true) : <Skeleton className="h-8 w-24" />}

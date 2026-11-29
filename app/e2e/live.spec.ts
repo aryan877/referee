@@ -19,7 +19,7 @@ async function frames(logo: Locator, count: number, gap: number): Promise<Buffer
 
 test("the landing page shows the problem, the 3D R and live numbers from the chain", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("hero-title")).toHaveText("Your LP manager gets paid whether its moves help you or not.");
+  await expect(page.getByTestId("hero-title")).toHaveText("Your LP manager gets paid even when its moves cost you money.");
   await expect(page.getByTestId("logo-3d")).toHaveAttribute("data-state", /^(canvas|fallback)$/, { timeout: 30_000 });
   if ((await page.getByTestId("logo-3d").getAttribute("data-state")) === "canvas") await expect(page.getByTestId("logo-3d").locator("canvas")).toBeVisible();
   else await expect(page.getByTestId("logo-fallback").locator("svg")).toBeVisible();

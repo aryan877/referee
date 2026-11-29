@@ -47,6 +47,7 @@ export function Stat({
   sub,
   size = "md",
   testId,
+  hint,
 }: {
   label: string;
   value: ReactNode;
@@ -54,9 +55,10 @@ export function Stat({
   sub?: ReactNode;
   size?: "md" | "lg";
   testId?: string;
+  hint?: string;
 }) {
   return (
-    <div data-testid={testId}>
+    <div data-testid={testId} title={hint}>
       <div className="text-[14px] font-medium text-fg-2">{label}</div>
       <div
         className={cx(
@@ -236,7 +238,7 @@ export function ErrorState({ title, error, onRetry }: { title: string; error: un
         ) : undefined
       }
     >
-      {limited ? "The public RPC is limiting requests. The page retries on its own; you can also try again now." : message}
+      {limited ? "The public RPC is limiting requests. The page retries on its own, or you can try again now." : message}
     </Notice>
   );
 }

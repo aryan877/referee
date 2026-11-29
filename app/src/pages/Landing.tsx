@@ -65,10 +65,11 @@ function Hero() {
         <div className="rise">
           <div className="text-[15px] font-semibold text-accent-ink">A Uniswap v4 hook, live on {dep.network}</div>
           <h1 className="display mt-5 text-balance text-[44px] leading-[1.04] text-fg sm:text-[62px] xl:text-[72px]" data-testid="hero-title">
-            Your LP manager gets paid whether its moves help you or not.
+            Your LP manager gets paid even when its moves cost you money.
           </h1>
           <p className="mt-6 max-w-[580px] text-[19px] leading-[29px] text-fg-2 sm:text-[20px] sm:leading-[31px]">
-            Referee scores every move against the range it left, inside every swap, and pays the manager only for moves that beat it.
+            On five months of real ETH/USDC swaps, a flat 20% fee paid a re-centring manager $35,935 while its moves left depositors $129,188
+            behind. Referee scores every move inside the pool and paid the same manager $723.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <a href="/app" className={buttonClass("primary", "xl")} data-testid="hero-launch">
@@ -116,10 +117,10 @@ function Cta() {
     <section className="mx-auto max-w-[1240px] px-6 pb-24 pt-4">
       <Reveal>
         <div className="rounded-[36px] bg-accent px-8 py-16 text-center text-white sm:px-16 sm:py-24">
-          <h2 className="display mx-auto max-w-[760px] text-[40px] leading-[1.06] sm:text-[60px]">Watch the curators race.</h2>
+          <h2 className="display mx-auto max-w-[760px] text-[40px] leading-[1.06] sm:text-[60px]">Deposit into the Open vault and watch it race.</h2>
           <p className="mx-auto mt-6 max-w-[620px] text-[18px] leading-[28px] text-white/80">
-            Every vault, race and scorecard, read live from the chain. Connect a wallet to deposit into the open vault, close a race or fire a
-            curator.
+            Connect a wallet on Unichain Sepolia, mint free test tokens and deposit. You only need a little testnet ETH for gas. Every race,
+            scorecard and firing in the app is read straight from the chain.
           </p>
           <a href="/app" className="mt-10 inline-flex h-14 items-center justify-center rounded-full bg-white px-8 text-[16.5px] font-semibold text-[#0052ff] transition-opacity hover:opacity-90" data-testid="cta-launch">
             Launch app
@@ -139,8 +140,8 @@ function LandingFooter() {
           <div>
             <Wordmark size={24} />
             <p className="mt-5 max-w-[360px] text-[14.5px] leading-[23px] text-fg-2">
-              A Uniswap v4 hook that scores each move of a liquidity manager against the range it left, and a vault that pays only for moves that beat
-              it. Built for the Uniswap Hook Incubator, UHI11.
+              Referee is a Uniswap v4 hook that races each move of a liquidity manager against the range it left, and a vault that pays only for
+              moves that beat it. Built for the Uniswap Hook Incubator, UHI11.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <a href="/app" className={buttonClass("primary", "sm")}>
@@ -175,11 +176,12 @@ export function Landing() {
           id="how"
           wash
           eyebrow="How it works"
-          title="One move, one race, one verdict."
+          title="Every move races the range it left."
           lead={
             <>
-              When the curator moves, the hook keeps a copy of the range it left: the twin. It holds no money. Every swap credits both until the race
-              ends, and then the chain records whether the move beat the range it left.
+              A curator is the manager who moves a vault's liquidity between price ranges. When it moves, the hook (Referee's code, which Uniswap runs
+              inside every swap in the pool) keeps the range it left as a twin that holds no money. The same real swaps credit both. When the race
+              ends, the curator is paid only if its move beat the twin.
             </>
           }
         >
@@ -191,8 +193,9 @@ export function Landing() {
           title="Only a hook sees every swap."
           lead={
             <>
-              The twin holds no liquidity, so the pool owes it nothing. Every swap in a Referee pool runs the hook, from any router or contract, so the
-              twin is credited on exactly the flow the real position saw. A router or an off-chain scorer sees only the trades sent through it.
+              The twin holds no liquidity, so the pool owes it nothing and something else has to credit it. Every swap in a Referee pool runs the hook,
+              from any router or contract, so the twin is credited on exactly the trades the real position saw. A router or an off-chain scorer sees
+              only the trades sent through it.
             </>
           }
         >
@@ -202,11 +205,12 @@ export function Landing() {
           id="wash"
           wash
           eyebrow="The wash test"
-          title="Wash trading can't fake a score."
+          title="Wash trading can't buy a score."
           lead={
             <>
-              A common way to track a position with no money is a dust probe: a tiny real position whose fee growth is scaled up. Washing swaps through
-              it inflates the score 122 times over. The twin is credited step by step, so the same wash moves it not at all.
+              Wash trading is trading with yourself to fake volume. A common way to track a range with no money is a dust probe: a tiny real position
+              whose fees are scaled up. Forty wash swaps through it inflate its score 122 times over. Referee credits the twin step by step, so the
+              same swaps credit it zero.
             </>
           }
         >
@@ -214,12 +218,13 @@ export function Landing() {
         </Section>
         <Section
           id="results"
-          eyebrow="Flat fee, full-range par or Referee"
-          title="Stop paying for moves that didn't help."
+          eyebrow="Five months of real ETH/USDC swaps"
+          title="Depositors keep most of what a flat fee takes."
           lead={
             <>
-              Five months of real ETH/USDC swaps, replayed through these contracts. A flat fee pays for fees any LP would have earned. Referee pays only
-              for moves that beat the range they left. Pay is a transfer: it stops paying for bad moves, it does not undo them.
+              Real swaps from 1 June to 31 October 2026, replayed through these contracts. A flat fee pays for fees any LP would have earned, and
+              paying above a full-range LP (par) still pays a curator that does nothing $9,175. Referee paid that one $0 and the perfect-foresight
+              curator $11,112. Pay is a transfer, so the honest curator's depositors are still $129,188 behind holding.
             </>
           }
         >
@@ -232,11 +237,12 @@ export function Landing() {
           id="live"
           wash
           eyebrow="Live on Unichain Sepolia"
-          title="Every outcome, on chain."
+          title="Wins get paid, and losses claw the pay back."
           lead={
             <>
-              Referee runs in real time against Uniswap's own PoolManager. A bot replays the real ETH/USDC tape at four times real speed, and no block is
-              warped. Each row links its transactions on Blockscout.
+              Pay vests over 13 weeks, so a later loss takes it back. A curator whose record falls 3% below its best is fired, and anyone can park its
+              vault. Past ten times its own seed, a curator takes more deposits only by earning and keeping pay. Every row below ran in real time
+              against Uniswap's own PoolManager, with a bot replaying the real ETH/USDC tape at four times real speed on test tokens.
             </>
           }
         >

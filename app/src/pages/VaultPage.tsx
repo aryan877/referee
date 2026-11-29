@@ -25,7 +25,7 @@ export function VaultPage({ address }: { address: string }) {
   const closeTx = useTx();
   const sym1 = tokens.data?.symbol1 ?? "token1";
 
-  if (!isAddress(address)) return <Empty title="That is not a vault address" />;
+  if (!isAddress(address)) return <Empty title="That isn't a vault address">Go back to the vault list and pick one.</Empty>;
   if (vaults.isError && !vaults.data) return <ErrorState title="Could not read the vault" error={vaults.error} onRetry={() => vaults.refetch()} />;
   if (!vaults.data) {
     return (
@@ -36,7 +36,7 @@ export function VaultPage({ address }: { address: string }) {
       </div>
     );
   }
-  if (!v) return <Empty title="This vault is not in the deployment">Go back to the vault list and pick one.</Empty>;
+  if (!v) return <Empty title="This vault isn't in the deployment">Go back to the vault list and pick one.</Empty>;
 
   const r = record(cards.data);
   const used = ratio(v.totalSupply, v.capacity);
@@ -76,7 +76,7 @@ export function VaultPage({ address }: { address: string }) {
       </div>
 
       <div className="mt-10 grid grid-cols-2 gap-x-8 gap-y-7 rounded-[24px] bg-surface p-6 shadow-card sm:p-7 lg:grid-cols-5" data-testid="vault-stats">
-        <Stat label="Assets" value={tokenAmount(v.value)} unit={sym1} sub={`${compact(Number(v.totalSupply) / 1e18)} shares`} testId="stat-assets" />
+        <Stat label="Assets" value={tokenAmount(v.value)} unit={sym1} sub={`${compact(Number(v.totalSupply) / 1e18)} shares`} testId="stat-assets" hint={`Everything the vault holds, valued in ${sym1}`} />
         <Stat
           label="Record"
           value={
@@ -94,20 +94,21 @@ export function VaultPage({ address }: { address: string }) {
           }
           sub={cards.data ? `wins, losses, no calls${r.blockedWins ? `; ${r.blockedWins} ${r.blockedWins === 1 ? "win" : "wins"} not counted` : ""}` : "reading scorecards"}
           testId="stat-record"
+          hint="Races won, lost and no call against the twin, the range the curator left"
         />
-        <div data-testid="stat-drawdown">
+        <div data-testid="stat-drawdown" title="How far the curator's record sits below its best. Each loss adds at most 1%. At 3% it is fired">
           <Stat label="Drawdown" value={percent(v.drawdown, 2)} unit="of 3%" />
           <div className="mt-3 max-w-[180px]">
             <Meter value={Math.min(v.drawdown, 0.03)} max={0.03} tone={v.fired ? "loss" : v.drawdown > 0.02 ? "warn" : "accent"} label="Drawdown against the fire line" />
           </div>
         </div>
-        <div data-testid="stat-capacity">
+        <div data-testid="stat-capacity" title="How much of the deposit cap is in use. Past ten times its seed, the cap grows only as the curator earns and keeps pay">
           <Stat label="Capacity used" value={percent(Math.min(used, 9.99), 0)} unit={used >= 1 ? "full" : undefined} />
           <div className="mt-3 max-w-[180px]">
             <Meter value={Math.min(used, 1)} max={1} tone="accent" label="Capacity used" />
           </div>
         </div>
-        <Stat label="Curator pay kept" value={percent(payShare, 3)} sub={`of the vault, ${compact(Number(v.payKept) / 1e18, 4)} shares`} testId="stat-pay" />
+        <Stat label="Curator pay kept" value={percent(payShare, 3)} sub={`of the vault, ${compact(Number(v.payKept) / 1e18, 4)} shares`} testId="stat-pay" hint="Pay the curator has earned and still holds. A loss claws back the part that hasn't vested" />
       </div>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -122,7 +123,7 @@ export function VaultPage({ address }: { address: string }) {
               v.fired
                 ? "The curator is fired, so no race will open again."
                 : v.commitPending
-                  ? "The curator has committed a move. The race starts when it moves inside its drawn window."
+                  ? "The curator has committed a move. The race starts when it moves inside its drawn window, the blocks a block hash picked for it."
                   : undefined
             }
             action={raceOver ? <CloseRace v={v} tx={closeTx} /> : undefined}
@@ -144,10 +145,10 @@ export function VaultPage({ address }: { address: string }) {
           <Panel>
             <div className="text-[17px] font-semibold text-fg">How this vault pays</div>
             <ul className="mt-3 grid gap-x-8 gap-y-2.5 text-[14.5px] leading-[22px] text-fg-2 sm:grid-cols-2">
-              <li>The curator gets 20% of a counted gain, minted as shares that vest over 13 weeks.</li>
-              <li>A loss claws back unvested pay, newest week first.</li>
-              <li>A gain counts at most five times the fees the race really earned.</li>
-              <li>At 3% below its best record the curator is fired, for good.</li>
+              <li>A win pays the curator 20% of the counted gain, as shares that vest over 13 weeks.</li>
+              <li>A loss claws back pay that hasn't vested yet, newest week first.</li>
+              <li>A gain counts at most five times the fees the race earned, so one race never pays more than its fees.</li>
+              <li>At 3% below its best record the curator is fired for good. Withdrawals stay open.</li>
             </ul>
           </Panel>
         </div>

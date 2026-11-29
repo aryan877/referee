@@ -109,7 +109,7 @@ export function Timeline({ v, events, block, now, loading }: { v: VaultSummary; 
   const list = events ? phases(v, events, block, now) : null;
   return (
     <Panel>
-      <SectionTitle title="This move" sub="Commit, drawn window, move, race, close: the curator cannot pick the moment it moves." />
+      <SectionTitle title="This move" sub="Commit, drawn window, move, race, close. A block hash picks when the curator may move, so it can't time the move." />
       {loading && !events ? (
         <Skeleton className="h-40 w-full" />
       ) : !list ? (
@@ -159,10 +159,10 @@ export function Activity({ owner, events }: { owner: Address; events: ChainEvent
   return (
     <Panel padded={false}>
       <div className="px-6 pt-6">
-        <SectionTitle title="Activity" sub="The latest events from this vault and the hook, read from logs in bounded block ranges." />
+        <SectionTitle title="Activity" sub="The latest events from this vault and the hook, read straight from the chain's logs." />
       </div>
       {rows.length === 0 ? (
-        <p className="px-6 pb-6 text-[14px] text-fg-2">{events ? "No events yet." : "Reading logs."}</p>
+        <p className="px-6 pb-6 text-[14px] text-fg-2">{events ? "No events yet." : "Reading the chain's logs."}</p>
       ) : (
         <ul data-testid="activity">
           {rows.map((e) => (

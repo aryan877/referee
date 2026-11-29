@@ -149,7 +149,7 @@ export function NetworkBanner() {
           </Button>
         }
       >
-        {error ? "The wallet did not switch. Add the network in your wallet, then try again." : `Referee runs on ${dep.network}. Reading still works; sending needs the right network.`}
+        {error ? "The wallet didn't switch. Add the network in your wallet, then try again." : `Referee runs on ${dep.network}. You can still read everything, but sending needs the right network.`}
       </Notice>
     </div>
   );
@@ -197,8 +197,8 @@ export function Footer() {
               <Wordmark size={22} />
             </a>
             <p className="mt-4 max-w-sm text-[14px] leading-[22px] text-fg-2">
-              A Uniswap v4 hook that scores each move of a liquidity manager against the range it left, and a vault that pays only for moves
-              that beat it. Every number here is read from {dep.network}; nothing is cached on a server.
+              Referee is a Uniswap v4 hook that races each move of a liquidity manager against the range it left, and a vault that pays only for
+              moves that beat it. Every number here is read from {dep.network} by your browser, with no server in between.
             </p>
             <p className="mt-3 text-[13px] text-fg-3">
               Chain {dep.chain_id}, deployed at block <span className="num">{integer(dep.deploy_block)}</span>.

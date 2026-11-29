@@ -74,7 +74,7 @@ export function FirePanel({ v }: { v: VaultSummary }) {
     <Panel className="ring-1 ring-loss/30" testIdValue="fire-panel">
       <div className="text-[16px] font-semibold text-fg">This curator can be fired</div>
       <p className="mt-1.5 text-[14px] leading-[21px] text-fg-2">
-        Its record is 3% below its best. Anyone can press Fire: the vault settles the last race, then takes both ranges out of the pool
+        Its record is 3% below its best. Anyone can press Fire. The vault settles the last race, then takes both ranges out of the pool
         as idle claims. Holders keep their shares and can withdraw at any time.
       </p>
       <div className="mt-4">
@@ -88,7 +88,7 @@ export function FirePanel({ v }: { v: VaultSummary }) {
 export function CloseRace({ v, tx }: { v: VaultSummary; tx: ReturnType<typeof useTx> }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sunken px-5 py-4">
-      <div className="text-[14px] text-fg-2">The race is over. Anyone can close it; the vault then pays the curator or claws pay back.</div>
+      <div className="text-[14px] text-fg-2">The race is over. Anyone can close it, and the vault then pays the curator or claws its pay back.</div>
       <ActionButton label="Close race" testId="close-race" busy={tx.busy} onClick={() => void tx.run("Close race", { address: v.pool.vault, abi: vaultAbi, functionName: "accrue" })} />
     </div>
   );

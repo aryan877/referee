@@ -104,7 +104,7 @@ export function VaultsPage() {
       <div className="flex flex-wrap items-end justify-between gap-8">
         <PageTitle title="Vaults">
           Each curator is scored on chain, one move at a time, against the range it left. It is paid only for moves that beat that range, and fired
-          once its record falls 3% below its best.
+          once its record falls 3% below its best. Open a vault to watch its race, or deposit into the Open vault.
           <p className="mt-2 text-[14.5px] leading-[22px] text-fg-3">
             {dep.warp
               ? "Local chain: swap flow is a bot replaying real ETH/USDC swaps, with chain time warped."
@@ -145,20 +145,20 @@ export function VaultsPage() {
             <ErrorState title="Could not read the vaults" error={vaults.error} onRetry={() => vaults.refetch()} />
           </div>
         ) : null}
-        {vaults.data && vaults.data.length === 0 ? <Empty title="No vaults in this deployment" /> : null}
+        {vaults.data && vaults.data.length === 0 ? <Empty title="No vaults in this deployment yet">A vault appears here as soon as the factory launches one.</Empty> : null}
 
         <div className="hidden overflow-hidden rounded-[24px] bg-surface shadow-card md:block">
           <table className="w-full border-collapse text-left" data-testid="vaults-table">
             <thead>
               <tr className="whitespace-nowrap border-b border-line text-[13.5px] text-fg-2">
                 <th className="py-4 pl-6 pr-3 font-medium">Vault</th>
-                <th className="px-3 py-4 font-medium">Curator</th>
+                <th className="px-3 py-4 font-medium" title="The manager that moves this vault's liquidity between price ranges">Curator</th>
                 <th className="px-3 py-4 text-right font-medium">Assets</th>
-                <th className="px-3 py-4 font-medium">Capacity</th>
-                <th className="px-3 py-4 font-medium">
+                <th className="px-3 py-4 font-medium" title="How much of the deposit cap is in use. The cap grows only as the curator earns and keeps pay">Capacity</th>
+                <th className="px-3 py-4 font-medium" title="Races won, lost and no call against the twin, the range the curator left">
                   Record <span className="font-normal text-fg-3">W / L / NC</span>
                 </th>
-                <th className="px-3 py-4 font-medium">Drawdown</th>
+                <th className="px-3 py-4 font-medium" title="How far the curator's record sits below its best. At 3% it is fired">Drawdown</th>
                 <th className="py-4 pl-3 pr-6 font-medium">Status</th>
               </tr>
             </thead>
