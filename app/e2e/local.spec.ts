@@ -36,8 +36,19 @@ test.beforeEach(async ({ page }) => {
   await injectWallet(page, { rpc: dep.rpc, account: TEST_ACCOUNT, chainId: 31337 });
 });
 
+test("the landing page reads the local chain and launches the app", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("live-vaults")).toContainText(String(dep.pools.length));
+  await expect(page.getByTestId("live-fired")).toHaveText(/^\d/);
+  await expect(page.getByTestId("live-races")).toHaveText(/^\d/, { timeout: 60_000 });
+  await expect(page.getByTestId("live-source")).toContainText("Local Anvil");
+  await page.getByTestId("hero-launch").click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByTestId("vault-row-fast")).toBeVisible();
+});
+
 test("the vault list reads every vault from the chain", async ({ page }) => {
-  await page.goto("/#/");
+  await page.goto("/app");
   for (const p of dep.pools) await expect(page.getByTestId(`vault-row-${p.label}`)).toBeVisible();
   await expect(page.getByTestId("status-reckless")).toHaveText("Fired");
   await expect(page.getByTestId("status-fast")).toHaveText("Racing");
@@ -47,7 +58,7 @@ test("the vault list reads every vault from the chain", async ({ page }) => {
 
 test("a wallet mints test tokens, approves, deposits and withdraws", async ({ page }) => {
   const idle = pool("idle");
-  await page.goto(`/#/vault/${idle.vault}`);
+  await page.goto(`/vault/${idle.vault}`);
   await expect(page.getByTestId("vault-title")).toHaveText(idle.display);
   await connect(page);
 
@@ -78,7 +89,7 @@ test("a wallet mints test tokens, approves, deposits and withdraws", async ({ pa
 
 test("a race reaches its end, anyone closes it, and a scorecard appears", async ({ page }) => {
   const fast = pool("fast");
-  await page.goto(`/#/vault/${fast.vault}`);
+  await page.goto(`/vault/${fast.vault}`);
   await expect(page.getByTestId("race-clock")).toBeVisible();
   await expect(page.getByTestId("scorecards")).toBeVisible();
   const before = await page.getByTestId("scorecards").locator("[data-testid=scorecard]").count();
@@ -103,7 +114,7 @@ test("a race reaches its end, anyone closes it, and a scorecard appears", async 
 
 test("a fired curator can be fired by anyone, and the vault parks", async ({ page }) => {
   const reckless = pool("reckless");
-  await page.goto(`/#/vault/${reckless.vault}`);
+  await page.goto(`/vault/${reckless.vault}`);
   await expect(page.getByTestId("vault-status")).toHaveText("Fired");
   await expect(page.getByTestId("stat-drawdown")).toContainText(/[3-9]\.\d\d%/);
   await expect(page.getByTestId("deposit-gate")).toContainText("fired");
@@ -116,7 +127,7 @@ test("a fired curator can be fired by anyone, and the vault parks", async ({ pag
 
 test("the outside LP page shows a scored, unpaid NFT owner", async ({ page }) => {
   const owner = dep.outside[0]!;
-  await page.goto(`/#/outside/${owner.owner}`);
+  await page.goto(`/outside/${owner.owner}`);
   await expect(page.getByTestId("unpaid-tag")).toHaveText("Scored, unpaid");
   await expect(page.getByText(/NFTs #\d+/)).toBeVisible();
 });
@@ -125,7 +136,7 @@ test("a wallet on the wrong network is told to switch", async ({ browser }, info
   const context = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await injectWallet(page, { rpc: dep.rpc, account: TEST_ACCOUNT, chainId: 1 });
-  await page.goto("/#/");
+  await page.goto("/app");
   await page.getByTestId("connect-wallet").click();
   await page.getByTestId("rk-wallet-option-metaMask").click();
   await expect(page.getByTestId("wrong-network-banner")).toBeVisible();

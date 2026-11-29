@@ -33,3 +33,5 @@ export async function resetToSnapshot(): Promise<void> {
   const id = await rpc<string>(snap.rpc, "evm_snapshot");
   writeFileSync(file, JSON.stringify({ ...snap, id }));
 }
+
+export const LIVE_STATE = join(APP, "test-results", ".live-state.json");

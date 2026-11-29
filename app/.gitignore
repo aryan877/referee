@@ -8,3 +8,4 @@ playwright-report/
 *.tsbuildinfo
 .local-run.log
 screenshots/
+dist-e2e/
