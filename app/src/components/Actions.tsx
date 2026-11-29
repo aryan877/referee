@@ -49,7 +49,7 @@ function ActionButton({ label, testId, onClick, busy, danger }: { label: string;
   }
   return (
     <Button variant={danger ? "danger" : "primary"} onClick={onClick} disabled={busy || chainId !== chain.id} testId={testId}>
-      {busy ? "Waiting" : label}
+      {busy ? "Check your wallet" : label}
     </Button>
   );
 }
@@ -59,8 +59,8 @@ export function FirePanel({ v }: { v: VaultSummary }) {
   const canFire = useCanFire(v);
   if (v.parked) {
     return (
-      <Panel className="border-loss/30" testIdValue="fired-panel">
-        <div className="text-[15px] font-medium text-loss">Curator fired, vault parked</div>
+      <Panel className="bg-loss-soft shadow-none" testIdValue="fired-panel">
+        <div className="text-[16px] font-semibold text-loss">Curator fired, vault parked</div>
         <p className="mt-1.5 text-[14px] leading-[21px] text-fg-2">
           Its record fell {percent(v.drawdown, 2)} below its best. Both ranges left the pool and sit idle as claims. No move or deposit
           can happen again; every holder can still withdraw its share.
@@ -71,8 +71,8 @@ export function FirePanel({ v }: { v: VaultSummary }) {
   }
   if (!canFire.data) return null;
   return (
-    <Panel className="border-loss/30" testIdValue="fire-panel">
-      <div className="text-[15px] font-medium text-fg">This curator can be fired</div>
+    <Panel className="ring-1 ring-loss/30" testIdValue="fire-panel">
+      <div className="text-[16px] font-semibold text-fg">This curator can be fired</div>
       <p className="mt-1.5 text-[14px] leading-[21px] text-fg-2">
         Its record is 3% below its best. Anyone can press Fire: the vault settles the last race, then takes both ranges out of the pool
         as idle claims. Holders keep their shares and can withdraw at any time.
@@ -87,7 +87,7 @@ export function FirePanel({ v }: { v: VaultSummary }) {
 
 export function CloseRace({ v, tx }: { v: VaultSummary; tx: ReturnType<typeof useTx> }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised/60 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sunken px-5 py-4">
       <div className="text-[14px] text-fg-2">The race is over. Anyone can close it; the vault then pays the curator or claws pay back.</div>
       <ActionButton label="Close race" testId="close-race" busy={tx.busy} onClick={() => void tx.run("Close race", { address: v.pool.vault, abi: vaultAbi, functionName: "accrue" })} />
     </div>

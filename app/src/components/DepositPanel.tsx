@@ -151,10 +151,11 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
   }
 
   return (
-    <Panel className="lg:sticky lg:top-24" padded={false}>
-      <div className="flex items-center justify-between px-5 pt-5">
+    <Panel className="lg:sticky lg:top-[92px]" padded={false}>
+      <div className="px-5 pt-5 sm:px-6 sm:pt-6">
         <Segmented
           testId="panel-tabs"
+          className="flex w-full"
           value={tab}
           onChange={(t) => {
             setTab(t);
@@ -167,11 +168,11 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
         />
       </div>
 
-      <div className="px-5 pb-5 pt-4">
+      <div className="px-5 pb-5 pt-5 sm:px-6 sm:pb-6">
         {tab === "deposit" ? (
           <>
-            <div className={cx("rounded-xl border bg-bg px-4 py-3.5 transition-colors", "border-line focus-within:border-accent")}>
-              <div className="flex items-center justify-between text-[13.5px] text-fg-2">
+            <div className={cx("rounded-[20px] bg-sunken px-5 py-4 ring-1 ring-transparent transition-shadow", "focus-within:ring-accent")}>
+              <div className="flex items-center justify-between text-[14px] font-medium text-fg-2">
                 <span>You deposit</span>
                 <div className="flex gap-1">
                   {([0, 1] as const).map((s) => (
@@ -180,7 +181,7 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
                       type="button"
                       onClick={() => setSide(s)}
                       disabled={held[s] === 0n}
-                      className={cx("rounded-md px-2 py-0.5 text-[13px] font-medium", inputSide === s ? "bg-raised text-fg" : "text-fg-3 hover:text-fg-2")}
+                      className={cx("rounded-full px-2.5 py-1 text-[13px] font-semibold", inputSide === s ? "bg-pill text-fg shadow-[0_1px_3px_rgb(10_11_13/0.12)]" : "text-fg-3 hover:text-fg-2")}
                     >
                       {s === 0 ? sym0 : sym1}
                     </button>
@@ -193,7 +194,7 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
                 placeholder="0.00"
                 value={amount}
                 onChange={(e) => setAmount(cleanInput(e.target.value))}
-                className="num mt-1 w-full bg-transparent text-[30px] font-light text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none"
+                className="num mt-1.5 w-full bg-transparent text-[36px] font-medium tracking-[-0.025em] text-fg outline-none placeholder:text-fg-3 focus-visible:outline-none"
                 aria-label={`Amount of ${inputSide === 0 ? sym0 : sym1} to deposit`}
               />
               <div className="mt-1 flex items-center justify-between gap-3 text-[13px] text-fg-2">
@@ -201,7 +202,7 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
                   {w ? `Wallet ${compact(Number(formatUnits(inputSide === 0 ? w.balance0 : w.balance1, 18)))} ${inputSide === 0 ? sym0 : sym1}` : "Both tokens, in the vault's ratio"}
                 </span>
                 {w ? (
-                  <button type="button" data-testid="deposit-max" onClick={fillMax} className="rounded-md bg-raised px-2 py-0.5 text-[12.5px] font-medium text-fg-2 hover:text-fg">
+                  <button type="button" data-testid="deposit-max" onClick={fillMax} className="rounded-full bg-raised px-3 py-1 text-[12.5px] font-semibold text-fg hover:bg-line-strong">
                     Max
                   </button>
                 ) : null}
@@ -226,15 +227,15 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
             </div>
             {!gate.open ? (
               <div className="mt-3">
-                <Notice tone="warn" testId="deposit-gate">{gate.reason}</Notice>
+                <Notice tone="neutral" testId="deposit-gate">{gate.reason}</Notice>
               </div>
             ) : null}
           </>
         ) : (
           <>
-            <div className="rounded-xl border border-line bg-bg px-4 py-3.5">
-              <div className="text-[13.5px] text-fg-2">You withdraw</div>
-              <div className="num mt-1 text-[30px] font-light text-fg" data-testid="withdraw-percent">
+            <div className="rounded-[20px] bg-sunken px-5 py-4">
+              <div className="text-[14px] font-medium text-fg-2">You withdraw</div>
+              <div className="num mt-1.5 text-[36px] font-medium tracking-[-0.025em] text-fg" data-testid="withdraw-percent">
                 {pct}%<span className="ml-2 text-[15px] text-fg-3">of your shares</span>
               </div>
               <input
@@ -243,17 +244,17 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
                 max={100}
                 value={pct}
                 onChange={(e) => setPct(Number(e.target.value))}
-                className="mt-2 w-full accent-[var(--accent)]"
+                className="mt-3 w-full"
                 aria-label="Share of your position to withdraw"
               />
-              <div className="mt-2 flex gap-2">
+              <div className="mt-3 flex gap-2">
                 {[25, 50, 75, 100].map((p) => (
                   <button
                     key={p}
                     type="button"
                     data-testid={`withdraw-${p}`}
                     onClick={() => setPct(p)}
-                    className={cx("h-8 flex-1 rounded-lg text-[13.5px] font-medium", pct === p ? "bg-accent-soft text-accent" : "bg-raised text-fg-2 hover:text-fg")}
+                    className={cx("h-9 flex-1 rounded-full text-[13.5px] font-semibold transition-colors", pct === p ? "bg-accent text-white" : "bg-raised text-fg-2 hover:text-fg")}
                   >
                     {p === 100 ? "Max" : `${p}%`}
                   </button>
@@ -269,7 +270,7 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
           </>
         )}
 
-        <div className="mt-4">
+        <div className="mt-5">
           {!isConnected ? (
             <ConnectButton.Custom>
               {({ openConnectModal }) => (
@@ -291,9 +292,9 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
         </div>
 
         {isConnected && !wrongChain && w ? (
-          <div className="mt-5 border-t border-line pt-4">
-            <div className="text-[13.5px] text-fg-2">Your position</div>
-            <div className="num mt-1 text-[20px] font-light text-fg" data-testid="my-position">
+          <div className="mt-6 border-t border-line pt-5">
+            <div className="text-[14px] font-medium text-fg-2">Your position</div>
+            <div className="num mt-1 text-[24px] font-medium tracking-[-0.02em] text-fg" data-testid="my-position">
               {tokenAmount(myValue)} <span className="text-fg-3">{sym1}</span>
             </div>
             <div className="num text-[13px] text-fg-2">
@@ -304,7 +305,7 @@ export function DepositPanel({ v }: { v: VaultSummary }) {
               {w.eth === 0n ? <span className="text-warn"> · no ETH for gas</span> : null}
             </div>
             {tokens.data?.mintable ? (
-              <button type="button" data-testid="mint-tokens" onClick={mint} disabled={tx.busy} className="mt-2 text-[13.5px] font-medium text-accent hover:underline disabled:text-fg-3">
+              <button type="button" data-testid="mint-tokens" onClick={mint} disabled={tx.busy} className="mt-3 inline-flex h-9 items-center rounded-full bg-accent-soft px-4 text-[13.5px] font-semibold text-accent-ink transition-colors hover:bg-accent hover:text-white disabled:bg-raised disabled:text-fg-3">
                 Mint 10 {sym0} and 10 {sym1} test tokens
               </button>
             ) : null}

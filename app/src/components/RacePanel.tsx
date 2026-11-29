@@ -106,25 +106,25 @@ export function RacePanel({ poolId, slot0, seat, owner, events, idleNote, action
         }
       />
 
-      <div className="mb-5 h-1 w-full overflow-hidden rounded-full bg-raised">
-        <div className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
+      <div className="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-raised">
+        <div className="h-full rounded-full bg-accent transition-[width] duration-1000" style={{ width: `${progress * 100}%` }} />
       </div>
 
       <div className="grid gap-6 sm:grid-cols-3" data-testid="race-standing">
         <div>
-          <div className="text-[13.5px] text-fg-2">Against the twin's fair share</div>
-          <div className={cx("num mt-1 text-[26px] font-light", s && s.vsTrade < 0 ? "text-loss" : "text-fg")}>
+          <div className="text-[14px] font-medium text-fg-2">Against the twin's fair share</div>
+          <div className={cx("num mt-1.5 text-[28px] font-medium tracking-[-0.025em]", s && s.vsTrade < 0 ? "text-loss" : "text-fg")}>
             {s ? percent(s.vsTrade, 3, true) : <Skeleton className="h-8 w-24" />}
           </div>
         </div>
         <div>
-          <div className="text-[13.5px] text-fg-2">Against its stricter credit</div>
-          <div className={cx("num mt-1 text-[26px] font-light", s && s.vsCons > 0 ? "text-win" : "text-fg")}>
+          <div className="text-[14px] font-medium text-fg-2">Against its stricter credit</div>
+          <div className={cx("num mt-1.5 text-[28px] font-medium tracking-[-0.025em]", s && s.vsCons > 0 ? "text-win" : "text-fg")}>
             {s ? percent(s.vsCons, 3, true) : <Skeleton className="h-8 w-24" />}
           </div>
         </div>
         <div>
-          <div className="text-[13.5px] text-fg-2">If it closed at this price</div>
+          <div className="text-[14px] font-medium text-fg-2">If it closed at this price</div>
           <div className="mt-1.5">
             {s ? <Tag tone={s.call === "win" ? "win" : s.call === "loss" ? "loss" : "neutral"}>{lapse && s.call === "win" ? "No gain, lapse" : CALL_TEXT[s.call]}</Tag> : <Skeleton className="h-6 w-16" />}
           </div>
@@ -136,13 +136,13 @@ export function RacePanel({ poolId, slot0, seat, owner, events, idleNote, action
         {points.length >= 2 ? (
           <RaceChart points={points} start={d.race.start} end={d.race.end} markStart={d.race.markStart} base={base} now={now} lapse={lapse} />
         ) : (
-          <div className="flex h-[260px] items-center justify-center rounded-xl bg-raised/50 text-[14px] text-fg-2" data-testid="race-chart-pending">
+          <div className="flex h-[260px] items-center justify-center rounded-2xl bg-sunken text-[14px] text-fg-2" data-testid="race-chart-pending">
             {history.isFetching || (!startBlock && !events) ? "Reading the race so far" : "Collecting samples as blocks arrive"}
           </div>
         )}
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-fg-2">
           <span className="inline-flex items-center gap-2">
-            <span className="inline-block h-0.5 w-5 bg-accent" /> {lapse ? "Range it kept" : "Real position"}, with its fees
+            <span className="inline-block h-[3px] w-5 rounded-full bg-accent-ink" /> {lapse ? "Range it kept" : "Real position"}, with its fees
           </span>
           <span className="inline-flex items-center gap-2">
             <span className="inline-block h-0 w-5 border-t-[1.5px] border-dashed border-twin" /> Twin with its fair-share credit
@@ -157,7 +157,7 @@ export function RacePanel({ poolId, slot0, seat, owner, events, idleNote, action
         </p>
       </div>
 
-      <div className="mt-6 border-t border-line pt-5">
+      <div className="mt-7 border-t border-line pt-6">
         <RangeBar
           real={seatRanges(d.seat)}
           twin={twinRanges(d.race)}

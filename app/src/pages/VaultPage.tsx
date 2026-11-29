@@ -46,15 +46,18 @@ export function VaultPage({ address }: { address: string }) {
 
   return (
     <div data-testid="vault-page">
-      <a href="#/" className="text-[14px] text-fg-2 hover:text-fg">
+      <a href="/app" className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-fg-2 hover:text-fg">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
         Vaults
       </a>
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-6">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-6">
         <div className="min-w-0">
-          <h1 className="text-[44px] font-light leading-[52px] tracking-[-0.025em] text-fg" data-testid="vault-title">
+          <h1 className="display text-[36px] leading-[42px] text-fg sm:text-[46px] sm:leading-[52px]" data-testid="vault-title">
             {v.pool.display}
           </h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-fg-2">
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-fg-2">
             <Tag tone={tone} testId="vault-status">
               {v.status}
             </Tag>
@@ -72,7 +75,7 @@ export function VaultPage({ address }: { address: string }) {
         </div>
       </div>
 
-      <div className="mt-9 grid grid-cols-2 gap-x-8 gap-y-7 lg:grid-cols-5" data-testid="vault-stats">
+      <div className="mt-10 grid grid-cols-2 gap-x-8 gap-y-7 rounded-[24px] bg-surface p-6 shadow-card sm:p-7 lg:grid-cols-5" data-testid="vault-stats">
         <Stat label="Assets" value={tokenAmount(v.value)} unit={sym1} sub={`${compact(Number(v.totalSupply) / 1e18)} shares`} testId="stat-assets" />
         <Stat
           label="Record"
@@ -94,20 +97,20 @@ export function VaultPage({ address }: { address: string }) {
         />
         <div data-testid="stat-drawdown">
           <Stat label="Drawdown" value={percent(v.drawdown, 2)} unit="of 3%" />
-          <div className="mt-2.5 max-w-[180px]">
+          <div className="mt-3 max-w-[180px]">
             <Meter value={Math.min(v.drawdown, 0.03)} max={0.03} tone={v.fired ? "loss" : v.drawdown > 0.02 ? "warn" : "accent"} label="Drawdown against the fire line" />
           </div>
         </div>
         <div data-testid="stat-capacity">
           <Stat label="Capacity used" value={percent(Math.min(used, 9.99), 0)} unit={used >= 1 ? "full" : undefined} />
-          <div className="mt-2.5 max-w-[180px]">
+          <div className="mt-3 max-w-[180px]">
             <Meter value={Math.min(used, 1)} max={1} tone="accent" label="Capacity used" />
           </div>
         </div>
         <Stat label="Curator pay kept" value={percent(payShare, 3)} sub={`of the vault, ${compact(Number(v.payKept) / 1e18, 4)} shares`} testId="stat-pay" />
       </div>
 
-      <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="min-w-0 space-y-6">
           <RacePanel
             poolId={v.pool.pool_id}
@@ -139,8 +142,8 @@ export function VaultPage({ address }: { address: string }) {
           {events.isError && !events.data ? <ErrorState title="Could not read the event logs" error={events.error} onRetry={() => events.refetch()} /> : null}
           <Activity owner={v.pool.vault} events={events.data?.events} />
           <Panel>
-            <div className="text-[15px] font-medium text-fg">How this vault pays</div>
-            <ul className="mt-2 grid gap-x-8 gap-y-2 text-[14px] leading-[21px] text-fg-2 sm:grid-cols-2">
+            <div className="text-[17px] font-semibold text-fg">How this vault pays</div>
+            <ul className="mt-3 grid gap-x-8 gap-y-2.5 text-[14.5px] leading-[22px] text-fg-2 sm:grid-cols-2">
               <li>The curator gets 20% of a counted gain, minted as shares that vest over 13 weeks.</li>
               <li>A loss claws back unvested pay, newest week first.</li>
               <li>A gain counts at most five times the fees the race really earned.</li>

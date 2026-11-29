@@ -62,7 +62,8 @@ export function RaceChart({ points, start, end, markStart, base, now, lapse }: P
         "Z"
       : "";
   const yTicks = niceTicks(model.lo, model.hi);
-  const xTicks = Array.from({ length: 5 }, (_, i) => start + ((end - start) * i) / 4);
+  const tickCount = width < 520 ? 3 : 5;
+  const xTicks = Array.from({ length: tickCount }, (_, i) => start + ((end - start) * i) / (tickCount - 1));
   const last = model.rows.at(-1);
   const hovered = hover !== null ? model.rows[hover] : undefined;
 
@@ -85,7 +86,7 @@ export function RaceChart({ points, start, end, markStart, base, now, lapse }: P
   return (
     <div ref={ref} className="relative w-full select-none" data-testid="race-chart">
       <svg width={width} height={H} onMouseMove={onMove} onMouseLeave={() => setHover(null)} role="img" aria-label="Real position against its twin over the race">
-        <rect x={x(markStart)} y={PAD.top} width={Math.max(0, x(end) - x(markStart))} height={innerH} className="fill-raised" opacity={0.7} />
+        <rect x={x(markStart)} y={PAD.top} width={Math.max(0, x(end) - x(markStart))} height={innerH} className="fill-raised" opacity={0.55} />
         <text x={x(markStart) + 6} y={PAD.top + 14} className="fill-fg-3 text-[12.5px]">
           Mark window
         </text>
@@ -98,7 +99,7 @@ export function RaceChart({ points, start, end, markStart, base, now, lapse }: P
           </g>
         ))}
         {xTicks.map((t, i) => (
-          <text key={i} x={x(t)} y={H - 8} textAnchor={i === 0 ? "start" : i === 4 ? "end" : "middle"} className="num fill-fg-3 text-[12.5px]">
+          <text key={i} x={x(t)} y={H - 8} textAnchor={i === 0 ? "start" : i === tickCount - 1 ? "end" : "middle"} className="num fill-fg-3 text-[12.5px]">
             {end - start > 2 * 86400 ? dateTime(t).replace(" UTC", "") : timeOfDay(t)}
           </text>
         ))}
@@ -107,10 +108,10 @@ export function RaceChart({ points, start, end, markStart, base, now, lapse }: P
           <>
             <path d={path("trade")} fill="none" className="stroke-twin" strokeWidth={1.5} strokeDasharray="4 3" />
             <path d={path("cons")} fill="none" className="stroke-twin" strokeWidth={1} opacity={0.6} />
-            <path d={path("real")} fill="none" className="stroke-accent" strokeWidth={2.25} strokeLinejoin="round" />
+            <path d={path("real")} fill="none" className="stroke-accent-ink" strokeWidth={2.5} strokeLinejoin="round" />
           </>
         ) : null}
-        {last ? <circle cx={x(last.t)} cy={y(last.real)} r={3.5} className="fill-accent" /> : null}
+        {last ? <circle cx={x(last.t)} cy={y(last.real)} r={4} className="fill-accent-ink" /> : null}
         {now !== undefined && now < end ? (
           <line x1={x(now)} x2={x(now)} y1={PAD.top} y2={PAD.top + innerH} className="stroke-fg-3" strokeWidth={1} strokeDasharray="2 3" />
         ) : null}
@@ -120,12 +121,12 @@ export function RaceChart({ points, start, end, markStart, base, now, lapse }: P
       </svg>
       {hovered ? (
         <div
-          className="pointer-events-none absolute top-3 rounded-lg border border-line bg-surface px-3 py-2 text-[12.5px] shadow-lg"
+          className="pointer-events-none absolute top-3 rounded-2xl bg-surface px-3.5 py-2.5 text-[12.5px] shadow-float"
           style={{ left: Math.min(Math.max(x(hovered.t) + 10, 0), width - 190) }}
         >
           <div className="num text-fg-2">{dateTime(hovered.t)}</div>
           <div className="num mt-1 text-fg">
-            <span className="text-accent">{lapse ? "Kept range" : "Real"}</span> {hovered.real.toFixed(4)}
+            <span className="text-accent-ink">{lapse ? "Kept range" : "Real"}</span> {hovered.real.toFixed(4)}
           </div>
           <div className="num text-fg">
             <span className="text-fg-2">Twin, fair share</span> {hovered.trade.toFixed(4)}

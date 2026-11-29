@@ -3,12 +3,13 @@ import { useState } from "react";
 import { isAddress, type Address as Addr } from "viem";
 import { RacePanel } from "../components/RacePanel";
 import { Scorecards } from "../components/Scorecards";
-import { Address, Button, Empty, ErrorState, Panel, Skeleton, Stat, Tag } from "../components/ui";
+import { Address, Button, Empty, ErrorState, PageTitle, Panel, Skeleton, Stat, Tag } from "../components/ui";
 import { cx } from "../lib/cx";
 import { useCards, useClient, useEvents } from "../hooks/data";
 import { useApp } from "../lib/context";
 import { percent, sameAddress, shortAddress } from "../lib/format";
 import { readOutside, slot0Of } from "../lib/reads";
+import { href, navigate } from "../lib/router";
 import { record } from "../lib/record";
 
 export function OutsidePage({ owner }: { owner?: string }) {
@@ -30,30 +31,27 @@ export function OutsidePage({ owner }: { owner?: string }) {
   const pool = dep.pools.find((p) => info.data?.poolId && p.pool_id.toLowerCase() === info.data.poolId.toLowerCase());
 
   function go() {
-    if (isAddress(lookup.trim())) window.location.hash = `#/outside/${lookup.trim()}`;
+    if (isAddress(lookup.trim())) navigate(href({ page: "outside", owner: lookup.trim() }));
   }
 
   return (
     <div data-testid="outside-page">
-      <div className="max-w-[760px]">
-        <h1 className="text-[44px] font-light leading-[52px] tracking-[-0.025em] text-fg">Outside LPs</h1>
-        <p className="mt-3 text-[16px] leading-[25px] text-fg-2">
-          Any LP holding Uniswap v4 position NFTs in a Referee pool can enrol them. Each time it replaces its NFTs, the hook races the new
-          ones against the ones it left, on the same swaps as the vault, and writes a scorecard. Nothing is ever paid or clawed back on it.
-        </p>
-      </div>
+      <PageTitle title="Outside LPs">
+        Any LP holding Uniswap v4 position NFTs in a Referee pool can enrol them. Each time it replaces its NFTs, the hook races the new ones
+        against the ones it left, on the same swaps as the vault, and writes a scorecard. Nothing is ever paid or clawed back on it.
+      </PageTitle>
 
-      <div className="mt-8 flex flex-wrap items-end gap-3">
+      <div className="mt-10 flex flex-wrap items-center gap-3">
         {dep.outside.map((o) => (
           <a
             key={o.owner}
-            href={`#/outside/${o.owner}`}
+            href={href({ page: "outside", owner: o.owner })}
             className={cx(
-              "rounded-xl border px-4 py-3 text-left",
-              sameAddress(o.owner, selected) ? "border-accent bg-accent-soft" : "border-line bg-surface hover:border-line-strong",
+              "rounded-[20px] px-5 py-3 text-left transition-colors",
+              sameAddress(o.owner, selected) ? "bg-accent-soft ring-1 ring-accent/40" : "bg-surface shadow-card hover:bg-sunken",
             )}
           >
-            <div className="text-[14.5px] font-medium text-fg">{o.display}</div>
+            <div className="text-[14.5px] font-semibold text-fg">{o.display}</div>
             <div className="mt-0.5 font-mono text-[13px] text-fg-2">{shortAddress(o.owner)}</div>
           </a>
         ))}
@@ -69,9 +67,9 @@ export function OutsidePage({ owner }: { owner?: string }) {
             value={lookup}
             onChange={(e) => setLookup(e.target.value)}
             placeholder="Look up an owner address, 0x…"
-            className="h-11 w-full rounded-xl border border-line bg-surface px-4 font-mono text-[14px] text-fg outline-none placeholder:font-sans placeholder:text-fg-3 focus:border-accent"
+            className="h-12 w-full rounded-full bg-surface px-5 font-mono text-[14px] text-fg shadow-card outline-none ring-1 ring-transparent placeholder:font-sans placeholder:text-fg-3 focus:ring-accent"
           />
-          <Button type="submit" variant="secondary" className="h-11" disabled={!isAddress(lookup.trim())}>
+          <Button type="submit" variant="secondary" className="h-12" disabled={!isAddress(lookup.trim())}>
             Look up
           </Button>
         </form>
@@ -92,14 +90,14 @@ export function OutsidePage({ owner }: { owner?: string }) {
           <Panel>
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="text-[19px] font-medium text-fg">{known?.display ?? "Outside owner"}</div>
+                <div className="text-[22px] font-semibold tracking-[-0.015em] text-fg">{known?.display ?? "Outside owner"}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-fg-2">
                   <span>
                     Owner <Address value={info.data.owner} />
                   </span>
                   {pool ? (
                     <span>
-                      In the pool of <a className="text-fg underline decoration-line-strong underline-offset-[3px]" href={`#/vault/${pool.vault}`}>{pool.display}</a>
+                      In the pool of <a className="font-semibold text-fg hover:text-accent-ink" href={href({ page: "vault", address: pool.vault })}>{pool.display}</a>
                     </span>
                   ) : null}
                   {info.data.nfts.length ? <span>NFTs {info.data.nfts.map((n) => `#${n.toString()}`).join(", ")}</span> : null}

@@ -6,10 +6,10 @@ export function TxStatus({ state, onDismiss, testId = "tx-status" }: { state: Tx
   if (state.status === "idle") return null;
   const tone =
     state.status === "confirmed"
-      ? "border-win/30 bg-win-soft"
+      ? "bg-win-soft"
       : state.status === "failed"
-        ? "border-loss/30 bg-loss-soft"
-        : "border-line bg-raised";
+        ? "bg-loss-soft"
+        : "bg-raised";
   const title = {
     checking: `${state.label}: checking the transaction`,
     wallet: `${state.label}: confirm in your wallet`,
@@ -18,10 +18,10 @@ export function TxStatus({ state, onDismiss, testId = "tx-status" }: { state: Tx
     failed: `${state.label}: not sent`,
   }[state.status];
   return (
-    <div data-testid={testId} data-status={state.status} className={cx("mt-3 rounded-xl border px-4 py-3 text-[14px] leading-[21px]", tone)} role="status" aria-live="polite">
+    <div data-testid={testId} data-status={state.status} className={cx("mt-3 rounded-2xl px-4 py-3.5 text-[14px] leading-[21px]", tone)} role="status" aria-live="polite">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className={cx("font-medium", state.status === "confirmed" ? "text-win" : state.status === "failed" ? "text-loss" : "text-fg")}>
+          <div className={cx("font-semibold", state.status === "confirmed" ? "text-win" : state.status === "failed" ? "text-loss" : "text-fg")}>
             {state.status === "failed" && state.hash ? `${state.label}: failed` : title}
           </div>
           {state.status === "failed" ? <div className="mt-0.5 text-fg-2">{state.message}</div> : null}
@@ -43,7 +43,7 @@ export function TxStatus({ state, onDismiss, testId = "tx-status" }: { state: Tx
           ) : null}
         </div>
         {(state.status === "confirmed" || state.status === "failed") && onDismiss ? (
-          <button type="button" onClick={onDismiss} className="shrink-0 text-[13px] text-fg-2 hover:text-fg">
+          <button type="button" onClick={onDismiss} className="shrink-0 rounded-full px-2 text-[13px] font-semibold text-fg-2 hover:text-fg">
             Dismiss
           </button>
         ) : null}

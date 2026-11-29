@@ -20,16 +20,21 @@ const queryClient = new QueryClient({
 });
 
 function kitTheme(theme: Theme): KitTheme {
-  const shared = { accentColor: theme === "dark" ? "#2f6fff" : "#2463f5", accentColorForeground: "#ffffff", borderRadius: "medium" as const, fontStack: "system" as const, overlayBlur: "small" as const };
+  const shared = { accentColor: "#0052ff", accentColorForeground: "#ffffff", borderRadius: "large" as const, fontStack: "system" as const, overlayBlur: "small" as const };
   const base = theme === "dark" ? darkTheme(shared) : lightTheme(shared);
   return {
     ...base,
     fonts: { body: '"Inter Variable", ui-sans-serif, system-ui, sans-serif' },
+    radii: { ...base.radii, actionButton: "9999px", connectButton: "9999px", modal: "28px", modalMobile: "28px" },
     colors: {
       ...base.colors,
-      modalBackground: theme === "dark" ? "#131315" : "#ffffff",
-      modalBorder: theme === "dark" ? "rgba(255,255,255,0.08)" : "rgba(16,18,24,0.08)",
-      profileForeground: theme === "dark" ? "#131315" : "#ffffff",
+      modalBackground: theme === "dark" ? "#141519" : "#ffffff",
+      modalBorder: theme === "dark" ? "rgba(255,255,255,0.06)" : "rgba(10,11,13,0.06)",
+      modalText: theme === "dark" ? "#ffffff" : "#0a0b0d",
+      modalTextSecondary: theme === "dark" ? "#8a919e" : "#5b616e",
+      actionButtonSecondaryBackground: theme === "dark" ? "#1e2025" : "#eef0f3",
+      generalBorder: theme === "dark" ? "rgba(138,145,158,0.14)" : "rgba(91,97,110,0.13)",
+      profileForeground: theme === "dark" ? "#141519" : "#ffffff",
     },
   };
 }
