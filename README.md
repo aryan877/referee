@@ -81,15 +81,16 @@ Every outcome happened on chain. The full list, oldest first, is in
 | Reckless curator fired, depositor exits | `reckless` | fourth loss [`0x585a25b5…`](https://unichain-sepolia.blockscout.com/tx/0x585a25b5b4464f1dc2dfb3fba6c21aa56f66b9e665cac766ac0fe712937094b5), a stranger's `fire()` [`0xf24780b4…`](https://unichain-sepolia.blockscout.com/tx/0xf24780b4a676ef1170046f347766a30bb6b1d1c3f90c45630c6ff80001152967), the depositor's withdrawal [`0x3f64ed1d…`](https://unichain-sepolia.blockscout.com/tx/0x3f64ed1d9293a52d699aab5873c314c85d7be70cb5021db216b78935b94df7da) |
 | Outside NFT scored, unpaid | `book` | race closed as a win, flagged `F_UNPAID` [`0x1ffd0254…`](https://unichain-sepolia.blockscout.com/tx/0x1ffd02543690b79a859ca4ae2127e039869b6727f172bcd04a2d20758bed5e12) |
 
-The web app in [`app/`](app/README.md) reads every vault, race, scorecard and firing from the chain, and connects a
-browser wallet to mint test tokens, deposit into the `open` vault, withdraw, close a race or fire a curator. Run it
-locally; you need a little Unichain Sepolia ETH for gas, and the deposit panel mints the tokens.
+The web app in [`app/`](app/README.md) opens on a landing page whose numbers are read from the chain as it loads, and
+the app at `/app` reads every vault, race, scorecard and firing, and connects a browser wallet to mint test tokens,
+deposit into the `open` vault, withdraw, close a race or fire a curator. Run it locally; you need a little Unichain
+Sepolia ETH for gas, and the deposit panel mints the tokens.
 
 ```sh
-cd app && npm install && npm run build && npm run preview    # http://127.0.0.1:4174
+cd app && npm install && npm run build && npm run preview    # http://127.0.0.1:4174, the app at /app
 ```
 
-![The web app's vault list, reading Unichain Sepolia](evidence/live/app.png)
+![The web app's landing page, with its numbers read from Unichain Sepolia](evidence/live/app.png)
 
 ## Why it has to be a hook
 
@@ -200,7 +201,7 @@ curator has earned and kept. A curator grows only by being paid, and pay comes o
 | Mutants | 342 of 342 planted bugs caught; [`docs/MUTANTS.md`](docs/MUTANTS.md) gives the commit each row last ran on | `python3 -I test/mutants/run.py` |
 | End to end | Seed 0 for 14 days, from a fresh clone, on the final contracts: a win paid, a loss clawed back, a no call, a lapse, a refused window re-drawn and moved, an outside NFT scored and unpaid, and a reckless curator fired by a public `fire()` at block 2147, its depositor out a block later ([`evidence/e2e/RESULTS.md`](evidence/e2e/RESULTS.md)) | `scripts/e2e.sh --seeds 0 --days 14` |
 | Live testnet | Every outcome above, in real time on Unichain Sepolia | [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md) |
-| Web app | 12 Playwright tests: 6 on a local Anvil chain (mint, approve, deposit, withdraw, close a race, fire a curator) and 6 read-only against Unichain Sepolia | `npm run test:e2e:local`, `npm run test:e2e:live` in `app/` |
+| Web app | 18 Playwright tests, headless: 7 on a local Anvil chain (the landing page, mint, approve, deposit, withdraw, close a race, fire a curator) and 11 read-only against Unichain Sepolia (the landing page's live numbers and 3D logo, every page, a refusing RPC) | `npm run test:e2e:local`, `npm run test:e2e:live` in `app/` |
 | Bots | 62 unit tests for the keeper and the bots | `bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'` |
 | CI | GitHub Actions on every push: one job per test directory, the fork suite, `forge fmt --check`, a forbidden-opcode grep and contract sizes | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 

@@ -1,7 +1,8 @@
 # Referee web app
 
-The web app for Referee: every vault, race, scorecard and firing, read live from the chain, with a wallet for deposits,
-withdrawals, closing a race and firing a curator. It replaces the read-only page in `../web/` for judges and demos.
+The web app for Referee: a landing page at `/` with live numbers from the chain, and the app at `/app` with every vault,
+race, scorecard and firing, read live from the chain, and a wallet for deposits, withdrawals, closing a race and firing a
+curator. It replaces the read-only page in `../web/` for judges and demos.
 
 It reads Unichain Sepolia (chain 1301) by default, from the addresses in
 [`src/deployments/unichain-sepolia.json`](src/deployments/unichain-sepolia.json), which come from
@@ -14,13 +15,13 @@ Needs Node 22 and npm.
 ```sh
 cd app
 npm install
-npm run dev            # http://127.0.0.1:5174, reading Unichain Sepolia
+npm run dev            # http://127.0.0.1:5174, reading Unichain Sepolia; the app is at /app
 ```
 
 For a recording or a demo, serve the production build instead of the dev server:
 
 ```sh
-npm run build && npm run preview    # http://127.0.0.1:4174
+npm run build && npm run preview    # http://127.0.0.1:4174, and http://127.0.0.1:4174/app
 ```
 
 ### Against a local chain
@@ -50,17 +51,22 @@ or fired.
 
 ## What it shows
 
+Routes are plain paths: `/`, `/app`, `/vault/<address>`, `/outside`, `/outside/<owner>` and `/how`. Old `#/` links still
+work and are rewritten to these paths, so `#/` opens `/app`.
+
 | Page | Reads |
 |---|---|
+| Landing | The problem, a turning 3D R, the chain's own counts (races scored, wins paid, losses clawed back, curators fired, vaults live), an animated race of a move against its twin, why it has to be a hook, the wash test, the money from `../evidence/RESULTS.md`, and every live outcome linked to Blockscout |
 | Vaults | Each vault's curator, assets, capacity used against its cap, record (wins, losses, no calls), drawdown against the 3% fire line, and status: Racing, Waiting or Fired |
 | Vault | The current race as real position against its twin over time, the range bar, the commit, window, move, race and close of the current move, every scorecard with its verdict, reasons, pay and claw-back, recent activity, deposit and withdraw, Close race when a race is over, and Fire when `fire()` would succeed |
 | Outside LPs | An NFT owner's seat, NFTs, running record and scorecards, scored and never paid |
-| How it works | The twin, the wash test, why it has to be a hook, and the money from `../evidence/RESULTS.md` |
+| How it works | The twin, one move step by step, why it has to be a hook, the wash test, and the money from `../evidence/RESULTS.md` |
 
-Logs are read from the deploy block in pages of at most 5,000 blocks, four at a time, halving the page when the RPC refuses
-a range; on a public chain they are kept in `localStorage` so a reload only reads new blocks. The race chart samples the
-race at 28 past blocks through Multicall3, and adds a point every five seconds while the page is open. If the RPC keeps
-no history, the chart says so and starts when the page opened.
+Logs are read from the deploy block in pages of at most 5,000 blocks, four at a time. When the RPC names its own limit
+(Unichain Sepolia's public RPC allows 1,000 blocks) the page drops to it at once; other refusals halve it, and a rate
+limit is retried later instead. On a public chain the logs are kept in `localStorage`, so a reload only reads new
+blocks. The race chart samples the race at 28 past blocks through Multicall3, and adds a point every five seconds while
+the page is open. If the RPC keeps no history, the chart says so and starts when the page opened.
 
 ## Checks
 
@@ -70,19 +76,31 @@ npm run lint
 npm run build
 npm run test:e2e:local   # needs npm run chain:local first; resets the chain to its snapshot before running
 npm run test:e2e:live    # read-only, against Unichain Sepolia
-npm run shots            # screenshots of every page into screenshots/, dark and light, desktop, 1512x982 at 2x, mobile
+npm run shots            # every page into screenshots/, dark and light, 1512x982 at 2x, 1440x900 and 390x844, plus logo frames
 ```
 
-Playwright runs headless against the production build (`vite build` then `vite preview`): 6 tests on the local chain and 6
-read-only tests on Unichain Sepolia, plus the screenshot script. The local suite connects through
-an injected EIP-1193 wallet backed by an Anvil account, mints, approves, deposits, withdraws, warps a race past its end,
-closes it, sees the new scorecard, and fires the reckless curator.
+Playwright runs headless against the production build (`vite build` then `vite preview`): 7 tests on the local chain and
+11 read-only tests on Unichain Sepolia, plus the screenshot script. The live tests share one setup step that reads the
+chain's logs once, so the public RPC is asked for them once rather than once a test. They cover the landing page (the
+3D R, the live numbers, Launch app), the R turning and holding still for reduced motion, the flat R when WebGL is
+missing, old hash links, every app page, the theme, and a refusing RPC. The local suite opens the landing page, then
+connects through an injected EIP-1193 wallet backed by an Anvil account, mints, approves, deposits, withdraws, warps a
+race past its end, closes it, sees the new scorecard, and fires the reckless curator.
+
+`PW_LIVE_PORT`, `PW_LIVE_DIST`, `PW_LOCAL_PORT` and `PW_LOCAL_DIST` move the preview servers the tests start, and
+`PW_FRESH=1` makes them build and serve afresh instead of reusing a server already on the port. `SHOT_PAGES=landing,how`
+limits the screenshot script to those pages.
 
 ## Layout
 
 - `src/abi/`: ABIs extracted from Foundry's `../out/` with `npm run abi`. No handwritten ABI fragments.
 - `src/lib/`: chain reads, the log scanner, tick math, race scoring for the chart, formatting.
-- `src/components/`, `src/pages/`: the UI.
+- `src/brand/`: the R, one outline drawn three ways: extruded and lit in three.js through react-three-fiber, the 2D mark,
+  and `public/favicon.svg`. The 3D R loads only on the landing page; a flat R shows until it is ready and when WebGL is
+  missing, and the 3D R holds still for reduced motion.
+- `src/landing/`: the landing page's sections and their data.
+- `src/components/`, `src/pages/`: the UI. Inter, self-hosted through Fontsource with its optical sizes, so headings use
+  Inter Display.
 - `scripts/`: ABI extraction, the deployment sync from `../web/config.json` (`node scripts/sync-deployment.mjs`), and the
   local chain.
 - `e2e/`: Playwright specs and the test wallet.
