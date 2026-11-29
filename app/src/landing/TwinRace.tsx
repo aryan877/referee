@@ -99,8 +99,10 @@ export function TwinRace({ className }: { className?: string }) {
   const raceCount = Math.round(race * N);
   const priceLine = line([
     ...data.pre.slice(0, preCount + 1).map((p, i) => [hx(i), py(p)] as [number, number]),
-    ...data.price.slice(0, raceCount + 1).map((p, i) => [rx(i), py(p)] as [number, number]),
+    ...(race > 0 ? data.price.slice(0, raceCount + 1).map((p, i) => [rx(i), py(p)] as [number, number]) : []),
   ]);
+  const ghostPrice = line([...data.pre.map((p, i) => [hx(i), py(p)] as [number, number]), ...data.price.map((p, i) => [rx(i), py(p)] as [number, number])]);
+  const ghost = (arr: number[]) => line(arr.map((v, i) => [rx(i), vy(v)] as [number, number]));
   const head = raceCount > 0 ? [rx(raceCount), py(data.price[raceCount]!)] : [hx(preCount), py(data.pre[preCount]!)];
   const valuePts = (arr: number[]) => arr.slice(0, raceCount + 1).map((v, i) => [rx(i), vy(v)] as [number, number]);
   const band =
@@ -146,14 +148,14 @@ export function TwinRace({ className }: { className?: string }) {
             <>
               <rect x={xMove} y={oldY[0]} width={xR - xMove} height={oldY[1]! - oldY[0]!} rx={10} className="fill-twin" opacity={0.12 * move} />
               <rect x={xMove} y={oldY[0]} width={xR - xMove} height={oldY[1]! - oldY[0]!} rx={10} fill="none" className="stroke-twin" strokeDasharray="6 5" strokeWidth={1.5} opacity={move} />
-              <text x={xMove + 14} y={oldY[1]! - 12} className="fill-fg-2 text-[13px] font-medium" opacity={move}>
+              <text x={xMove + 14} y={oldY[1]! + 19} className="fill-fg-2 text-[13px] font-medium" opacity={move}>
                 {label.twin}
               </text>
             </>
           ) : null}
           <rect x={move > 0 ? xMove : xL} y={realBandY[0]} width={move > 0 ? xR - xMove : 0} height={realBandY[1]! - realBandY[0]!} rx={10} className="fill-accent-ink" opacity={0.17 * move} />
           {move > 0 ? (
-            <text x={xMove + 14} y={realBandY[0]! + 21} className="fill-accent-ink text-[13px] font-semibold" opacity={move}>
+            <text x={xMove + 14} y={realBandY[0]! - 9} className="fill-accent-ink text-[13px] font-semibold" opacity={move}>
               {label.real}
             </text>
           ) : (
@@ -167,11 +169,14 @@ export function TwinRace({ className }: { className?: string }) {
           <rect x={xMark} y={bot[0]} width={xR - xMark} height={bot[1] - bot[0]} rx={6} className="fill-raised" opacity={closing} />
           <rect x={xMark} y={top[0]} width={xR - xMark} height={top[1] - top[0]} rx={6} className="fill-raised" opacity={closing * 0.7} />
 
+          <path d={ghostPrice} fill="none" className="stroke-fg" strokeWidth={1.5} strokeLinejoin="round" opacity={0.12} />
           <path d={priceLine} fill="none" className="stroke-fg" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" />
           <circle cx={head[0]} cy={head[1]} r={4.5} className="fill-fg" />
           <circle cx={head[0]} cy={head[1]} r={9} className="fill-fg" opacity={0.12} />
 
           <line x1={xMove} x2={xR} y1={vy(100)} y2={vy(100)} className="stroke-line" />
+          <path d={ghost(data.fair)} fill="none" className="stroke-twin" strokeWidth={1.4} strokeDasharray="5 4" opacity={0.3} />
+          <path d={ghost(data.real)} fill="none" className="stroke-accent-ink" strokeWidth={2} strokeLinejoin="round" opacity={0.2} />
           {raceCount > 1 ? (
             <>
               <path d={band} className="fill-twin" opacity={0.16} />
