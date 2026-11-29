@@ -82,7 +82,7 @@ test("every page, both themes, recording size, desktop and mobile", async ({ bro
       await logo.screenshot({ path: join(dir, `logo-frame-${i}.png`) });
       await page.waitForTimeout(1_000);
     }
-    for (const id of ["how", "hook", "wash", "results", "live"]) {
+    for (const id of ["money", "how", "pay", "hook", "live"]) {
       await page.evaluate((s) => document.getElementById(s)?.scrollIntoView(), id);
       await page.waitForTimeout(id === "how" ? 9_000 : 1_800);
       await page.screenshot({ path: join(dir, `landing-section-${id}-dark-recording-1512x982@2x.png`) });

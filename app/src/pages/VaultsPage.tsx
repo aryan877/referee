@@ -3,12 +3,13 @@ import { useAllCards } from "../hooks/cards";
 import { useChainClock, useNow, useTokens, useVaults } from "../hooks/data";
 import { useApp } from "../lib/context";
 import { cx } from "../lib/cx";
-import { compact, duration, feeLabel, integer, percent, shortAddress, tokenAmount } from "../lib/format";
+import { compact, duration, feeLabel, integer, percent, tokenAmount } from "../lib/format";
 import { ratio } from "../lib/math";
 import type { VaultSummary } from "../lib/reads";
 import { record, type Record } from "../lib/record";
 import { href, navigate } from "../lib/router";
 import { statusDetail } from "../lib/status";
+import { NetworkIcon } from "../brand/Network";
 import { Empty, ErrorState, Meter, PageTitle, Skeleton, Tag, type Tone } from "../components/ui";
 
 const FIRE = 0.03;
@@ -101,45 +102,58 @@ export function VaultsPage() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-8">
-        <PageTitle title="Vaults">
-          Each curator is scored on chain, one move at a time, against the range it left. It is paid only for moves that beat that range, and fired
-          once its record falls 3% below its best. Open a vault to watch its race, or deposit into the Open vault.
-          <p className="mt-2 text-[14.5px] leading-[22px] text-fg-3">
-            {dep.warp
-              ? "Local chain: swap flow is a bot replaying real ETH/USDC swaps, with chain time warped."
-              : "Swap flow on this testnet is a bot replaying real ETH/USDC swaps. Chain time is real; nothing is warped."}
-          </p>
-        </PageTitle>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 sm:gap-12" data-testid="totals">
-          <div className="col-span-2 sm:col-span-1">
-            <div className="text-[14px] font-medium text-fg-2">Total assets</div>
-            <div className="num mt-1.5 text-[30px] font-medium tracking-[-0.025em] text-fg">
-              {totals ? compact(Number(totals.value) / 1e18) : <Skeleton className="h-9 w-24" />}
-              {totals ? <span className="ml-1.5 text-[20px] font-normal text-fg-3">{symbol1}</span> : null}
-            </div>
+      <PageTitle
+        title="Vaults"
+        eyebrow={
+          <>
+            <NetworkIcon size={20} />
+            <span className="text-fg">Live on {dep.network}</span>
+          </>
+        }
+      >
+        Every manager here is scored on chain, one move at a time, against the range it left. Open a vault to watch its race, or deposit into
+        the open one.
+        <p className="mt-3 text-[14.5px] leading-[22px] text-fg-3">
+          {dep.warp
+            ? "Local chain: swap flow is a bot replaying real ETH/USDC swaps, with chain time warped."
+            : "Swap flow is a bot replaying real ETH/USDC swaps on test tokens. Chain time is real and nothing is warped."}
+        </p>
+      </PageTitle>
+
+      <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-7 rounded-[28px] bg-surface p-7 shadow-card sm:p-8 lg:grid-cols-4" data-testid="totals">
+        <div>
+          <div className="text-[14px] font-medium text-fg-2">Total assets</div>
+          <div className="num display mt-2 text-[34px] leading-[40px] text-fg">
+            {totals ? compact(Number(totals.value) / 1e18) : <Skeleton className="h-9 w-24" />}
+            {totals ? <span className="ml-1.5 text-[20px] text-fg-3">{symbol1}</span> : null}
           </div>
-          <div>
-            <div className="text-[14px] font-medium text-fg-2">Races scored</div>
-            <div className="num mt-1.5 text-[30px] font-medium tracking-[-0.025em] text-fg">{totals ? integer(totals.races) : <Skeleton className="h-9 w-12" />}</div>
+        </div>
+        <div>
+          <div className="text-[14px] font-medium text-fg-2">Races scored</div>
+          <div className="num display mt-2 text-[34px] leading-[40px] text-fg">{totals ? integer(totals.races) : <Skeleton className="h-9 w-12" />}</div>
+        </div>
+        <div>
+          <div className="text-[14px] font-medium text-fg-2">Racing now</div>
+          <div className="num display mt-2 text-[34px] leading-[40px] text-fg">
+            {totals ? (
+              <>
+                {totals.racing}
+                <span className="text-[20px] text-fg-3"> of {vaults.data!.length}</span>
+              </>
+            ) : (
+              <Skeleton className="h-9 w-16" />
+            )}
           </div>
-          <div>
-            <div className="text-[14px] font-medium text-fg-2">Racing now</div>
-            <div className="num mt-1.5 text-[30px] font-medium tracking-[-0.025em] text-fg">
-              {totals ? (
-                <>
-                  {totals.racing}
-                  <span className="text-[20px] font-normal text-fg-3"> of {vaults.data!.length}</span>
-                </>
-              ) : (
-                <Skeleton className="h-9 w-16" />
-              )}
-            </div>
+        </div>
+        <div>
+          <div className="text-[14px] font-medium text-fg-2">Curators fired</div>
+          <div className={cx("num display mt-2 text-[34px] leading-[40px]", totals?.fired ? "text-loss" : "text-fg")}>
+            {totals ? integer(totals.fired) : <Skeleton className="h-9 w-12" />}
           </div>
         </div>
       </div>
 
-      <div className="mt-12">
+      <div className="mt-4">
         {vaults.isError && !vaults.data ? (
           <div className="mb-6">
             <ErrorState title="Could not read the vaults" error={vaults.error} onRetry={() => vaults.refetch()} />
@@ -147,12 +161,11 @@ export function VaultsPage() {
         ) : null}
         {vaults.data && vaults.data.length === 0 ? <Empty title="No vaults in this deployment yet">A vault appears here as soon as the factory launches one.</Empty> : null}
 
-        <div className="hidden overflow-hidden rounded-[24px] bg-surface shadow-card md:block">
+        <div className="hidden overflow-hidden rounded-[28px] bg-surface shadow-card md:block">
           <table className="w-full border-collapse text-left" data-testid="vaults-table">
             <thead>
               <tr className="whitespace-nowrap border-b border-line text-[13.5px] text-fg-2">
-                <th className="py-4 pl-6 pr-3 font-medium">Vault</th>
-                <th className="px-3 py-4 font-medium" title="The manager that moves this vault's liquidity between price ranges">Curator</th>
+                <th className="py-4 pl-7 pr-3 font-medium">Vault</th>
                 <th className="px-3 py-4 text-right font-medium">Assets</th>
                 <th className="px-3 py-4 font-medium" title="How much of the deposit cap is in use. The cap grows only as the curator earns and keeps pay">Capacity</th>
                 <th className="px-3 py-4 font-medium" title="Races won, lost and no call against the twin, the range the curator left">
@@ -177,7 +190,7 @@ export function VaultsPage() {
                           window.scrollTo({ top: 0 });
                         }}
                       >
-                        <td className="py-4 pl-6 pr-3">
+                        <td className="py-5 pl-7 pr-3">
                           <div className="flex items-center gap-3.5">
                             <HorizonBadge v={v} />
                             <div className="min-w-0">
@@ -190,7 +203,6 @@ export function VaultsPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="whitespace-nowrap px-3 py-4 font-mono text-[13.5px] text-fg-2">{shortAddress(v.curator)}</td>
                         <td className="num whitespace-nowrap px-3 py-4 text-right text-[15px] font-medium text-fg">
                           {tokenAmount(v.value)} <span className="font-normal text-fg-3">{symbol1}</span>
                         </td>
@@ -203,7 +215,7 @@ export function VaultsPage() {
                         <td className="px-3 py-4">
                           <DrawdownCell v={v} />
                         </td>
-                        <td className="min-w-[190px] py-4 pl-3 pr-6">
+                        <td className="w-[200px] py-4 pl-3 pr-6">
                           <Tag tone={statusTone(v)} testId={`status-${v.pool.label}`}>
                             {v.status}
                           </Tag>
@@ -214,8 +226,8 @@ export function VaultsPage() {
                   })
                 : Array.from({ length: Math.max(dep.pools.length, 3) }, (_, i) => (
                     <tr key={i} className="border-b border-line last:border-b-0">
-                      {Array.from({ length: 7 }, (__, j) => (
-                        <td key={j} className={cx("py-6", j === 0 ? "pl-6 pr-3" : j === 6 ? "pl-3 pr-6" : "px-3")}>
+                      {Array.from({ length: 6 }, (__, j) => (
+                        <td key={j} className={cx("py-6", j === 0 ? "pl-6 pr-3" : j === 5 ? "pl-3 pr-6" : "px-3")}>
                           <Skeleton className={cx("h-5", j === 0 ? "w-56" : "w-20")} />
                         </td>
                       ))}

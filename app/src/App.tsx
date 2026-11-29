@@ -1,5 +1,6 @@
-import { Footer, Header, NetworkBanner } from "./components/Chrome";
+import { Footer, Header, NetworkBanner, WRAP } from "./components/Chrome";
 import { buttonClass } from "./components/button";
+import { cx } from "./lib/cx";
 import { useRoute } from "./lib/router";
 import { HowPage } from "./pages/HowPage";
 import { Landing } from "./pages/Landing";
@@ -9,12 +10,20 @@ import { VaultsPage } from "./pages/VaultsPage";
 
 export function App() {
   const route = useRoute();
-  if (route.page === "landing") return <Landing />;
+  if (route.page === "landing") {
+    return (
+      <div className="min-h-screen" data-testid="landing">
+        <Header route={route} />
+        <Landing />
+        <Footer />
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-screen flex-col" data-testid="app-shell">
       <Header route={route} />
       <NetworkBanner />
-      <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 pt-12">
+      <main className={cx(WRAP, "flex-1 pb-28 pt-14")}>
         {route.page === "vaults" ? <VaultsPage /> : null}
         {route.page === "vault" ? <VaultPage address={route.address} /> : null}
         {route.page === "outside" ? <OutsidePage owner={route.owner} /> : null}

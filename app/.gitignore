@@ -9,3 +9,6 @@ playwright-report/
 .local-run.log
 screenshots/
 dist-e2e/
+
+# research captures of other sites
+research/*.png

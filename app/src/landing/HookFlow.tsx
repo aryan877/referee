@@ -17,7 +17,7 @@ function Wires({ from, to }: { from: number[]; to: number[] }) {
   );
 }
 
-export function HookFlow() {
+export function HookFlow({ table = true }: { table?: boolean }) {
   return (
     <div className="rounded-[28px] bg-surface p-6 shadow-card sm:p-8" data-testid="hook-flow">
       <div className="flex flex-col items-stretch gap-4 lg:flex-row lg:items-center lg:gap-0">
@@ -56,6 +56,7 @@ export function HookFlow() {
         </div>
       </div>
 
+      {table ? (
       <div className="mt-8 overflow-x-auto">
         <table className="w-full min-w-[680px] text-left text-[14.5px] leading-[22px]">
           <thead>
@@ -76,6 +77,7 @@ export function HookFlow() {
           </tbody>
         </table>
       </div>
+      ) : null}
     </div>
   );
 }

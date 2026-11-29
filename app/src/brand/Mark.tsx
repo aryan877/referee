@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { R_HEIGHT, R_WIDTH, rPath } from "./glyph";
+import { wordmark } from "./wordmark";
 
 const PATH = rPath();
 
@@ -21,11 +22,20 @@ export function RGlyph({ size, className, solid }: { size?: number; className?: 
   );
 }
 
-export function Wordmark({ size = 26 }: { size?: number }) {
+const WORD = wordmark();
+
+export function Wordmark({ height = 22, className }: { height?: number; className?: string }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <RGlyph size={size} />
-      <span className="text-[19px] font-semibold tracking-[-0.02em] text-fg">Referee</span>
-    </span>
+    <svg
+      height={height}
+      width={(height * WORD.width) / WORD.height}
+      viewBox={`0 0 ${WORD.width.toFixed(2)} ${WORD.height.toFixed(2)}`}
+      className={className ?? "text-fg"}
+      role="img"
+      aria-label="Referee"
+    >
+      <path d={WORD.r} fillRule="evenodd" fill="currentColor" />
+      <path d={WORD.rest} fill="currentColor" />
+    </svg>
   );
 }

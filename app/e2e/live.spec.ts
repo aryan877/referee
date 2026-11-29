@@ -17,9 +17,13 @@ async function frames(logo: Locator, count: number, gap: number): Promise<Buffer
   return shots;
 }
 
-test("the landing page shows the problem, the 3D R and live numbers from the chain", async ({ page }) => {
+test("the landing page says what Referee does, shows the 3D R, the live card and live numbers from the chain", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByTestId("hero-title")).toHaveText("Your LP manager gets paid even when its moves cost you money.");
+  await expect(page.getByTestId("hero-title")).toHaveText("Pay your LP manager only for moves that beat staying put.");
+  await expect(page.getByTestId("hero-sub")).toContainText("Uniswap v4 hook");
+  await expect(page.getByTestId("hero-card")).toBeVisible();
+  await expect(page.getByTestId("hero-feed").locator("li").first()).toContainText(/Win|Loss|No call|Lapse/, { timeout: 90_000 });
+  await expect(page.getByTestId("network-icon").first()).toHaveAttribute("src", "/brand/unichain-testnet.svg");
   await expect(page.getByTestId("logo-3d")).toHaveAttribute("data-state", /^(canvas|fallback)$/, { timeout: 30_000 });
   if ((await page.getByTestId("logo-3d").getAttribute("data-state")) === "canvas") await expect(page.getByTestId("logo-3d").locator("canvas")).toBeVisible();
   else await expect(page.getByTestId("logo-fallback").locator("svg")).toBeVisible();
@@ -71,6 +75,7 @@ test("the 3D R turns, and holds still for reduced motion", async ({ page, browse
   await calm.goto("/");
   const calmLogo = calm.getByTestId("logo-3d");
   await expect(calmLogo).toHaveAttribute("data-state", "canvas", { timeout: 30_000 });
+  await calm.addStyleTag({ content: "[data-testid=hero-card] { visibility: hidden; }" });
   await calm.waitForTimeout(1_500);
   const held = await frames(calmLogo, 2, 1_200);
   expect(held[0]!.equals(held[1]!)).toBe(true);

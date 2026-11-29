@@ -36,7 +36,7 @@ export function OutsidePage({ owner }: { owner?: string }) {
 
   return (
     <div data-testid="outside-page">
-      <PageTitle title="Outside LPs">
+      <PageTitle title="Outside LPs" eyebrow="Scored, never paid">
         Any LP holding Uniswap v4 position NFTs in a Referee pool can enrol them to be scored. Each time it replaces its NFTs, the hook races
         the new ones against the ones it left, on the same swaps as the vault, and writes a scorecard. Nothing is ever paid or clawed back on them.
       </PageTitle>

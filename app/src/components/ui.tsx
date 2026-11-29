@@ -29,13 +29,14 @@ export function SectionTitle({ title, aside, sub }: { title: string; aside?: Rea
   );
 }
 
-export function PageTitle({ title, children, testId }: { title: ReactNode; children?: ReactNode; testId?: string }) {
+export function PageTitle({ title, eyebrow, children, testId }: { title: ReactNode; eyebrow?: ReactNode; children?: ReactNode; testId?: string }) {
   return (
-    <div className="max-w-[760px]">
-      <h1 className="display text-[40px] leading-[46px] text-fg sm:text-[48px] sm:leading-[54px]" data-testid={testId}>
+    <div className="max-w-[720px]">
+      {eyebrow ? <div className="mb-5 flex items-center gap-2 text-[15px] font-semibold text-accent-ink">{eyebrow}</div> : null}
+      <h1 className="display text-[40px] leading-[1.04] text-fg sm:text-[54px]" data-testid={testId}>
         {title}
       </h1>
-      {children ? <div className="mt-4 text-[17px] leading-[27px] text-fg-2">{children}</div> : null}
+      {children ? <div className="mt-5 text-pretty text-[18px] leading-[28px] text-fg-2">{children}</div> : null}
     </div>
   );
 }

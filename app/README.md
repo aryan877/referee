@@ -56,7 +56,7 @@ work and are rewritten to these paths, so `#/` opens `/app`.
 
 | Page | Reads |
 |---|---|
-| Landing | The problem, a turning 3D R, the chain's own counts (races scored, wins paid, losses clawed back, curators fired, vaults live), an animated race of a move against its twin, why it has to be a hook, the wash test, the money from `../evidence/RESULTS.md`, and every live outcome linked to Blockscout |
+| Landing | What Referee does in one line, the turning 3D R beside a live card (the race running now and the latest verdicts, with pay and claw-backs), the chain's own counts (races scored, wins paid, losses clawed back, curators fired, vaults live), the money from `../evidence/RESULTS.md` for every replayed manager, an animated race of a move against its twin, the vault's pay rules, why it has to be a hook, the wash test, and every live outcome linked to Blockscout |
 | Vaults | Each vault's curator, assets, capacity used against its cap, record (wins, losses, no calls), drawdown against the 3% fire line, and status: Racing, Waiting or Fired |
 | Vault | The current race as real position against its twin over time, the range bar, the commit, window, move, race and close of the current move, every scorecard with its verdict, reasons, pay and claw-back, recent activity, deposit and withdraw, Close race when a race is over, and Fire when `fire()` would succeed |
 | Outside LPs | An NFT owner's seat, NFTs, running record and scorecards, scored and never paid |
@@ -97,10 +97,23 @@ limits the screenshot script to those pages.
 - `src/lib/`: chain reads, the log scanner, tick math, race scoring for the chart, formatting.
 - `src/brand/`: the R, one outline drawn three ways: extruded and lit in three.js through react-three-fiber, the 2D mark,
   and `public/favicon.svg`. The 3D R loads only on the landing page; a flat R shows until it is ready and when WebGL is
-  missing, and the 3D R holds still for reduced motion.
+  missing, and the 3D R holds still for reduced motion. `wordmark.ts` draws the Referee wordmark from the same R and
+  hand-built lowercase letters; `referee-wordmark-white.svg`, `referee-wordmark-black.svg` and `referee-mark.svg` are
+  exports of it. `Network.tsx` shows the Unichain network icon.
 - `src/landing/`: the landing page's sections and their data.
 - `src/components/`, `src/pages/`: the UI. Inter, self-hosted through Fontsource with its optical sizes, so headings use
   Inter Display.
 - `scripts/`: ABI extraction, the deployment sync from `../web/config.json` (`node scripts/sync-deployment.mjs`), and the
   local chain.
 - `e2e/`: Playwright specs and the test wallet.
+
+## Design and credits
+
+The landing page follows [`research/DESIGN_BRIEF.md`](research/DESIGN_BRIEF.md), written from Coinbase, Base, Stripe,
+Morpho, Linear, Ethena and Uniswap. `public/og.png` and `public/apple-touch-icon.png` are rendered from the wordmark, the
+3D R and the favicon.
+
+The Unichain network icons in `public/brand/` (`unichain-testnet.svg`, `unichain-mainnet.svg`) are the official files from
+the Unichain brand kit, unmodified: <https://www.unichain.org/brand-kit>, downloaded from
+<https://www.unichain.org/assets/zip/unichain-brand-kit.zip> (`Network icons/Testnet.svg` and `Network icons/Mainnet.svg`).
+Unichain is a trademark of its owners. Uniswap's brand assets have no v4 mark, so "Uniswap v4" stays plain text.

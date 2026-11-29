@@ -52,12 +52,12 @@ export function VaultPage({ address }: { address: string }) {
         </svg>
         Vaults
       </a>
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-6">
+      <div className="mt-6 flex flex-wrap items-start justify-between gap-6">
         <div className="min-w-0">
-          <h1 className="display text-[36px] leading-[42px] text-fg sm:text-[46px] sm:leading-[52px]" data-testid="vault-title">
+          <h1 className="display text-[38px] leading-[1.05] text-fg sm:text-[52px]" data-testid="vault-title">
             {v.pool.display}
           </h1>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-fg-2">
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[14px] text-fg-2">
             <Tag tone={tone} testId="vault-status">
               {v.status}
             </Tag>
@@ -75,7 +75,7 @@ export function VaultPage({ address }: { address: string }) {
         </div>
       </div>
 
-      <div className="mt-10 grid grid-cols-2 gap-x-8 gap-y-7 rounded-[24px] bg-surface p-6 shadow-card sm:p-7 lg:grid-cols-5" data-testid="vault-stats">
+      <div className="mt-10 grid grid-cols-2 gap-x-8 gap-y-7 rounded-[28px] bg-surface p-7 shadow-card sm:p-8 lg:grid-cols-5" data-testid="vault-stats">
         <Stat label="Assets" value={tokenAmount(v.value)} unit={sym1} sub={`${compact(Number(v.totalSupply) / 1e18)} shares`} testId="stat-assets" hint={`Everything the vault holds, valued in ${sym1}`} />
         <Stat
           label="Record"

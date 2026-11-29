@@ -1,14 +1,18 @@
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useAccount, useSwitchChain } from "wagmi";
 import { Wordmark } from "../brand/Mark";
+import { NetworkIcon } from "../brand/Network";
 import { useChainClock } from "../hooks/data";
 import { useApp, useTheme } from "../lib/context";
 import { cx } from "../lib/cx";
 import { integer } from "../lib/format";
 import { href, type Route } from "../lib/router";
+import { buttonClass } from "./button";
 import { Address, Button, Notice } from "./ui";
 
 export const GITHUB = "https://github.com/aryan877/referee";
+
+export const WRAP = "mx-auto w-full max-w-[1296px] px-6 lg:px-12";
 
 const NAV: { label: string; route: Route; match: Route["page"][] }[] = [
   { label: "Vaults", route: { page: "vaults" }, match: ["vaults", "vault"] },
@@ -76,57 +80,75 @@ function Connect() {
   );
 }
 
+function NavLinks({ route, mobile }: { route: Route; mobile?: boolean }) {
+  return (
+    <>
+      {NAV.map((item) => {
+        const active = item.match.includes(route.page);
+        return (
+          <a
+            key={item.label}
+            href={href(item.route)}
+            aria-current={active ? "page" : undefined}
+            className={cx(
+              "whitespace-nowrap rounded-full font-semibold transition-colors",
+              mobile ? "px-3.5 py-1.5 text-[14px]" : "px-4 py-2 text-[15px]",
+              active ? "bg-raised text-fg" : "text-fg-2 hover:text-fg",
+            )}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+      <a
+        href={GITHUB}
+        target="_blank"
+        rel="noreferrer noopener"
+        className={cx("whitespace-nowrap rounded-full font-semibold text-fg-2 transition-colors hover:text-fg", mobile ? "px-3.5 py-1.5 text-[14px]" : "px-4 py-2 text-[15px]")}
+      >
+        GitHub
+      </a>
+    </>
+  );
+}
+
 export function Header({ route }: { route: Route }) {
   const { dep } = useApp();
   const clock = useChainClock();
+  const landing = route.page === "landing";
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg">
-      <div className="mx-auto flex h-[68px] max-w-[1360px] items-center gap-8 px-6">
+    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-xl">
+      <div className={cx(WRAP, "flex h-[72px] items-center gap-8")}>
         <a href="/" className="flex items-center rounded-full" aria-label="Referee home">
-          <Wordmark size={24} />
+          <Wordmark height={23} />
         </a>
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {NAV.map((item) => {
-            const active = item.match.includes(route.page);
-            return (
-              <a
-                key={item.label}
-                href={href(item.route)}
-                aria-current={active ? "page" : undefined}
-                className={cx(
-                  "rounded-full px-4 py-2 text-[15px] font-semibold transition-colors",
-                  active ? "bg-raised text-fg" : "text-fg-2 hover:text-fg",
-                )}
-              >
-                {item.label}
-              </a>
-            );
-          })}
+        <nav className="hidden items-center gap-0.5 md:flex" aria-label="Main">
+          <NavLinks route={route} />
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <div className="mr-2 hidden text-right leading-tight lg:block" data-testid="chain-label">
-            <div className="text-[13.5px] font-semibold text-fg">{dep.network}</div>
-            <div className="num text-[12.5px] text-fg-2">
-              {clock.data ? `Block ${integer(clock.data.number)}` : clock.isError ? "RPC unreachable" : "Reading chain"}
+          {landing ? null : (
+            <div className="mr-2 hidden items-center gap-2.5 rounded-full bg-raised py-1.5 pl-1.5 pr-4 lg:flex" data-testid="chain-label">
+              <NetworkIcon size={28} className="rounded-full" />
+              <div className="leading-tight">
+                <div className="text-[13px] font-semibold text-fg">{dep.network}</div>
+                <div className="num text-[12px] text-fg-2">
+                  {clock.data ? `Block ${integer(clock.data.number)}` : clock.isError ? "RPC unreachable" : "Reading chain"}
+                </div>
+              </div>
             </div>
-          </div>
+          )}
           <ThemeToggle />
-          <Connect />
+          {landing ? (
+            <a href="/app" className={buttonClass("primary", "sm", "h-11 px-6 text-[15px]")} data-testid="nav-launch">
+              Launch app
+            </a>
+          ) : (
+            <Connect />
+          )}
         </div>
       </div>
       <nav className="flex gap-1 overflow-x-auto px-4 pb-2.5 md:hidden" aria-label="Main mobile">
-        {NAV.map((item) => {
-          const active = item.match.includes(route.page);
-          return (
-            <a
-              key={item.label}
-              href={href(item.route)}
-              className={cx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-semibold", active ? "bg-raised text-fg" : "text-fg-2")}
-            >
-              {item.label}
-            </a>
-          );
-        })}
+        <NavLinks route={route} mobile />
       </nav>
     </header>
   );
@@ -138,7 +160,7 @@ export function NetworkBanner() {
   const { switchChain, isPending, error } = useSwitchChain();
   if (!isConnected || chainId === expected.id) return null;
   return (
-    <div className="mx-auto max-w-[1360px] px-6 pt-6">
+    <div className={cx(WRAP, "pt-6")}>
       <Notice
         tone="warn"
         testId="wrong-network-banner"
@@ -189,27 +211,37 @@ export function ContractList() {
 export function Footer() {
   const { dep, explorer } = useApp();
   return (
-    <footer className="mt-24 bg-wash" data-testid="footer">
-      <div className="mx-auto max-w-[1360px] px-6 py-12">
-        <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
+    <footer className="bg-wash" data-testid="footer">
+      <div className={cx(WRAP, "py-16 sm:py-20")}>
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-20">
           <div>
             <a href="/" aria-label="Referee home">
-              <Wordmark size={22} />
+              <Wordmark height={34} />
             </a>
-            <p className="mt-4 max-w-sm text-[14px] leading-[22px] text-fg-2">
-              Referee is a Uniswap v4 hook that races each move of a liquidity manager against the range it left, and a vault that pays only for
-              moves that beat it. Every number here is read from {dep.network} by your browser, with no server in between.
+            <p className="mt-5 max-w-[380px] text-[15px] leading-[24px] text-fg-2">
+              A Uniswap v4 hook that scores every move an LP manager makes against the range it left, and a vault that pays only for the moves
+              that win. Built for the Uniswap Hook Incubator, UHI11.
             </p>
-            <p className="mt-3 text-[13px] text-fg-3">
-              Chain {dep.chain_id}, deployed at block <span className="num">{integer(dep.deploy_block)}</span>.
-              {explorer ? null : " No block explorer on a local chain."}
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a href="/app" className={buttonClass("primary", "sm", "h-11 px-5")}>
+                Launch app
+              </a>
+              <a href={GITHUB} target="_blank" rel="noreferrer noopener" className={buttonClass("secondary", "sm", "h-11 px-5")}>
+                Source on GitHub
+              </a>
+            </div>
+            <div className="mt-8 flex items-center gap-2.5 text-[14px] font-semibold text-fg">
+              <NetworkIcon size={22} />
+              Live on {dep.network}
+            </div>
+            <p className="mt-3 text-[13px] leading-[20px] text-fg-3">
+              Chain {dep.chain_id}. Deployed at block <span className="num">{integer(dep.deploy_block)}</span>
+              {explorer ? ", every contract source-verified on Blockscout." : ". No block explorer on a local chain."} Every number in the app is
+              read from the chain by your browser. MIT licence.
             </p>
-            <a href={GITHUB} target="_blank" rel="noreferrer noopener" className="mt-4 inline-block text-[14px] font-semibold text-fg hover:text-accent-ink">
-              Source on GitHub
-            </a>
           </div>
           <div>
-            <div className="mb-2 text-[14px] font-semibold text-fg">Contracts</div>
+            <div className="mb-3 text-[15px] font-semibold text-fg">Contracts</div>
             <ContractList />
           </div>
         </div>

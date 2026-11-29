@@ -7,7 +7,7 @@ import { integer, shortAddress } from "../lib/format";
 import { href } from "../lib/router";
 import { OUTCOMES, SEPOLIA_EXPLORER, type Outcome } from "./data";
 
-export function LiveStats() {
+export function LiveStats({ compact }: { compact?: boolean }) {
   const { dep, explorer } = useApp();
   const vaults = useVaults();
   const events = useEvents();
@@ -19,32 +19,32 @@ export function LiveStats() {
     return [
       { key: "races", label: "Races scored", value: count("RaceClosed") },
       { key: "paid", label: "Wins paid", value: count("PayAccrued") },
-      { key: "clawed", label: "Losses clawed back", value: count("PayClawedBack") },
+      { key: "clawed", label: compact ? "Clawed back" : "Losses clawed back", value: count("PayClawedBack") },
       { key: "fired", label: "Curators fired", value: vaults.data ? vaults.data.filter((v) => v.fired).length : undefined },
       { key: "vaults", label: "Vaults live", value: vaults.data?.length },
     ];
-  }, [events.data, vaults.data]);
+  }, [events.data, vaults.data, compact]);
 
   const failed = (events.isError && !events.data) || (vaults.isError && !vaults.data);
 
   return (
     <div data-testid="live-stats">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+      <div className={cx("grid", compact ? "grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-5" : "grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5")}>
         {stats.map((s) => (
           <div key={s.key} data-testid={`live-${s.key}`}>
-            <div className="num display h-[52px] text-[44px] leading-[52px] text-fg sm:text-[52px]">
-              {s.value !== undefined ? integer(s.value) : failed ? "–" : <Skeleton className="mt-1 h-11 w-20" />}
+            <div className={cx("num display text-fg", compact ? "h-[38px] text-[34px] leading-[38px]" : "h-[52px] text-[44px] leading-[52px] sm:text-[52px]")}>
+              {s.value !== undefined ? integer(s.value) : failed ? "–" : <Skeleton className={compact ? "mt-1 h-8 w-12" : "mt-1 h-11 w-20"} />}
             </div>
-            <div className="mt-2 text-[15px] font-medium text-fg-2">{s.label}</div>
+            <div className={cx("font-medium text-fg-2", compact ? "mt-1.5 text-[13.5px] leading-[18px]" : "mt-2 text-[15px]")}>{s.label}</div>
           </div>
         ))}
       </div>
-      <p className="mt-8 text-[14px] text-fg-3" data-testid="live-source">
+      <p className={cx("text-fg-3", compact ? "mt-6 text-[13px] leading-[20px]" : "mt-8 text-[14px]")} data-testid="live-source">
         {failed ? (
           <>The public RPC did not answer. The numbers load again on their own.</>
         ) : (
           <>
-            Read from {dep.network} by your browser, not a server
+            Read from {dep.network} by your browser
             {clock.data ? (
               <>
                 , at block{" "}
