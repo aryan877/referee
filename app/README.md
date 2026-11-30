@@ -117,3 +117,7 @@ The Unichain network icons in `public/brand/` (`unichain-testnet.svg`, `unichain
 the Unichain brand kit, unmodified: <https://www.unichain.org/brand-kit>, downloaded from
 <https://www.unichain.org/assets/zip/unichain-brand-kit.zip> (`Network icons/Testnet.svg` and `Network icons/Mainnet.svg`).
 Unichain is a trademark of its owners. Uniswap's brand assets have no v4 mark, so "Uniswap v4" stays plain text.
+
+## Live deploy
+
+The production build is served at https://referee.aryankumar.dev as a Cloudflare Worker with static assets (`wrangler.toml`): `npm run build && npx wrangler deploy`.
