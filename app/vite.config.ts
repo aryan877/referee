@@ -15,7 +15,6 @@ export default defineConfig({
         manualChunks: {
           wallet: ["@rainbow-me/rainbowkit", "wagmi", "@tanstack/react-query"],
           viem: ["viem"],
-          three: ["three"],
         },
       },
     },

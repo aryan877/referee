@@ -1,5 +1,4 @@
 import { useRef, type ReactNode } from "react";
-import { Logo3D } from "../brand/Logo3D";
 import { RGlyph } from "../brand/Mark";
 import { NetworkBadge, NetworkIcon } from "../brand/Network";
 import { WRAP } from "../components/Chrome";
@@ -62,9 +61,13 @@ function Hero() {
 
       <div className="rise relative mx-auto w-full max-w-[540px]" style={{ animationDelay: "120ms" }}>
         <div className="relative h-[660px] overflow-hidden rounded-[40px] bg-raised dark:bg-surface max-sm:h-[600px]" data-testid="hero-stage">
-          <div className="absolute -right-[13%] -top-[3%] w-[90%]">
-            <Logo3D />
-          </div>
+          <img
+            src="/brand/ref.svg"
+            alt="Referee mascot holding up a red card"
+            className="absolute right-[17%] top-[2%] w-[46%] select-none"
+            draggable={false}
+            data-testid="hero-mascot"
+          />
           <div className="absolute bottom-5 left-5 w-[min(348px,calc(100%-40px))] sm:bottom-7 sm:left-7">
             <HeroCard />
           </div>

@@ -119,7 +119,8 @@ export function Header({ route }: { route: Route }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-xl">
       <div className={cx(WRAP, "flex h-[72px] items-center gap-8")}>
-        <a href="/" className="flex items-center rounded-full" aria-label="Referee home">
+        <a href="/" className="flex items-center gap-2 rounded-full" aria-label="Referee home">
+          <img src="/brand/ref-face.svg" alt="" width={34} height={34} className="-my-1" draggable={false} />
           <Wordmark height={23} />
         </a>
         <nav className="hidden items-center gap-0.5 md:flex" aria-label="Main">
@@ -215,7 +216,8 @@ export function Footer() {
       <div className={cx(WRAP, "py-16 sm:py-20")}>
         <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-20">
           <div>
-            <a href="/" aria-label="Referee home">
+            <a href="/" className="inline-flex items-center gap-3" aria-label="Referee home">
+              <img src="/brand/ref-face.svg" alt="" width={48} height={48} draggable={false} />
               <Wordmark height={34} />
             </a>
             <p className="mt-5 max-w-[380px] text-[15px] leading-[24px] text-fg-2">
