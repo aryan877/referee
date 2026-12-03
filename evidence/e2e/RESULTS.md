@@ -2,7 +2,7 @@
 
 ## Seed 0 for 14 days, on the final code
 
-`scripts/e2e.sh --seeds 0 --days 14`, run from a fresh clone at 017ae10, passed in 691 seconds: 6,718 blocks, 15,437
+`scripts/e2e.sh --seeds 0 --days 14`, run from a fresh clone at 8dd1899, passed in 691 seconds: 6,718 blocks, 15,437
 transactions. Seven vaults (the six below and the `reckless` pool), the outside NFT owner `book`, real tape, the keeper
 restarted halfway, a pushed price against the gate and the re-draw probe.
 
@@ -37,12 +37,12 @@ next block, 2147, a public caller sent `fire()`, which took both ranges out of t
 
 `transactions_reckless_seed0.json` lists them with their hashes, and `transactions_seed0.json` every keeper and
 public-caller transaction of the run; simulated flow swaps are left out for size. An earlier 6-day run of seed 0 on
-44e326a sent the same reckless transactions with the same gas and losses (its `fire()` in block 2087), but its probe
+2edc5cb sent the same reckless transactions with the same gas and losses (its `fire()` in block 2087), but its probe
 landed in the same block as the lazy keeper's first commit, so the gate never saw it.
 
-## The seven 14-day runs, on 67a3e99, before firing
+## The seven 14-day runs, on f48403e, before firing
 
-`scripts/e2e.sh --seeds "0 1 2 3 4 5 0" --days 14` on local Anvil, on 67a3e99, the code before firing and capacity (every step scored with the vault at its size at the move, deposits refused while a commit is pending, a refused window re-drawn, an outside race opened only in range and an absent seat sitting out): six 1-day vaults (one in a 0.1x pool, one the scripted `scenario` pool) and one outside owner holding ordinary PositionManager NFTs (`book`), real tape, keeper restarted halfway, a pushed price against the gate, and a probe that pushes the first drawn window it can reach past the guards. Run as `--seeds "0 1 2" --jobs 3` and `--seeds "3 4 5 0" --jobs 4`; the repeat of seed 0 gives the same digest, so a seed reproduces.
+`scripts/e2e.sh --seeds "0 1 2 3 4 5 0" --days 14` on local Anvil, on f48403e, the code before firing and capacity (every step scored with the vault at its size at the move, deposits refused while a commit is pending, a refused window re-drawn, an outside race opened only in range and an absent seat sitting out): six 1-day vaults (one in a 0.1x pool, one the scripted `scenario` pool) and one outside owner holding ordinary PositionManager NFTs (`book`), real tape, keeper restarted halfway, a pushed price against the gate, and a probe that pushes the first drawn window it can reach past the guards. Run as `--seeds "0 1 2" --jobs 3` and `--seeds "3 4 5 0" --jobs 4`; the repeat of seed 0 gives the same digest, so a seed reproduces.
 
 | Seed | Tape start day | Passed | Failures | Win paid | Loss clawed | No call | Lapse | Re-drawn, then moved | Outside owner scored | Gate skips | Non-flow txs | Digest |
 |---:|---:|---|---|---|---|---|---|---|---|---:|---:|---|

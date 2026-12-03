@@ -300,30 +300,30 @@ Also: [`app/`](app/README.md) the web app, [`bots/`](bots) the keeper and the bo
 
 ## Hookathon window
 
-- Start commit: [`cd64870`](https://github.com/aryan877/referee/commit/cd64870), 23 November 2026, this repository's
+- Start commit: [`73ba73a`](https://github.com/aryan877/referee/commit/73ba73a), 23 November 2026, this repository's
   first commit. It is the code exactly as it stood before the window opened on 16 November; every commit after it is
   window work.
 - End commit: the commit tagged `hookathon-end`, also given in the submission form. Every change in the window as one
-  diff: [`cd64870...hookathon-end`](https://github.com/aryan877/referee/compare/cd64870...hookathon-end).
+  diff: [`73ba73a...hookathon-end`](https://github.com/aryan877/referee/compare/73ba73a...hookathon-end).
 - Returning participant: the author was in UHI9 and UHI10. Referee shares no code with those submissions or any other
   judged one.
 - New in the window:
   - Deposit guard: a deposit is refused when the price is more than a quarter of the fee from its block's opening
-    price, so a push in the deposit's own block cannot sandwich it (`fb9cd0a`).
+    price, so a push in the deposit's own block cannot sandwich it (`ad09a5b`).
   - Horizon TWAP: the mark is checked against the mean tick over the race's last short window instead of the one tick
-    at the race's end (`c211830`).
+    at the race's end (`4bbe281`).
   - Exact-fee tail walk: a swap past the replay limit is walked tick by tick, and the real position is booked its exact
-    fee (`89cc043`, `69af16a`).
+    fee (`c6ac35a`, `4cd1383`).
   - Cleanup: the hook reads the PoolManager through v4-core, which took the source from 37 assembly blocks to 6
-    (`4be7dbb`); then one copy of each shared helper, plain names and three folders (`4e27012`, `2b47cfc`, `bec31de`).
+    (`c2956fb`); then one copy of each shared helper, plain names and three folders (`d0f4d18`, `7ae75ec`, `bb30a1c`).
   - Seat-squat fix: an outside owner keeps a racing seat only with liquidity in range that stays in the pool
-    (`f59a265`).
+    (`74df069`).
   - Firing: a curator whose record falls 3% below its best is fired, and anyone parks its ranges as idle claims
-    (`633da53`), with a reckless curator's firing end to end (`44e326a`).
-  - Capacity: deposits stop at ten times the seed plus a hundred shares per pay share kept (`233ef91`).
-  - Full-range par columns in the replay of real swaps (`81689b7`).
-  - The web app (`7f8a8c8` and after) and the live bots (`dac8cbf`).
-  - Live on Unichain Sepolia: the deployment and every outcome on chain (`1aeee85`).
+    (`3504171`), with a reckless curator's firing end to end (`2edc5cb`).
+  - Capacity: deposits stop at ten times the seed plus a hundred shares per pay share kept (`5fada3d`).
+  - Full-range par columns in the replay of real swaps (`d10dc51`).
+  - The web app (`a90960e` and after) and the live bots (`ad7ef37`).
+  - Live on Unichain Sepolia: the deployment and every outcome on chain (`d637fd0`).
 
 ## Partner integrations and credits
 

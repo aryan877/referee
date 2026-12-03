@@ -88,21 +88,21 @@ bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'
 
 | Check | Result |
 |---|---|
-| Whole run, via-IR | 760 pass, 0 fail, 7 skipped (693 unit, 51 fuzz, 16 invariant; the skipped 7 are the fork tests without an RPC), from a fresh clone on ca323d6, built one directory at a time |
+| Whole run, via-IR | 760 pass, 0 fail, 7 skipped (693 unit, 51 fuzz, 16 invariant; the skipped 7 are the fork tests without an RPC), from a fresh clone on 9725c71, built one directory at a time |
 | Fuzz, default | 64 runs per property; `deep` profile about 2,050 runs per property, all pass |
 | Invariants | 16 named properties: default 64 runs x 64 calls; `deep` 256 runs x 128 calls, all pass |
 | Fork, block 26,300,541 | 7 of 7 pass, through the keyless `https://eth.drpc.org` |
 | Halmos | 6 of 6 proofs pass, bounded widths (see the specs) |
-| Planted mutants | 342 of 342 killed. The 256 rows in the seven `src` files changed since the last complete run on 5bf0fa6 were run again on f6d8f25: 252 killed, and the 4 that survived (M130, M131, M402, M431) were killed on 5a207d4 by new tests. The 86 rows in files unchanged since 5bf0fa6 keep their result from that run; `docs/MUTANTS.md` gives each row's commit. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
+| Planted mutants | 342 of 342 killed. The 256 rows in the seven `src` files changed since the last complete run on 1492ee7 were run again on c33e6b6: 252 killed, and the 4 that survived (M130, M131, M402, M431) were killed on e15dd06 by new tests. The 86 rows in files unchanged since 1492ee7 keep their result from that run; `docs/MUTANTS.md` gives each row's commit. The cons floor in the fast path and the replay (`credit.cons < real - credit.excess`) has no row: with every step scored at the vault's size at the move and no other liquidity at the step, the stricter credit is already at least the real fee less the excess, so removing the floor changes nothing |
 | Bot unit tests | 62 pass |
 | Web app | 7 Playwright tests on the local Anvil fixture and 11 read-only ones on Unichain Sepolia pass, headless, against the production build (`app/`, `npm run test:e2e:local` and `npm run test:e2e:live`) |
-| End-to-end | On the final code, seed 0 for 14 days from a fresh clone passed in 691 seconds: a win paid, a loss clawed back, a no call, a lapse, 61 gate skips, one window refused, re-drawn and then moved, the outside NFT owner scored (`outside_scored`), and the reckless curator fired after three losses, parked by a public `fire()` at block 2147 and exited (`fired`). Earlier, on 67a3e99 before firing, 7 of 7 passed for 14 days, seeds 0 to 5 and seed 0 twice with the same digest; `evidence/e2e/RESULTS.md` |
+| End-to-end | On the final code, seed 0 for 14 days from a fresh clone passed in 691 seconds: a win paid, a loss clawed back, a no call, a lapse, 61 gate skips, one window refused, re-drawn and then moved, the outside NFT owner scored (`outside_scored`), and the reckless curator fired after three losses, parked by a public `fire()` at block 2147 and exited (`fired`). Earlier, on f48403e before firing, 7 of 7 passed for 14 days, seeds 0 to 5 and seed 0 twice with the same digest; `evidence/e2e/RESULTS.md` |
 
 ## Gas (via-IR, overhead over an identical hookless swap)
 
 Two ways to measure. In one test transaction (`forge test`), storage an earlier swap touched stays warm, so later swaps
 read it for 100 gas instead of 2,100. With `--isolate` every swap is its own transaction and starts cold, as on chain.
-The published bound is set on the second. Before is 69af16a, after is the current code.
+The published bound is set on the second. Before is 4cd1383, after is the current code.
 
 | Swap | One transaction, before | after | Each swap its own transaction, before | after |
 |---|---:|---:|---:|---:|
@@ -133,12 +133,12 @@ and 606,321, while their isolated figures, on which the bound is set, moved by 3
 cells for those two rows did not reproduce.
 
 `RefereeLens.maxSwapOverhead` publishes 1,000,000, and `RefereeLens.tailTickOverhead` 60,000 more for each initialized
-tick a swap crosses. Until 8442c0b the bound was 650,000, set on one-transaction gas: with every swap cold, the five
-`..._runsAtTheBound` cases ran out of gas at it, on 69af16a too. CI now runs the gas tests with `--isolate`, where
+tick a swap crosses. Until e029194 the bound was 650,000, set on one-transaction gas: with every swap cold, the five
+`..._runsAtTheBound` cases ran out of gas at it, on 4cd1383 too. CI now runs the gas tests with `--isolate`, where
 `test_gasCap_everySwapFitsPublishedBound` and the `..._runsAtTheBound` tests run each worst case at hookless + 1,000,000
 and `test_gas_aLongTail_growsWithTheTicksItCrosses` holds the long tails to the bound with their ticks.
 
-What changed since 69af16a: the first swap of a block reads the 15-minute checkpoint word only when the header says
+What changed since 4cd1383: the first swap of a block reads the 15-minute checkpoint word only when the header says
 it is due, which saves one cold read (about 1,700 to 3,000 gas as measured cold) on most first swaps; the swap that
 finds the checkpoint due also runs each open race's event check, about 12,000 more once every 15 minutes with three
 races open. The rest is within a few hundred gas of before, from the v4-core library reads.
