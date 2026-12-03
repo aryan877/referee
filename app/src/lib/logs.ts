@@ -7,6 +7,7 @@ const PAGE_MIN = 50;
 const PARALLEL = 2;
 const REORG_MARGIN = 64;
 const RATE_RETRIES = 6;
+const ROUNDS_PER_SYNC = 40;
 
 const eventAbi = [
   ...scoredVaultAbi.filter((e) => e.type === "event"),
@@ -160,7 +161,8 @@ export class LogStore {
 
   private async run(client: PublicClient, latest: number): Promise<ChainEvent[]> {
     let throttled = 0;
-    while (this.next <= latest) {
+    let rounds = 0;
+    while (this.next <= latest && rounds++ < ROUNDS_PER_SYNC) {
       const ranges: [number, number][] = [];
       let from = this.next;
       for (let i = 0; i < PARALLEL && from <= latest; i++) {

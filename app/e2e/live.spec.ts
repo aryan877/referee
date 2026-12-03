@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import live from "../src/deployments/unichain-sepolia.json" with { type: "json" };
 
 const errors: string[] = [];
@@ -8,25 +8,16 @@ test.beforeEach(async ({ page }) => {
   page.on("pageerror", (e) => errors.push(String(e)));
 });
 
-async function frames(logo: Locator, count: number, gap: number): Promise<Buffer[]> {
-  const shots: Buffer[] = [];
-  for (let i = 0; i < count; i++) {
-    shots.push(await logo.screenshot());
-    if (i < count - 1) await logo.page().waitForTimeout(gap);
-  }
-  return shots;
-}
 
-test("the landing page says what Referee does, shows the 3D R, the live card and live numbers from the chain", async ({ page }) => {
+test("the landing page says what Referee does, shows the referee mascot, the live card and live numbers from the chain", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("hero-title")).toHaveText("Pay your LP manager only for moves that beat staying put.");
   await expect(page.getByTestId("hero-sub")).toContainText("Uniswap v4 hook");
   await expect(page.getByTestId("hero-card")).toBeVisible();
   await expect(page.getByTestId("hero-feed").locator("li").first()).toContainText(/Win|Loss|No call|Lapse/, { timeout: 90_000 });
   await expect(page.getByTestId("network-icon").first()).toHaveAttribute("src", "/brand/unichain-testnet.svg");
-  await expect(page.getByTestId("logo-3d")).toHaveAttribute("data-state", /^(canvas|fallback)$/, { timeout: 30_000 });
-  if ((await page.getByTestId("logo-3d").getAttribute("data-state")) === "canvas") await expect(page.getByTestId("logo-3d").locator("canvas")).toBeVisible();
-  else await expect(page.getByTestId("logo-fallback").locator("svg")).toBeVisible();
+  await expect(page.getByTestId("hero-mascot")).toBeVisible();
+  await expect(page.getByTestId("hero-mascot")).toHaveAttribute("src", "/brand/ref.svg");
   for (const key of ["races", "paid", "clawed", "fired", "vaults"]) {
     await expect(page.getByTestId(`live-${key}`)).toHaveText(/^\d[\d,]*\D/, { timeout: 90_000 });
   }
@@ -61,40 +52,10 @@ test("Launch app opens the vault list, and the logo goes back to the landing pag
   expect(errors).toEqual([]);
 });
 
-test("the 3D R turns, and holds still for reduced motion", async ({ page, browser }, info) => {
+test("the header and the tab icon show the referee", async ({ page }) => {
   await page.goto("/");
-  const logo = page.getByTestId("logo-3d");
-  await expect(logo).toHaveAttribute("data-state", /^(canvas|fallback)$/, { timeout: 30_000 });
-  test.skip((await logo.getAttribute("data-state")) !== "canvas", "no WebGL in this browser, the static R is shown");
-  const moving = await frames(logo, 3, 1_200);
-  expect(moving[0]!.equals(moving[1]!)).toBe(false);
-  expect(moving[1]!.equals(moving[2]!)).toBe(false);
-
-  const still = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
-  const calm = await still.newPage();
-  await calm.goto("/");
-  const calmLogo = calm.getByTestId("logo-3d");
-  await expect(calmLogo).toHaveAttribute("data-state", "canvas", { timeout: 30_000 });
-  await calm.addStyleTag({ content: "[data-testid=hero-card] { visibility: hidden; }" });
-  await calm.waitForTimeout(1_500);
-  const held = await frames(calmLogo, 2, 1_200);
-  expect(held[0]!.equals(held[1]!)).toBe(true);
-  await still.close();
-});
-
-test("without WebGL the landing page keeps the flat R and everything else", async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-      if (type.startsWith("webgl")) return null;
-      return (original as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
-    } as typeof HTMLCanvasElement.prototype.getContext;
-  });
-  await page.goto("/");
-  await expect(page.getByTestId("logo-3d")).toHaveAttribute("data-state", "fallback");
-  await expect(page.getByTestId("logo-fallback").locator("svg")).toBeVisible();
-  await expect(page.getByTestId("logo-3d").locator("canvas")).toHaveCount(0);
-  await expect(page.getByTestId("live-vaults")).toContainText(String(live.pools.length));
+  await expect(page.getByRole("link", { name: "Referee home" }).first().locator("img")).toHaveAttribute("src", "/brand/ref-face.svg");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg");
   expect(errors).toEqual([]);
 });
 

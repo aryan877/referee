@@ -19,7 +19,7 @@ async function settle(page: Page, name: string) {
   await expect(page.locator("main")).toBeVisible();
   if (name === "landing") {
     await expect(page.getByTestId("live-races")).toHaveText(/^\d/, { timeout: 120_000 });
-    await expect(page.getByTestId("logo-3d")).toHaveAttribute("data-state", /^(canvas|fallback)$/, { timeout: 30_000 });
+    await expect(page.getByTestId("hero-mascot")).toBeVisible();
   }
   await expect(page.locator(".skeleton")).toHaveCount(0, { timeout: 45_000 }).catch(() => undefined);
   await page.waitForTimeout(name.startsWith("vault-") ? 4_000 : 1_500);
@@ -76,12 +76,7 @@ test("every page, both themes, recording size, desktop and mobile", async ({ bro
     const context = await browser.newContext({ baseURL: info.project.use.baseURL, storageState, viewport: { width: 1512, height: 982 }, deviceScaleFactor: 2 });
     const page = await context.newPage();
     await page.goto("/");
-    const logo = page.getByTestId("logo-3d");
-    await expect(logo).toHaveAttribute("data-state", "canvas", { timeout: 30_000 });
-    for (let i = 0; i < 6; i++) {
-      await logo.screenshot({ path: join(dir, `logo-frame-${i}.png`) });
-      await page.waitForTimeout(1_000);
-    }
+    await expect(page.getByTestId("hero-mascot")).toBeVisible();
     for (const id of ["money", "how", "pay", "hook", "live"]) {
       await page.evaluate((s) => document.getElementById(s)?.scrollIntoView(), id);
       await page.waitForTimeout(id === "how" ? 9_000 : 1_800);

@@ -1,8 +1,12 @@
 # Referee
 
+![Referee](app/public/og.png)
+
 Your LP manager gets paid whether its moves help you or not. Referee pays it only for moves that beat the range it left.
 
-Demo video (3:54): [youtu.be/zXqwI5Q_8Ts](https://youtu.be/zXqwI5Q_8Ts)
+Demo video (3:54): [youtu.be/sFqhAd_dxRI](https://youtu.be/sFqhAd_dxRI)
+
+Slides: [Referee, UHI11 hookathon](https://docs.google.com/presentation/d/1TpwNEkctNGEp6DjgQlzXRmQosemjF7sk6wrxQSdJgYQ/edit?usp=sharing)
 
 Live app: [referee.aryankumar.dev](https://referee.aryankumar.dev), reading Unichain Sepolia from your browser.
 
@@ -114,7 +118,7 @@ off-chain scorer sees only the trades sent through it. The hook needs no hook da
 The hook sets four flags: `afterInitialize`, `beforeSwap`, `afterSwap` and `beforeDonate`. It has no liquidity flags,
 so it cannot touch deposits or exits. It inherits OpenZeppelin's `BaseHook`.
 
-## What is new, and how it compares
+## What is new
 
 Comparing a manager with what it held before is an old idea: the
 [Return Gap](https://wrds-www.wharton.upenn.edu/pages/wrds-research/macros/wrds-macros-return-gap/) (Kacperczyk, Sialm
@@ -168,6 +172,16 @@ nothing ends at $1,122,052. Each row is one curator strategy: means over 8 draws
 [`evidence/RESULTS.md`](evidence/RESULTS.md) has every strategy at both depths, with each attacker's net and the
 value-above-par column. `evidence/run.sh` rebuilds it.
 
+### Two common questions
+
+**Is skill too noisy to pay on?** Referee pays only for gains that hold: pay vests over 13 weeks, a later loss claws
+back what has not vested, and a race can never pay more than the fees it earned. A lucky gain that reverses is paid
+back.
+
+**Who protects the depositor?** Referee is a scoring and pay layer, not a floor. It stops paying for moves that did not
+help, but it does not cover a loss. A bonded vault can cover that, and Referee's scorecard could sit under one.
+[`evidence/RESULTS.md`](evidence/RESULTS.md) shows every strategy against full-range par as well.
+
 ## If the curator goes rogue
 
 | It tries to | What stops it | Test |
@@ -203,7 +217,7 @@ curator has earned and kept. A curator grows only by being paid, and pay comes o
 | Mutants | 342 of 342 planted bugs caught; [`docs/MUTANTS.md`](docs/MUTANTS.md) gives the commit each row last ran on | `python3 -I test/mutants/run.py` |
 | End to end | Seed 0 for 14 days, from a fresh clone, on the final contracts: a win paid, a loss clawed back, a no call, a lapse, a refused window re-drawn and moved, an outside NFT scored and unpaid, and a reckless curator fired by a public `fire()` at block 2147, its depositor out a block later ([`evidence/e2e/RESULTS.md`](evidence/e2e/RESULTS.md)) | `scripts/e2e.sh --seeds 0 --days 14` |
 | Live testnet | Every outcome above, in real time on Unichain Sepolia | [`docs/DEPLOYMENTS.md`](docs/DEPLOYMENTS.md) |
-| Web app | 18 Playwright tests, headless: 7 on a local Anvil chain (the landing page, mint, approve, deposit, withdraw, close a race, fire a curator) and 11 read-only against Unichain Sepolia (the landing page's live numbers and 3D logo, every page, a refusing RPC) | `npm run test:e2e:local`, `npm run test:e2e:live` in `app/` |
+| Web app | 17 Playwright tests, headless: 7 on a local Anvil chain (the landing page, mint, approve, deposit, withdraw, close a race, fire a curator) and 10 read-only against Unichain Sepolia (the landing page's live numbers and mascot, every page, a refusing RPC) | `npm run test:e2e:local`, `npm run test:e2e:live` in `app/` |
 | Bots | 62 unit tests for the keeper and the bots | `bots/.venv/bin/python -m unittest discover -s bots/tests -p 'test_*.py'` |
 | CI | GitHub Actions on every push: one job per test directory, the fork suite, `forge fmt --check`, a forbidden-opcode grep and contract sizes | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 
