@@ -2,7 +2,7 @@
 
 Your LP manager gets paid whether its moves help you or not. Referee pays it only for moves that beat the range it left.
 
-Demo video: (link added at submission)
+Demo video (3:54): [youtu.be/zXqwI5Q_8Ts](https://youtu.be/zXqwI5Q_8Ts)
 
 Live app: [referee.aryankumar.dev](https://referee.aryankumar.dev), reading Unichain Sepolia from your browser.
 
