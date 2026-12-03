@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="1200" height="410" rx="24" fill="#0b0c0f"/>
+<text x="40" y="56" font-size="24" fill="#f4f5f7" font-weight="650" text-anchor="start">Every swap passes through the hook</text>
+<text x="40" y="84" font-size="15" fill="#a7adb8" font-weight="400" text-anchor="start">The twin holds no money, so only code inside every swap can credit it.</text>
+<rect x="40" y="130" width="210" height="52" rx="12" fill="#15171c" stroke="#262931"/>
+<text x="62" y="162" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="start">Uniswap's router</text>
+<path d="M250 156 C 300 156, 300 231, 350 231" stroke="#6f7580" stroke-width="1.5" fill="none"/>
+<rect x="40" y="200" width="210" height="52" rx="12" fill="#15171c" stroke="#262931"/>
+<text x="62" y="232" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="start">An aggregator</text>
+<path d="M250 226 C 300 226, 300 231, 350 231" stroke="#6f7580" stroke-width="1.5" fill="none"/>
+<rect x="40" y="270" width="210" height="52" rx="12" fill="#15171c" stroke="#262931"/>
+<text x="62" y="302" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="start">Any contract</text>
+<path d="M250 296 C 300 296, 300 231, 350 231" stroke="#6f7580" stroke-width="1.5" fill="none"/>
+<rect x="350" y="118" width="440" height="226" rx="16" fill="#15171c" stroke="#262931"/>
+<text x="374" y="146" font-size="12" fill="#6f7580" font-weight="700" text-anchor="start">POOLMANAGER.SWAP</text>
+<rect x="372" y="160" width="396" height="58" rx="10" fill="#22252c"/>
+<text x="392" y="185" font-size="14" fill="#f4f5f7" font-weight="700" text-anchor="start" font-family="'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace">beforeSwap</text>
+<text x="392" y="206" font-size="13" fill="#a7adb8" font-weight="400" text-anchor="start">reads price, fee growth and the watched positions</text>
+<text x="392" y="241" font-size="13" fill="#6f7580" font-weight="400" text-anchor="start">the swap runs</text>
+<rect x="372" y="258" width="396" height="66" rx="10" fill="#0052ff"/>
+<text x="392" y="284" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" font-family="'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace">afterSwap</text>
+<text x="392" y="307" font-size="13" fill="#dbe6ff" font-weight="400" text-anchor="start">credits the real position and the twin</text>
+<path d="M790 291 C 830 291, 830 184, 870 184" stroke="#6f7580" stroke-width="1.5" fill="none"/>
+<rect x="870" y="150" width="290" height="68" rx="12" fill="#0052ff22" stroke="#3d7bff"/>
+<text x="892" y="180" font-size="15" fill="#3d7bff" font-weight="650" text-anchor="start">Real position</text>
+<text x="892" y="202" font-size="13" fill="#a7adb8" font-weight="400" text-anchor="start">paid by the pool</text>
+<path d="M790 291 C 830 291, 830 280, 870 280" stroke="#6f7580" stroke-width="1.5" fill="none"/>
+<rect x="870" y="246" width="290" height="68" rx="12" fill="none" stroke="#6f7580" stroke-dasharray="7 6"/>
+<text x="892" y="276" font-size="15" fill="#f4f5f7" font-weight="650" text-anchor="start">Twin</text>
+<text x="892" y="298" font-size="13" fill="#a7adb8" font-weight="400" text-anchor="start">credited by the hook, holds nothing</text>
+<text x="40" y="384" font-size="13.5" fill="#6f7580" font-weight="400" text-anchor="start">Four hook functions: afterInitialize, beforeSwap, afterSwap, beforeDonate. None on liquidity, so it can never block a deposit or an exit.</text>
+</svg>

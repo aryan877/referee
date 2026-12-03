@@ -43,13 +43,7 @@ Referee is a Uniswap v4 hook that scores each move a curator makes. Each move st
 and the twin, on the same swaps, inside each swap. When the race ends, the hook writes on chain whether the move beat
 the range it left. `ScoredVault`, the reference vault, pays the curator from that result.
 
-```text
-commit --> drawn window --> move ==================== race ==================> close --> pay or claw back
-                             |                                                  ^
-                             |  real position: funded, earns real fees          |
-                             +---------- the same swaps credit both ------------+
-                                twin: a copy of the position it left, no funds
-```
+![One move, start to finish: commit, drawn window, move, race, close, pay or claw back. The same swaps credit the real position and the twin.](docs/diagrams/race.svg)
 
 1. **Commit.** The curator commits to a new range.
 2. **Drawn window.** A block hash picks the block the curator may move in, 10 to 199 blocks after the commit, and the
@@ -121,6 +115,8 @@ swap in a Referee pool, from any router or contract, runs the hook's `beforeSwap
 credited on exactly the flow the real position saw and nobody can trade in the pool around the scoring. A router or an
 off-chain scorer sees only the trades sent through it. The hook needs no hook data from the swapper.
 
+![Every swap passes through the hook: beforeSwap reads, afterSwap credits the real position and the twin](docs/diagrams/hook.svg)
+
 | v4 feature | What Referee does with it | What a vault alone could not do |
 |---|---|---|
 | `beforeSwap` | Reads price, fee growth and the watched positions before every swap, and opens a lapse that is due | A vault runs only on its own transactions, so it never sees someone else's swap as it happens |
@@ -150,6 +146,8 @@ UHI1 to UHI10 hook directory, Uniswap's hooklist, GitHub and the web for a hook 
 A common way to track a position that holds no money is a dust probe: a tiny real position whose fee growth is scaled
 up by a virtual liquidity. Wash trading through a range that holds only dust inflates it. The twin does not move.
 
+![Wash trading can't buy a score: a dust-probe shadow credits 122 times what the wash paid, the twin credits 0](docs/diagrams/wash.svg)
+
 | On the same 40 wash swaps through a range holding only dust | Credited | Test |
 |---|---|---|
 | A dust-probe shadow, fee growth times liquidity | About 122 times what the wash paid | [`test_naiveShadow_inflatedByWash`](test/differential/ShadowFixture.t.sol) |
@@ -160,6 +158,8 @@ up by a virtual liquidity. Wash trading through a range that holds only dust inf
 Real swaps of the Ethereum Uniswap v4 ETH/USDC 0.3% pool, 1 June to 31 October 2026 (21,221 merged legs), replayed
 through these contracts, with other liquidity 10 times the vault's, about the real pool's depth. A depositor who does
 nothing ends at $1,122,052. Each row is one curator strategy: means over 8 draws, and a single run for "does nothing".
+
+![A flat fee pays for moves that lose money: $35,935 against Referee's $723 for the same honest manager](docs/diagrams/money.svg)
 
 | Curator | Wins / losses / no calls | Depositor against doing nothing ($) | Flat 20% of fees ($) | 20% of fees above full-range par ($) | Referee paid ($) |
 |---|---|---:|---:|---:|---:|

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="570" viewBox="0 0 1200 570" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="1200" height="570" rx="24" fill="#0b0c0f"/>
+<text x="40" y="56" font-size="24" fill="#f4f5f7" font-weight="650" text-anchor="start">One move, start to finish</text>
+<text x="40" y="84" font-size="15" fill="#a7adb8" font-weight="400" text-anchor="start">The hook races every move against a copy of the range it left. The vault pays from the verdict.</text>
+<line x1="70" y1="150" x2="1130" y2="150" stroke="#262931" stroke-width="3"/>
+<line x1="420" y1="150" x2="860" y2="150" stroke="#3d7bff" stroke-width="5" stroke-linecap="round"/>
+<circle cx="70" cy="150" r="9" fill="#0b0c0f" stroke="#6f7580" stroke-width="3"/>
+<text x="70" y="186" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="start">Commit</text>
+<text x="70" y="207" font-size="13" fill="#6f7580" font-weight="400" text-anchor="start">a new range</text>
+<circle cx="250" cy="150" r="9" fill="#0b0c0f" stroke="#6f7580" stroke-width="3"/>
+<text x="250" y="186" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="middle">Drawn window</text>
+<text x="250" y="207" font-size="13" fill="#6f7580" font-weight="400" text-anchor="middle">a block hash picks when</text>
+<circle cx="420" cy="150" r="9" fill="#0b0c0f" stroke="#3d7bff" stroke-width="3"/>
+<text x="420" y="186" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="middle">Move</text>
+<text x="420" y="207" font-size="13" fill="#6f7580" font-weight="400" text-anchor="middle">the race starts</text>
+<circle cx="860" cy="150" r="9" fill="#0b0c0f" stroke="#3d7bff" stroke-width="3"/>
+<text x="860" y="186" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="middle">Close</text>
+<text x="860" y="207" font-size="13" fill="#6f7580" font-weight="400" text-anchor="middle">anyone can close it</text>
+<circle cx="1130" cy="150" r="9" fill="#0b0c0f" stroke="#6f7580" stroke-width="3"/>
+<text x="1130" y="186" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="end">Pay or claw back</text>
+<text x="1130" y="207" font-size="13" fill="#6f7580" font-weight="400" text-anchor="end">from the verdict</text>
+<text x="640" y="134" font-size="13" fill="#3d7bff" font-weight="600" text-anchor="middle">Race: 10 minutes, 1 day or 7 days</text>
+<text x="70" y="287" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="start">The vault's new range</text>
+<text x="70" y="307" font-size="13" fill="#6f7580" font-weight="400" text-anchor="start">funded, earns real fees</text>
+<text x="70" y="355" font-size="15" fill="#f4f5f7" font-weight="600" text-anchor="start">The range it left: the twin</text>
+<text x="70" y="375" font-size="13" fill="#6f7580" font-weight="400" text-anchor="start">holds no money</text>
+<rect x="420" y="260" width="440" height="56" rx="12" fill="#3d7bff" fill-opacity="0.16" stroke="#3d7bff" stroke-width="1.5"/>
+<rect x="420" y="330" width="440" height="56" rx="12" fill="none" stroke="#6f7580" stroke-width="1.5" stroke-dasharray="7 6"/>
+<line x1="455" y1="252" x2="455" y2="394" stroke="#ffd23f" stroke-opacity="0.55" stroke-width="2"/>
+<circle cx="455" cy="288" r="4" fill="#ffd23f"/><circle cx="455" cy="358" r="4" fill="#ffd23f"/>
+<line x1="505" y1="252" x2="505" y2="394" stroke="#ffd23f" stroke-opacity="0.55" stroke-width="2"/>
+<circle cx="505" cy="288" r="4" fill="#ffd23f"/><circle cx="505" cy="358" r="4" fill="#ffd23f"/>
+<line x1="555" y1="252" x2="555" y2="394" stroke="#ffd23f" stroke-opacity="0.55" stroke-width="2"/>
+<circle cx="555" cy="288" r="4" fill="#ffd23f"/><circle cx="555" cy="358" r="4" fill="#ffd23f"/>
+<line x1="605" y1="252" x2="605" y2="394" stroke="#ffd23f" stroke-opacity="0.55" stroke-width="2"/>
+<circle cx="605" cy="288" r="4" fill="#ffd23f"/><circle cx="605" cy="358" r="4" fill="#ffd23f"/>
+<line x1="655" y1="252" x2="655" y2="394" stroke="#ffd23f" stroke-opacity="0.55" stroke-width="2"/>
+<circle cx="655" cy="288" r="4" fill="#ffd23f"/><circle cx="655" cy="358" r="4" fill="#ffd23f"/>
+<line x1="705" y1="252" x2="705" y2="394" stroke="#ffd23f" stroke-opacity="0.55" stroke-width="2"/>
+<circle cx="705" cy="288" r="4" fill="#ffd23f"/><circle cx="705" cy="358" r="4" fill="#ffd23f"/>
+<line x1="755" y1="252" x2="755" y2="394" stroke="#ffd23f" stroke-opacity="0.55" stroke-width="2"/>
+<circle cx="755" cy="288" r="4" fill="#ffd23f"/><circle cx="755" cy="358" r="4" fill="#ffd23f"/>
+<line x1="805" y1="252" x2="805" y2="394" stroke="#ffd23f" stroke-opacity="0.55" stroke-width="2"/>
+<circle cx="805" cy="288" r="4" fill="#ffd23f"/><circle cx="805" cy="358" r="4" fill="#ffd23f"/>
+<line x1="855" y1="252" x2="855" y2="394" stroke="#ffd23f" stroke-opacity="0.55" stroke-width="2"/>
+<circle cx="855" cy="288" r="4" fill="#ffd23f"/><circle cx="855" cy="358" r="4" fill="#ffd23f"/>
+<text x="640" y="422" font-size="14" fill="#ffd23f" font-weight="600" text-anchor="middle">Every swap credits both, inside the swap</text>
+<path d="M860 323 L906 323" stroke="#6f7580" stroke-width="1.5"/>
+<rect x="920" y="254" width="210" height="40" rx="20" fill="#2ec27e" fill-opacity="0.13" stroke="#2ec27e" stroke-opacity="0.6"/>
+<text x="938" y="279" font-size="14" fill="#2ec27e" font-weight="650" text-anchor="start">Win</text>
+<text x="972" y="279" font-size="12.5" fill="#a7adb8" font-weight="400" text-anchor="start">beat the stricter credit</text>
+<rect x="920" y="302" width="210" height="40" rx="20" fill="#6f7580" fill-opacity="0.13" stroke="#6f7580" stroke-opacity="0.6"/>
+<text x="938" y="327" font-size="14" fill="#6f7580" font-weight="650" text-anchor="start">No call</text>
+<text x="998" y="327" font-size="12.5" fill="#a7adb8" font-weight="400" text-anchor="start">in between</text>
+<rect x="920" y="350" width="210" height="40" rx="20" fill="#ff5c6c" fill-opacity="0.13" stroke="#ff5c6c" stroke-opacity="0.6"/>
+<text x="938" y="375" font-size="14" fill="#ff5c6c" font-weight="650" text-anchor="start">Loss</text>
+<text x="978" y="375" font-size="12.5" fill="#a7adb8" font-weight="400" text-anchor="start">below the fair credit</text>
+<rect x="40" y="470" width="1120" height="70" rx="16" fill="#15171c" stroke="#262931"/>
+<text x="70" y="500" font-size="14" fill="#2ec27e" font-weight="650" text-anchor="start">Win</text>
+<text x="108" y="500" font-size="14" fill="#f4f5f7" font-weight="400" text-anchor="start">20% of the counted gain, at most the fees the race earned, vesting over 13 weeks</text>
+<text x="70" y="524" font-size="14" fill="#ff5c6c" font-weight="650" text-anchor="start">Loss</text>
+<text x="108" y="524" font-size="14" fill="#f4f5f7" font-weight="400" text-anchor="start">unvested pay is clawed back. A record 3% below its best fires the curator for good.</text>
+</svg>
