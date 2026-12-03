@@ -4,28 +4,44 @@
 
 Your LP manager gets paid whether its moves help you or not. Referee pays it only for moves that beat the range it left.
 
-Demo video (3:54): [youtu.be/sFqhAd_dxRI](https://youtu.be/sFqhAd_dxRI)
+- **Demo video (3:54):** [youtu.be/sFqhAd_dxRI](https://youtu.be/sFqhAd_dxRI)
+- **Slides:** [Referee, UHI11 hookathon](https://docs.google.com/presentation/d/1TpwNEkctNGEp6DjgQlzXRmQosemjF7sk6wrxQSdJgYQ/edit?usp=sharing)
+- **Live app:** [referee.aryankumar.dev](https://referee.aryankumar.dev), reading Unichain Sepolia from your browser
+- **Check it in a few minutes:** [`REVIEWERS.md`](REVIEWERS.md) lists six claims and the test behind each
 
-Slides: [Referee, UHI11 hookathon](https://docs.google.com/presentation/d/1TpwNEkctNGEp6DjgQlzXRmQosemjF7sk6wrxQSdJgYQ/edit?usp=sharing)
+Built for the Uniswap Hook Incubator UHI11 hookathon, theme Active Management and Curated Liquidity.
 
-Live app: [referee.aryankumar.dev](https://referee.aryankumar.dev), reading Unichain Sepolia from your browser.
+## The problem
 
-A vault curator moves a Uniswap position from one price range to another and is usually paid a flat share of the fees,
-whatever its moves did. Depositors cannot check on chain whether a move helped them. Over five months of real ETH/USDC
-swaps replayed through this repo, a flat 20% fee would have paid an honest re-centring curator $35,935 while its moves
-left depositors $129,188 behind simply holding. Referee paid the same curator $723, so its depositors kept $35,212 more
-([`evidence/RESULTS.md`](evidence/RESULTS.md)).
+A vault curator moves your Uniswap position between price ranges and is usually paid a flat share of the fees, whatever
+its moves did. Nothing on chain tells depositors whether a move helped them.
 
-Built for the Uniswap Hook Incubator UHI11 hookathon, theme Active Management and Curated Liquidity. It is
-[live on Unichain Sepolia](#live-on-unichain-sepolia), and [`REVIEWERS.md`](REVIEWERS.md) lists six claims you can
-check in a few minutes.
+Over five months of real ETH/USDC swaps replayed through this repo, a flat 20% fee would have paid an honest
+re-centring curator $35,935 while its moves left depositors $129,188 behind simply holding. Referee paid the same
+curator $723, so its depositors kept $35,212 more ([`evidence/RESULTS.md`](evidence/RESULTS.md)).
+
+## At a glance
+
+- **The idea.** When the curator moves, the hook keeps a copy of the range it left, the twin. The twin holds no money,
+  but the hook credits it on the same swaps as the real position. The vault pays only when the move beat the twin.
+- **The hook.** `afterInitialize`, `beforeSwap`, `afterSwap` and `beforeDonate`. No liquidity callbacks, so it can never
+  block a deposit or an exit.
+- **The pay.** 20% of a counted gain, capped by the fees the race earned, vesting over 13 weeks. A loss claws back
+  unvested pay, and a record 3% below its best fires the curator.
+- **Live.** Unichain Sepolia, 22 source-verified contracts, every outcome on chain ([below](#live-on-unichain-sepolia)).
+- **Proof.** 760 tests pass and catch all 342 planted bugs; the twin matches a real LP in a hookless pool to the wei in
+  range.
+
+Contents: [How it works](#what-referee-does) · [Live](#live-on-unichain-sepolia) · [Why a hook](#why-it-has-to-be-a-hook)
+· [What is new](#what-is-new) · [If the curator goes rogue](#if-the-curator-goes-rogue) · [Proof](#proof) ·
+[Gas](#gas) · [Limits](#limits) · [Code map](#code-map) · [Hookathon window](#hookathon-window) ·
+[Credits](#partner-integrations-and-credits) · [Run it](#run-it)
 
 ## What Referee does
 
-Referee is a Uniswap v4 hook that scores each move a curator makes. When the curator moves, the hook keeps a copy of the
-range it left, called the twin. The twin holds no money. The hook credits the real position and the twin on the same
-swaps, inside each swap, until the race ends, and then writes on chain whether the move beat the range it left.
-`ScoredVault`, the reference vault, pays the curator from that result.
+Referee is a Uniswap v4 hook that scores each move a curator makes. Each move starts a race between the real position
+and the twin, on the same swaps, inside each swap. When the race ends, the hook writes on chain whether the move beat
+the range it left. `ScoredVault`, the reference vault, pays the curator from that result.
 
 ```text
 commit --> drawn window --> move ==================== race ==================> close --> pay or claw back
